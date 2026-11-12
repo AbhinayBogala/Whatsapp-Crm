@@ -12,6 +12,8 @@ import {
   setupSteps,
   splitDuration,
   waitTone,
+  withTeamSentCounts,
+  type DashboardOverview,
   type SeriesPoint,
 } from './overview'
 
@@ -156,5 +158,56 @@ describe('loadOverview', () => {
   it('throws the RPC error', async () => {
     const rpc = vi.fn().mockResolvedValue({ data: null, error: { message: 'boom' } })
     await expect(loadOverview({ rpc } as never, 7, 'UTC')).rejects.toEqual({ message: 'boom' })
+  })
+})
+
+describe('withTeamSentCounts', () => {
+  const overview = {
+    periodStart: '2026-11-01T00:00:00Z',
+    replies: { team: [{ userId: 'u1', replies: 3 }, { userId: 'u2', replies: 0 }] },
+  } as unknown as DashboardOverview
+
+  // Each chained filter returns the same thenable, which resolves to the
+  // count registered for whichever sender_id the query asked for.
+  const dbWith = (counts: Record<string, { count: number | null; error: unknown }>) => {
+    const filters: Array<[string, string, unknown]> = []
+    const from = vi.fn(() => {
+      let userId = ''
+      const query = {
+        select: () => query,
+        eq: (col: string, val: string) => {
+          filters.push(['eq', col, val])
+          if (col === 'sender_id') userId = val
+          return query
+        },
+        neq: (col: string, val: string) => (filters.push(['neq', col, val]), query),
+        gte: (col: string, val: string) => (filters.push(['gte', col, val]), query),
+        then: (resolve: (v: unknown) => void) => resolve(counts[userId]),
+      }
+      return query
+    })
+    return { db: { from } as never, filters }
+  }
+
+  it('counts every non-failed message a member sent in the period', async () => {
+    const { db, filters } = dbWith({
+      u1: { count: 12, error: null },
+      u2: { count: 5, error: null },
+    })
+    const result = await withTeamSentCounts(db, overview)
+    expect(result.replies.team.map((m) => [m.userId, m.sent])).toEqual([['u1', 12], ['u2', 5]])
+    expect(filters).toContainEqual(['eq', 'sender_type', 'agent'])
+    expect(filters).toContainEqual(['neq', 'status', 'failed'])
+    expect(filters).toContainEqual(['gte', 'created_at', '2026-11-01T00:00:00Z'])
+  })
+
+  it('leaves the count unset when a lookup fails', async () => {
+    const { db } = dbWith({
+      u1: { count: null, error: { message: 'boom' } },
+      u2: { count: 5, error: null },
+    })
+    const result = await withTeamSentCounts(db, overview)
+    expect(result.replies.team[0].sent).toBeUndefined()
+    expect(result.replies.team[1].sent).toBe(5)
   })
 })

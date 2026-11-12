@@ -30,16 +30,15 @@ export async function generateMetadata(): Promise<Metadata> {
 
 const metadata: Metadata = {
   title: {
-    default: "wacrm",
-    template: "%s — wacrm",
+    default: "DevilX Connect",
+    template: "%s — DevilX Connect",
   },
   robots: {
     index: false,
     follow: false,
   },
-  icons: {
-    icon: [{ url: "/icon" }],
-  },
+  // Icons come from the file conventions: src/app/icon.png and
+  // src/app/apple-icon.png are picked up and linked automatically.
   formatDetection: {
     email: false,
     address: false,

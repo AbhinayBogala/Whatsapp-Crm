@@ -17,7 +17,7 @@
     "linkInvalid": "No se pudo iniciar sesión con ese enlace. Si estabas confirmando tu correo, es posible que ya esté verificado; inicia sesión abajo. Para restablecer la contraseña, pide un enlace nuevo y ábrelo en el mismo navegador desde el que lo solicitaste."
   },
   "Sidebar": {
-    "title": "Plantilla de CRM para WhatsApp",
+    "title": "DevilX Connect",
     "primaryNav": "Principal",
     "dashboard": "Panel",
     "inbox": "Bandeja de entrada",
@@ -25,6 +25,7 @@
     "contacts": "Contactos",
     "pipelines": "Pipelines",
     "broadcasts": "Difusiones",
+    "templates": "Plantillas",
     "automations": "Automatizaciones",
     "flows": "Flujos",
     "aiAgents": "Agentes de IA",
@@ -50,6 +51,7 @@
     "contacts": "Contactos",
     "pipelines": "Pipelines",
     "broadcasts": "Difusiones",
+    "templates": "Plantillas",
     "automations": "Automatizaciones",
     "settings": "Configuración",
     "openMenu": "Abrir menú",
@@ -248,7 +250,10 @@
       },
       "team": {
         "title": "Equipo",
-        "description": "Respuestas en este periodo",
+        "description": "Mensajes y respuestas en este periodo",
+        "sent": "Enviados",
+        "sentHint": "Todos los mensajes que envió esta persona, incluidos los seguimientos",
+        "repliesHint": "Mensajes de clientes que esta persona respondió primero",
         "link": "Miembros",
         "member": "Miembro",
         "open": "Abiertas",
@@ -451,6 +456,10 @@
       "interactiveReply": "[Respuesta interactiva]",
       "unsupported": "[Tipo de mensaje no compatible]",
       "aiBadge": "IA",
+      "you": "Tú",
+      "senderAi": "Agente de IA",
+      "senderAutomation": "Automatización",
+      "sentBy": "Enviado por {name}",
       "aiBadgeTitle": "Enviado automáticamente por el asistente de IA",
       "notDelivered": "No entregado",
       "download": "Descargar",
@@ -1103,6 +1112,148 @@
     }
   },
   "Automations": {
+    "livePreview": {
+      "title": "Vista previa en vivo",
+      "open": "Vista previa",
+      "badge": "Prueba",
+      "hint": "Una simulación de lo que ves en pantalla. No se envía ni se guarda nada.",
+      "reset": "Reiniciar",
+      "close": "Cerrar vista previa",
+      "issues": "{count, plural, =1 {1 problema por corregir antes de activarla} other {# problemas por corregir antes de activarla}}",
+      "unknownTag": "Etiqueta desconocida",
+      "unknownAgent": "Compañero desconocido",
+      "unknownPipeline": "Pipeline desconocido",
+      "unknownStage": "Etapa desconocida",
+      "anyTag": "cualquier etiqueta",
+      "fields": {
+        "name": "Nombre",
+        "phone": "Teléfono",
+        "email": "Correo",
+        "company": "Empresa"
+      },
+      "sample": {
+        "name": "Cliente de prueba",
+        "tap": "Tocó un botón",
+        "message": "Hola"
+      },
+      "stepState": {
+        "ran": "Se ejecutó en la vista previa",
+        "failed": "Falló en la vista previa",
+        "waiting": "En espera en la vista previa"
+      },
+      "setup": {
+        "title": "Contacto de prueba",
+        "summary": "{name} · {tags, plural, =0 {sin etiquetas} =1 {1 etiqueta} other {# etiquetas}} · {time}",
+        "now": "ahora",
+        "name": "Nombre",
+        "phone": "Teléfono",
+        "email": "Correo",
+        "company": "Empresa",
+        "tags": "Etiquetas que el contacto ya tiene",
+        "noTags": "Aún no hay etiquetas en esta cuenta.",
+        "tagAdded": "Etiqueta que se añade",
+        "tagAddedAuto": "La etiqueta del disparador",
+        "tappedId": "ID del botón / fila tocado",
+        "tappedIdAuto": "Primer ID del disparador",
+        "time": "Fecha y hora de la prueba",
+        "useNow": "Usar ahora",
+        "timeHint": "Cambia el resultado de las condiciones por hora y de los pasos de espera."
+      },
+      "chat": {
+        "neverDispatched": "La app aún no ejecuta disparadores programados, así que esta automatización no se iniciará sola. La vista previa muestra lo que harían sus pasos.",
+        "noSteps": "El disparador se activó, pero aún no hay pasos. Añade uno para verlo aquí.",
+        "replyToMenu": "Respuesta al menú",
+        "tappedId": "ID tocado: {id}",
+        "runLabel": "Ejecución {run}",
+        "triggered": "Activada: {why}",
+        "notTriggered": "No se activó",
+        "reasons": {
+          "empty_message": "el mensaje está vacío.",
+          "no_keywords": "el disparador aún no tiene palabras clave.",
+          "no_keyword_match": "«{text}» no coincide con ninguna palabra clave ({keywords}).",
+          "no_reply_ids": "el disparador aún no tiene IDs de respuesta.",
+          "reply_id_mismatch": "el ID tocado «{id}» no es uno de los IDs de respuesta del disparador.",
+          "not_a_tap": "este disparador solo se activa al tocar un botón o una fila de lista, no con texto escrito.",
+          "not_first_message": "no es el primer mensaje del contacto.",
+          "not_message_trigger": "esta automatización no se inicia con un mensaje. Usa Lanzar disparador.",
+          "no_tag": "el disparador no tiene ninguna etiqueta.",
+          "tag_mismatch": "la etiqueta añadida no es la del disparador."
+        },
+        "triggerEvent": {
+          "tag_added": "Etiqueta añadida: {tag}",
+          "time_based": "Programación alcanzada: {schedule}",
+          "conversation_assigned": "Conversación asignada"
+        },
+        "showStep": "Mostrar este paso",
+        "waitLater": "{amount} {unit} después",
+        "awaiting": "Esperando la respuesta del cliente. Toca una opción arriba o escribe una respuesta abajo.",
+        "failed": "Este paso fallaría",
+        "outsideWindow": "Han pasado más de 24 horas desde el último mensaje del cliente. En este punto WhatsApp solo entrega plantillas.",
+        "unsupportedVars": "Sin reemplazar: {tokens}. Aquí solo funcionan {supported}.",
+        "templateUnsynced": "El texto de la plantilla no está disponible. Sincroniza las plantillas para verlo.",
+        "webhookBody": "Ver datos enviados",
+        "triggeredBy": {
+          "any_message": "cualquier mensaje entrante",
+          "first_message": "el primer mensaje del contacto",
+          "keyword": "palabra clave «{keyword}» ({matchType})",
+          "reply_id": "ID tocado «{id}»",
+          "event": "el evento del disparador"
+        },
+        "matchTypes": {
+          "exact": "coincidencia exacta",
+          "contains": "contiene",
+          "word": "palabra completa"
+        }
+      },
+      "conditions": {
+        "tag_presence": "¿Tiene la etiqueta {tag}?",
+        "contact_field_empty": "{field} está vacío, se esperaba «{expected}»",
+        "contact_field": "{field} es «{actual}», se esperaba «{expected}»",
+        "message_content": "¿El mensaje contiene «{needle}»?",
+        "time_of_day": "¿{time} ({zone}) dentro de {window}?",
+        "time_invalid": "El horario «{window}» no es válido",
+        "unknown": "Condición desconocida",
+        "yes": "Sí",
+        "no": "No"
+      },
+      "failures": {
+        "empty_text": "El texto del mensaje está vacío.",
+        "needs_template": "No hay ninguna plantilla seleccionada.",
+        "needs_tag": "No hay ninguna etiqueta seleccionada.",
+        "needs_pipeline_stage": "Elige un pipeline y una etapa.",
+        "needs_url": "Falta la URL del webhook."
+      },
+      "actions": {
+        "add_tag": "Etiqueta añadida: {tag}",
+        "add_tag_present": "El contacto ya tenía la etiqueta {tag}",
+        "remove_tag": "Etiqueta eliminada: {tag}",
+        "remove_tag_absent": "El contacto no tenía la etiqueta {tag}",
+        "assign_round_robin": "Conversación asignada al siguiente compañero por turno",
+        "assign_specific": "Conversación asignada a {agent}",
+        "assign_none": "Asignación de conversación: no se eligió compañero",
+        "update_field": "{field} cambiado a «{value}»",
+        "update_field_blocked": "Una automatización no puede cambiar {field}",
+        "create_deal": "Negocio creado: {title} en {pipeline} → {stage}",
+        "webhook": "Webhook enviado a {url}",
+        "close": "Conversación cerrada"
+      },
+      "status": {
+        "noSteps": "Activada, no se ejecutó ningún paso",
+        "completed": "{count, plural, =1 {Terminada: se ejecutó 1 paso} other {Terminada: se ejecutaron # pasos}}",
+        "failed": "Detenida: un paso falló",
+        "awaiting_reply": "En pausa: esperando una respuesta",
+        "not_triggered": "El último mensaje no activó la automatización",
+        "idle": "Envía un mensaje para empezar"
+      },
+      "composer": {
+        "placeholderReply": "Responde como el cliente…",
+        "placeholderTrigger": "Escribe un mensaje como el cliente…",
+        "send": "Enviar",
+        "fireTrigger": "Lanzar disparador",
+        "hintMessage": "Aquí tú eres el cliente. Escribe o toca para ver cómo responde la automatización.",
+        "hintEvent": "Esta automatización se inicia con un evento. Usa Lanzar disparador para ejecutarla de nuevo."
+      }
+    },
     "list": {
       "title": "Automatizaciones",
       "subtitle": "Crea flujos de trabajo que reaccionan automáticamente a eventos de WhatsApp®.",
@@ -1415,6 +1566,7 @@
       "triggerManualTitle": "Solo manual (sin activación automática)",
       "keywordsLabel": "Palabras clave (separadas por comas)",
       "keywordsPlaceholder": "soporte, ayuda, hola",
+      "keywordsHint": "Añade todas las que quieras, separadas por comas. Los espacios y pequeños errores también coinciden: «boot camp» o «bootcmap» activan «bootcamp».",
       "entryNodeTitle": "Nodo de entrada:",
       "entryNodePlaceholder": "Elige el primer nodo…",
       "nodesTitle": "Nodos ({count})",
@@ -1671,7 +1823,7 @@
       "done": "Listo",
       "dialogTitle": "Invitar a un compañero",
       "networkError": "No se pudo conectar con el servidor. ¿Intentar de nuevo?",
-      "fallbackAccountName": "nuestra cuenta de wacrm",
+      "fallbackAccountName": "nuestra cuenta de DevilX Connect",
       "dialogDesc": "Genera un enlace de invitación de un solo uso. Compártelo por WhatsApp, Slack o el canal que prefieras; no se necesita servicio de correo.",
       "roleLabel": "Rol",
       "validForLabel": "Enlace válido por",
@@ -1688,7 +1840,7 @@
       "labelTooLong": "La etiqueta debe tener {max} caracteres o menos",
       "copied": "Enlace de invitación copiado",
       "clipboardBlocked": "Portapapeles bloqueado: copia el enlace manualmente",
-      "whatsappMessage": "Únete a {accountName} en wacrm con este enlace (válido por {expiresInDays} días): {url}",
+      "whatsappMessage": "Únete a {accountName} en DevilX Connect con este enlace (válido por {expiresInDays} días): {url}",
       "createFailed": "No se pudo crear la invitación"
     },
     "tagsAndFields": {
@@ -1743,6 +1895,8 @@
       "editLabel": "Editar plantilla",
       "edit": "Editar",
       "resubmitTitle": "Edita la plantilla y reenvíala a Meta para su revisión.",
+      "showFull": "Ver mensaje completo",
+      "showLess": "Ver menos",
       "resubmitLabel": "Editar y reenviar plantilla",
       "resubmit": "Reenviar",
       "deleteMetaLocallyAria": "Eliminar plantilla de Meta y localmente",
@@ -1809,8 +1963,8 @@
       "saveResubmit": "Guardar y reenviar",
       "submitApproval": "Enviar para aprobación",
       "deleteDialogTitle": "¿Eliminar plantilla?",
-      "deleteMetaDesc": "\"{name}\" se eliminará de Meta y de wacrm. Las difusiones activas que usen esta plantilla empezarán a fallar en su próximo envío. No se puede deshacer.",
-      "deleteLocalDesc": "\"{name}\" se eliminará de wacrm. Nunca se envió a Meta, así que no hace falta limpieza remota.",
+      "deleteMetaDesc": "\"{name}\" se eliminará de Meta y de DevilX Connect. Las difusiones activas que usen esta plantilla empezarán a fallar en su próximo envío. No se puede deshacer.",
+      "deleteLocalDesc": "\"{name}\" se eliminará de DevilX Connect. Nunca se envió a Meta, así que no hace falta limpieza remota.",
       "deleting": "Eliminando…",
       "delete": "Eliminar",
       "toastLoadFailed": "Error al cargar las plantillas",
@@ -1862,7 +2016,7 @@
       "notConnected": "No conectado",
       "connectedDesc": "Tu token de acceso se autentica con Meta. Revisa el estado de registro abajo para saber si los webhooks están realmente conectados.",
       "notConnectedDesc": "Configura abajo tus credenciales de la API de Meta para conectar tu cuenta de WhatsApp Business.",
-      "registered": "Registrado: Meta entregará los eventos a wacrm",
+      "registered": "Registrado: Meta entregará los eventos a DevilX Connect",
       "notRegistered": "No registrado: Meta no entregará eventos",
       "verifyWithMeta": "Verificar con Meta",
       "subscribedSince": "Suscrito desde {date}. Haz clic en Verificar con Meta si los eventos dejan de llegar.",
@@ -1887,7 +2041,7 @@
       "twoStepPin": "PIN de verificación en dos pasos",
       "optional": "(opcional)",
       "pinPlaceholder": "PIN de 6 dígitos del Administrador de WhatsApp de Meta",
-      "pinHint": "Solo se necesita para recibir mensajes entrantes en un número de producción. Configúralo en Meta Business Manager → Cuentas de WhatsApp → Números de teléfono → Verificación en dos pasos y pégalo aquí para que wacrm pueda suscribir el número; de lo contrario, Meta envía los eventos entrantes a la última app que reclamó el número (el síntoma que afecta a segundos números bajo una WABA compartida). Los números de prueba de Meta no tienen PIN y ya vienen registrados: déjalo en blanco para ellos. Dejarlo en blanco también mantiene intacto un registro existente.",
+      "pinHint": "Solo se necesita para recibir mensajes entrantes en un número de producción. Configúralo en Meta Business Manager → Cuentas de WhatsApp → Números de teléfono → Verificación en dos pasos y pégalo aquí para que DevilX Connect pueda suscribir el número; de lo contrario, Meta envía los eventos entrantes a la última app que reclamó el número (el síntoma que afecta a segundos números bajo una WABA compartida). Los números de prueba de Meta no tienen PIN y ya vienen registrados: déjalo en blanco para ellos. Dejarlo en blanco también mantiene intacto un registro existente.",
       "webhookTitle": "Configuración del webhook",
       "webhookDesc": "Usa esta URL como callback del webhook en el panel de la app de Meta.",
       "webhookUrl": "URL de callback del webhook",
@@ -2135,7 +2289,7 @@
     },
     "aiConfig": {
       "title": "Configuración del agente",
-      "description": "Usa tu propia clave de OpenAI, Anthropic o de una API compatible con OpenAI. wacrm llama al proveedor directamente con tu clave, sin cargos de IA por puesto, y tus datos siguen siendo tuyos. Esto impulsa las respuestas redactadas por IA, el bot de respuesta automática y el Playground.",
+      "description": "Usa tu propia clave de OpenAI, Anthropic o de una API compatible con OpenAI. DevilX Connect llama al proveedor directamente con tu clave, sin cargos de IA por puesto, y tus datos siguen siendo tuyos. Esto impulsa las respuestas redactadas por IA, el bot de respuesta automática y el Playground.",
       "adminOnlyConfig": "Solo los administradores y propietarios pueden cambiar la configuración de IA.",
       "loadFailed": "Error al cargar la configuración de IA",
       "providerAndKey": "Proveedor y clave",
@@ -2238,7 +2392,7 @@
     "titleJoin": "Crear cuenta y unirse",
     "title": "Crear cuenta",
     "descJoin": "Verifica tu correo y luego acepta la invitación para unirte a tu equipo.",
-    "desc": "Empieza a usar la Plantilla de CRM para WhatsApp",
+    "desc": "Empieza a usar DevilX Connect",
     "fullNameLabel": "Nombre completo",
     "fullNamePlaceholder": "Juan Pérez",
     "emailLabel": "Correo electrónico",
@@ -2412,7 +2566,7 @@
     }
   },
   "Metadata": {
-    "description": "Plantilla de CRM para WhatsApp que puedes alojar tú mismo."
+    "description": "DevilX Connect: CRM para WhatsApp."
   },
   "Currency": {
     "USD": "Dólar estadounidense",
@@ -2877,7 +3031,7 @@
       "wabaIdDigits": "El WhatsApp Business Account ID debe contener solo dígitos: cópialo de Meta → WhatsApp → API Setup.",
       "pinDigits": "El PIN debe tener exactamente 6 dígitos.",
       "validateFailed": "Error al validar la configuración",
-      "numberLinkedElsewhere": "Este número de WhatsApp ya está vinculado a otra cuenta en esta instancia. Cada número de teléfono solo puede conectarse a un usuario de wacrm.",
+      "numberLinkedElsewhere": "Este número de WhatsApp ya está vinculado a otra cuenta en esta instancia. Cada número de teléfono solo puede conectarse a un usuario de DevilX Connect.",
       "encryptFailed": "Error al cifrar el token. Verifica que ENCRYPTION_KEY sea una cadena hexadecimal válida de 64 caracteres en tus variables de entorno.",
       "updateFailed": "Error al actualizar la configuración",
       "saveFailed": "Error al guardar la configuración",

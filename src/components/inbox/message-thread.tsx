@@ -39,7 +39,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { MessageBubble } from "./message-bubble";
+import { MessageBubble, type MessageSender } from "./message-bubble";
 import { MessageActions } from "./message-actions";
 import { MediaLightbox } from "./media-lightbox";
 import { collectMediaGallery } from "@/lib/media/gallery";
@@ -584,6 +584,7 @@ export function MessageThread({
         id: tempId,
         conversation_id: conversation.id,
         sender_type: "agent",
+        sender_id: user?.id,
         content_type: "text",
         content_text: text,
         status: "sending",
@@ -627,7 +628,7 @@ export function MessageThread({
         onUpdateMessage(tempId, { status: "failed" });
       }
     },
-    [conversation, onNewMessage, onUpdateMessage, t]
+    [conversation, onNewMessage, onUpdateMessage, t, user?.id]
   );
 
   const handleSendMedia = useCallback(
@@ -647,6 +648,7 @@ export function MessageThread({
         id: tempId,
         conversation_id: conversation.id,
         sender_type: "agent",
+        sender_id: user?.id,
         content_type: payload.kind,
         content_text: contentText,
         media_url: payload.mediaUrl,
@@ -693,7 +695,7 @@ export function MessageThread({
         void deleteAccountMedia(CHAT_MEDIA_BUCKET, payload.path).catch(() => {});
       }
     },
-    [conversation, onNewMessage, onUpdateMessage, t],
+    [conversation, onNewMessage, onUpdateMessage, t, user?.id],
   );
 
   const handleSendInteractive = useCallback(
@@ -707,6 +709,7 @@ export function MessageThread({
         id: tempId,
         conversation_id: conversation.id,
         sender_type: "agent",
+        sender_id: user?.id,
         content_type: "interactive",
         content_text: payload.body,
         interactive_payload: payload,
@@ -746,7 +749,7 @@ export function MessageThread({
         onUpdateMessage(tempId, { status: "failed" });
       }
     },
-    [conversation, onNewMessage, onUpdateMessage, t],
+    [conversation, onNewMessage, onUpdateMessage, t, user?.id],
   );
 
   const handleStatusChange = useCallback(
@@ -786,6 +789,7 @@ export function MessageThread({
         id: tempId,
         conversation_id: conversation.id,
         sender_type: "agent",
+        sender_id: user?.id,
         content_type: "template",
         content_text: renderedBody,
         media_url: templateHeaderMediaUrl(template) ?? undefined,
@@ -836,7 +840,7 @@ export function MessageThread({
         onUpdateMessage(tempId, { status: "failed" });
       }
     },
-    [conversation, onNewMessage, onUpdateMessage, t],
+    [conversation, onNewMessage, onUpdateMessage, t, user?.id],
   );
 
   // Build a quick id → Message map so reply quotes can be rendered without
@@ -996,6 +1000,22 @@ export function MessageThread({
   );
   const assignedAgentId = conversation.assigned_agent_id ?? null;
   const currentAssignee = profiles.find((p) => p.user_id === assignedAgentId);
+  // Who sent each outbound message: the AI agent, an automation / flow,
+  // or a teammate. Human names are only worth showing on a shared
+  // account — on a solo account every manual reply is the same person.
+  // The key identifies the sender so a run of consecutive messages from
+  // the same one is labelled once, on its first bubble.
+  const showTeammateNames = profiles.length > 1;
+  const senderOf = (msg: Message): (MessageSender & { key: string }) | null => {
+    if (msg.ai_generated) return { kind: "ai", key: "ai" };
+    if (msg.sender_type === "bot") return { kind: "automation", key: "automation" };
+    if (msg.sender_type !== "agent" || !msg.sender_id || !showTeammateNames) {
+      return null;
+    }
+    if (msg.sender_id === user?.id) return { kind: "me", key: msg.sender_id };
+    const name = profiles.find((p) => p.user_id === msg.sender_id)?.full_name;
+    return name ? { kind: "member", name, key: msg.sender_id } : null;
+  };
   const assignLabel = assignedAgentId
     ? (currentAssignee?.full_name ?? t("assigned"))
     : t("assign");
@@ -1228,7 +1248,11 @@ export function MessageThread({
                 </div>
                 {/* Messages */}
                 <div className="space-y-2">
-                  {group.messages.map((msg) => {
+                  {group.messages.map((msg, index) => {
+                    const sender = senderOf(msg);
+                    const prev = index > 0 ? group.messages[index - 1] : null;
+                    const startsRun =
+                      !!sender && (prev ? senderOf(prev)?.key : null) !== sender.key;
                     const parent = msg.reply_to_message_id
                       ? messagesById.get(msg.reply_to_message_id)
                       : null;
@@ -1265,6 +1289,7 @@ export function MessageThread({
                               : null
                           }
                           reply={reply}
+                          sender={startsRun ? sender : null}
                           reactions={msgReactions}
                           onToggleReaction={handlePillToggle}
                           onOpenMedia={handleMediaChange}

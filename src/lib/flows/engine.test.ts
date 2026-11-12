@@ -198,7 +198,7 @@ describe("matchesKeywordTrigger", () => {
     expect(matchesKeywordTrigger("anything", { keywords: [] })).toBe(false);
   });
 
-  it("default match_type='contains' does case-insensitive substring", () => {
+  it("default match_type='contains' finds the keyword case-insensitively", () => {
     const cfg = { keywords: ["support"] };
     expect(matchesKeywordTrigger("I need SUPPORT please", cfg)).toBe(true);
     expect(matchesKeywordTrigger("Support is great", cfg)).toBe(true);
@@ -624,5 +624,26 @@ describe("send_buttons / send_list interpolate {{vars.*}} (#553)", () => {
         }),
       }),
     );
+  });
+});
+
+describe("matchesKeywordTrigger forgiving matching", () => {
+  const cfg = { keywords: ["support", "help", "hi", "bootcamp"], match_type: "contains" as const };
+
+  it("no longer fires a short keyword inside another word", () => {
+    expect(matchesKeywordTrigger("is this in stock", cfg)).toBe(false);
+    expect(matchesKeywordTrigger("shipping cost", cfg)).toBe(false);
+    expect(matchesKeywordTrigger("Hi", cfg)).toBe(true);
+  });
+
+  it("matches spacing and spelling slips", () => {
+    expect(matchesKeywordTrigger("Boot Camp", cfg)).toBe(true);
+    expect(matchesKeywordTrigger("bootcmap", cfg)).toBe(true);
+  });
+
+  it("leaves exact mode strict", () => {
+    const exact = { keywords: ["bootcamp"], match_type: "exact" as const };
+    expect(matchesKeywordTrigger("boot camp", exact)).toBe(false);
+    expect(matchesKeywordTrigger("bootcamp", exact)).toBe(true);
   });
 });

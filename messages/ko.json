@@ -17,7 +17,7 @@
     "linkInvalid": "이 링크로는 로그인할 수 없습니다. 이메일 인증 중이었다면 이미 인증이 완료되었을 수 있으니 아래에서 로그인하세요. 비밀번호 재설정은 새 링크를 요청한 뒤 요청한 브라우저에서 열어 주세요."
   },
   "Sidebar": {
-    "title": "WhatsApp용 CRM 템플릿",
+    "title": "DevilX Connect",
     "primaryNav": "기본 메뉴",
     "dashboard": "대시보드",
     "inbox": "인박스",
@@ -25,6 +25,7 @@
     "contacts": "연락처",
     "pipelines": "파이프라인",
     "broadcasts": "브로드캐스트",
+    "templates": "템플릿",
     "automations": "자동화",
     "flows": "플로우",
     "aiAgents": "AI 에이전트",
@@ -50,6 +51,7 @@
     "contacts": "연락처",
     "pipelines": "파이프라인",
     "broadcasts": "브로드캐스트",
+    "templates": "템플릿",
     "automations": "자동화",
     "settings": "설정",
     "openMenu": "메뉴 열기",
@@ -248,7 +250,10 @@
       },
       "team": {
         "title": "팀",
-        "description": "이 기간의 답장",
+        "description": "이 기간의 메시지 및 답장",
+        "sent": "보냄",
+        "sentHint": "후속 메시지를 포함해 이 사람이 보낸 모든 메시지",
+        "repliesHint": "이 사람이 가장 먼저 답한 고객 메시지",
         "link": "팀원",
         "member": "팀원",
         "open": "진행 중",
@@ -451,6 +456,10 @@
       "interactiveReply": "[인터랙티브 응답]",
       "unsupported": "[지원되지 않는 메시지 형식]",
       "aiBadge": "AI",
+      "you": "나",
+      "senderAi": "AI 에이전트",
+      "senderAutomation": "자동화",
+      "sentBy": "{name} 님이 보냄",
       "aiBadgeTitle": "AI 어시스턴트가 자동으로 전송함",
       "notDelivered": "전송 실패",
       "download": "다운로드",
@@ -1103,6 +1112,148 @@
     }
   },
   "Automations": {
+    "livePreview": {
+      "title": "실시간 미리보기",
+      "open": "미리보기",
+      "badge": "테스트 실행",
+      "hint": "화면에 있는 내용을 그대로 시험 실행합니다. 실제로 전송되거나 저장되지 않습니다.",
+      "reset": "초기화",
+      "close": "미리보기 닫기",
+      "issues": "켜기 전에 해결할 문제 {count}개",
+      "unknownTag": "알 수 없는 태그",
+      "unknownAgent": "알 수 없는 팀원",
+      "unknownPipeline": "알 수 없는 파이프라인",
+      "unknownStage": "알 수 없는 단계",
+      "anyTag": "모든 태그",
+      "fields": {
+        "name": "이름",
+        "phone": "전화번호",
+        "email": "이메일",
+        "company": "회사"
+      },
+      "sample": {
+        "name": "테스트 고객",
+        "tap": "버튼을 탭함",
+        "message": "안녕하세요"
+      },
+      "stepState": {
+        "ran": "미리보기에서 실행됨",
+        "failed": "미리보기에서 실패함",
+        "waiting": "미리보기에서 대기 중"
+      },
+      "setup": {
+        "title": "테스트 연락처",
+        "summary": "{name} · 태그 {tags}개 · {time}",
+        "now": "지금",
+        "name": "이름",
+        "phone": "전화번호",
+        "email": "이메일",
+        "company": "회사",
+        "tags": "연락처에 이미 있는 태그",
+        "noTags": "이 계정에는 아직 태그가 없습니다.",
+        "tagAdded": "추가되는 태그",
+        "tagAddedAuto": "트리거에 설정된 태그",
+        "tappedId": "탭한 버튼 / 행 ID",
+        "tappedIdAuto": "트리거의 첫 번째 ID",
+        "time": "테스트 날짜와 시간",
+        "useNow": "지금으로",
+        "timeHint": "시간대 조건과 대기 단계의 결과가 달라집니다."
+      },
+      "chat": {
+        "neverDispatched": "앱이 아직 예약 트리거를 실행하지 않으므로 이 자동화는 스스로 시작되지 않습니다. 미리보기는 각 단계가 무엇을 하는지 보여줍니다.",
+        "noSteps": "트리거는 작동했지만 아직 단계가 없습니다. 단계를 추가하면 여기에 표시됩니다.",
+        "replyToMenu": "메뉴에 대한 답장",
+        "tappedId": "탭한 ID: {id}",
+        "runLabel": "실행 {run}",
+        "triggered": "트리거됨: {why}",
+        "notTriggered": "트리거되지 않음",
+        "reasons": {
+          "empty_message": "메시지가 비어 있습니다.",
+          "no_keywords": "트리거에 아직 키워드가 없습니다.",
+          "no_keyword_match": "“{text}”은(는) 어떤 키워드({keywords})와도 일치하지 않습니다.",
+          "no_reply_ids": "트리거에 아직 답장 ID가 없습니다.",
+          "reply_id_mismatch": "탭한 ID “{id}”은(는) 트리거의 답장 ID가 아닙니다.",
+          "not_a_tap": "이 트리거는 입력한 텍스트가 아니라 버튼이나 목록 행을 탭할 때만 작동합니다.",
+          "not_first_message": "연락처의 첫 메시지가 아닙니다.",
+          "not_message_trigger": "이 자동화는 메시지로 시작되지 않습니다. 트리거 실행을 사용하세요.",
+          "no_tag": "트리거에 태그가 설정되지 않았습니다.",
+          "tag_mismatch": "추가된 태그가 트리거의 태그와 다릅니다."
+        },
+        "triggerEvent": {
+          "tag_added": "태그 추가됨: {tag}",
+          "time_based": "예약 시간 도달: {schedule}",
+          "conversation_assigned": "대화가 배정됨"
+        },
+        "showStep": "이 단계 보기",
+        "waitLater": "{amount} {unit} 후",
+        "awaiting": "고객의 답장을 기다리는 중입니다. 위의 옵션을 탭하거나 아래에 답장을 입력하세요.",
+        "failed": "이 단계는 실패합니다",
+        "outsideWindow": "고객의 마지막 메시지 이후 24시간이 지났습니다. 이 시점에는 WhatsApp이 템플릿만 전달합니다.",
+        "unsupportedVars": "치환되지 않음: {tokens}. 여기서는 {supported}만 사용할 수 있습니다.",
+        "templateUnsynced": "템플릿 내용을 불러올 수 없습니다. 템플릿을 동기화하면 미리 볼 수 있습니다.",
+        "webhookBody": "전송된 데이터 보기",
+        "triggeredBy": {
+          "any_message": "모든 수신 메시지",
+          "first_message": "연락처의 첫 메시지",
+          "keyword": "키워드 “{keyword}” ({matchType})",
+          "reply_id": "탭한 ID “{id}”",
+          "event": "트리거 이벤트"
+        },
+        "matchTypes": {
+          "exact": "정확히 일치",
+          "contains": "포함",
+          "word": "단어 일치"
+        }
+      },
+      "conditions": {
+        "tag_presence": "태그 {tag}이(가) 있나요?",
+        "contact_field_empty": "{field}이(가) 비어 있음, 기대값 “{expected}”",
+        "contact_field": "{field}은(는) “{actual}”, 기대값 “{expected}”",
+        "message_content": "메시지에 “{needle}”이(가) 포함되나요?",
+        "time_of_day": "{time} ({zone})이(가) {window} 안에 있나요?",
+        "time_invalid": "시간대 “{window}”이(가) 올바르지 않습니다",
+        "unknown": "알 수 없는 조건",
+        "yes": "예",
+        "no": "아니요"
+      },
+      "failures": {
+        "empty_text": "메시지 내용이 비어 있습니다.",
+        "needs_template": "선택된 템플릿이 없습니다.",
+        "needs_tag": "선택된 태그가 없습니다.",
+        "needs_pipeline_stage": "파이프라인과 단계를 선택하세요.",
+        "needs_url": "웹훅 URL이 없습니다."
+      },
+      "actions": {
+        "add_tag": "태그 추가됨: {tag}",
+        "add_tag_present": "연락처에 이미 {tag} 태그가 있었습니다",
+        "remove_tag": "태그 제거됨: {tag}",
+        "remove_tag_absent": "연락처에 {tag} 태그가 없었습니다",
+        "assign_round_robin": "대화가 다음 순서의 팀원에게 배정됨",
+        "assign_specific": "대화가 {agent}에게 배정됨",
+        "assign_none": "대화 배정: 선택된 팀원 없음",
+        "update_field": "{field}을(를) “{value}”(으)로 설정",
+        "update_field_blocked": "자동화로는 {field}을(를) 변경할 수 없습니다",
+        "create_deal": "거래 생성됨: {title} · {pipeline} → {stage}",
+        "webhook": "{url}(으)로 웹훅 전송됨",
+        "close": "대화 종료됨"
+      },
+      "status": {
+        "noSteps": "트리거됨, 실행된 단계 없음",
+        "completed": "완료: {count}개 단계 실행됨",
+        "failed": "중단됨: 단계가 실패했습니다",
+        "awaiting_reply": "일시 중지: 답장 대기 중",
+        "not_triggered": "마지막 메시지가 자동화를 트리거하지 않았습니다",
+        "idle": "메시지를 보내 시작하세요"
+      },
+      "composer": {
+        "placeholderReply": "고객으로서 답장하기…",
+        "placeholderTrigger": "고객으로서 메시지 입력…",
+        "send": "보내기",
+        "fireTrigger": "트리거 실행",
+        "hintMessage": "여기서는 당신이 고객입니다. 입력하거나 탭해서 자동화의 응답을 확인하세요.",
+        "hintEvent": "이 자동화는 이벤트로 시작됩니다. 트리거 실행으로 다시 실행하세요."
+      }
+    },
     "list": {
       "title": "자동화",
       "subtitle": "WhatsApp® 이벤트에 자동으로 반응하는 워크플로를 만드세요.",
@@ -1415,6 +1566,7 @@
       "triggerManualTitle": "수동 전용 (자동 트리거 없음)",
       "keywordsLabel": "키워드 (쉼표로 구분)",
       "keywordsPlaceholder": "support, help, hi",
+      "keywordsHint": "쉼표로 구분해 원하는 만큼 추가하세요. 띄어쓰기나 작은 오타도 일치합니다. “boot camp”나 “bootcmap”도 “bootcamp”로 인식됩니다.",
       "entryNodeTitle": "시작 노드:",
       "entryNodePlaceholder": "첫 노드를 선택하세요…",
       "nodesTitle": "노드 ({count}개)",
@@ -1671,7 +1823,7 @@
       "done": "완료",
       "dialogTitle": "팀원 초대",
       "networkError": "서버에 연결할 수 없습니다. 다시 시도할까요?",
-      "fallbackAccountName": "우리 wacrm 계정",
+      "fallbackAccountName": "우리 DevilX Connect 계정",
       "dialogDesc": "일회용 초대 링크를 생성합니다. WhatsApp, Slack 등 원하는 채널로 공유하세요 — 이메일 서비스가 필요하지 않습니다.",
       "roleLabel": "역할",
       "validForLabel": "링크 유효 기간",
@@ -1688,7 +1840,7 @@
       "labelTooLong": "라벨은 {max}자 이하여야 합니다",
       "copied": "초대 링크가 복사되었습니다",
       "clipboardBlocked": "클립보드 접근이 차단되었습니다 — 링크를 직접 복사하세요",
-      "whatsappMessage": "이 링크(유효 기간 {expiresInDays}일)로 wacrm의 {accountName}에 참여하세요: {url}",
+      "whatsappMessage": "이 링크(유효 기간 {expiresInDays}일)로 DevilX Connect의 {accountName}에 참여하세요: {url}",
       "createFailed": "초대를 만들지 못했습니다"
     },
     "tagsAndFields": {
@@ -1743,6 +1895,8 @@
       "editLabel": "템플릿 수정",
       "edit": "수정",
       "resubmitTitle": "템플릿을 수정해 Meta 검토를 위해 다시 제출하세요.",
+      "showFull": "전체 메시지 보기",
+      "showLess": "접기",
       "resubmitLabel": "템플릿 수정 후 재제출",
       "resubmit": "재제출",
       "deleteMetaLocallyAria": "Meta와 로컬에서 템플릿 삭제",
@@ -1809,8 +1963,8 @@
       "saveResubmit": "저장 & 재제출",
       "submitApproval": "승인 요청",
       "deleteDialogTitle": "템플릿을 삭제하시겠습니까?",
-      "deleteMetaDesc": "\"{name}\"이(가) Meta와 wacrm에서 삭제됩니다. 이 템플릿을 사용하는 활성 브로드캐스트는 다음 전송부터 실패하기 시작합니다. 되돌릴 수 없습니다.",
-      "deleteLocalDesc": "\"{name}\"이(가) wacrm에서 삭제됩니다. Meta에 제출된 적이 없으므로 별도의 원격 정리가 필요하지 않습니다.",
+      "deleteMetaDesc": "\"{name}\"이(가) Meta와 DevilX Connect에서 삭제됩니다. 이 템플릿을 사용하는 활성 브로드캐스트는 다음 전송부터 실패하기 시작합니다. 되돌릴 수 없습니다.",
+      "deleteLocalDesc": "\"{name}\"이(가) DevilX Connect에서 삭제됩니다. Meta에 제출된 적이 없으므로 별도의 원격 정리가 필요하지 않습니다.",
       "deleting": "삭제 중…",
       "delete": "삭제",
       "toastLoadFailed": "템플릿을 불러오지 못했습니다",
@@ -1862,7 +2016,7 @@
       "notConnected": "연결되지 않음",
       "connectedDesc": "액세스 토큰으로 Meta 인증이 완료되었습니다. 웹훅이 실제로 연결되었는지는 아래 등록 상태를 확인하세요.",
       "notConnectedDesc": "아래에서 Meta API 자격 증명을 설정해 WhatsApp 비즈니스 계정을 연결하세요.",
-      "registered": "등록됨 — Meta가 wacrm으로 이벤트를 전달합니다",
+      "registered": "등록됨 — Meta가 DevilX Connect로 이벤트를 전달합니다",
       "notRegistered": "등록되지 않음 — Meta가 이벤트를 전달하지 않습니다",
       "verifyWithMeta": "Meta로 확인",
       "subscribedSince": "{date}부터 구독 중입니다. 이벤트가 더 이상 도착하지 않으면 Meta로 확인을 클릭하세요.",
@@ -1887,7 +2041,7 @@
       "twoStepPin": "2단계 인증 PIN",
       "optional": "(선택)",
       "pinPlaceholder": "Meta WhatsApp 관리자에서 발급받은 6자리 PIN",
-      "pinHint": "프로덕션 번호의 수신 메시지를 연결하려면 필요합니다. Meta 비즈니스 관리자 → WhatsApp 계정 → 전화번호 → 2단계 인증에서 설정한 뒤 여기에 붙여넣으면 wacrm이 해당 번호를 구독할 수 있습니다 — 그렇지 않으면 Meta는 마지막으로 이 번호를 등록한 앱으로 수신 이벤트를 보냅니다(공유 WABA 하의 두 번째 번호에서 흔히 발생하는 증상입니다). Meta 테스트 번호는 PIN이 없고 이미 등록되어 있으므로 이 필드를 비워두세요. 비워두면 기존 등록도 그대로 유지됩니다.",
+      "pinHint": "프로덕션 번호의 수신 메시지를 연결하려면 필요합니다. Meta 비즈니스 관리자 → WhatsApp 계정 → 전화번호 → 2단계 인증에서 설정한 뒤 여기에 붙여넣으면 DevilX Connect이 해당 번호를 구독할 수 있습니다 — 그렇지 않으면 Meta는 마지막으로 이 번호를 등록한 앱으로 수신 이벤트를 보냅니다(공유 WABA 하의 두 번째 번호에서 흔히 발생하는 증상입니다). Meta 테스트 번호는 PIN이 없고 이미 등록되어 있으므로 이 필드를 비워두세요. 비워두면 기존 등록도 그대로 유지됩니다.",
       "webhookTitle": "웹훅 설정",
       "webhookDesc": "Meta 앱 대시보드의 웹훅 콜백으로 이 URL을 사용하세요.",
       "webhookUrl": "웹훅 콜백 URL",
@@ -2135,7 +2289,7 @@
     },
     "aiConfig": {
       "title": "에이전트 설정",
-      "description": "OpenAI, Anthropic 또는 OpenAI 호환 API 키를 직접 사용하세요. wacrm은 입력한 키로 제공업체를 직접 호출하므로 좌석당 AI 요금이 없으며 데이터는 그대로 유지됩니다. 받은 키는 받은편지함 AI 초안, 자동 응답 봇, Playground에 사용됩니다.",
+      "description": "OpenAI, Anthropic 또는 OpenAI 호환 API 키를 직접 사용하세요. DevilX Connect는 입력한 키로 제공업체를 직접 호출하므로 좌석당 AI 요금이 없으며 데이터는 그대로 유지됩니다. 받은 키는 받은편지함 AI 초안, 자동 응답 봇, Playground에 사용됩니다.",
       "adminOnlyConfig": "관리자와 소유자만 AI 설정을 변경할 수 있습니다.",
       "loadFailed": "AI 설정을 불러오지 못했습니다",
       "providerAndKey": "공급자 & 키",
@@ -2238,7 +2392,7 @@
     "titleJoin": "계정 만들고 참여하기",
     "title": "계정 만들기",
     "descJoin": "이메일을 인증한 뒤 초대를 수락해 팀에 참여하세요.",
-    "desc": "WhatsApp용 CRM Template을 시작하세요",
+    "desc": "DevilX Connect를 시작하세요",
     "fullNameLabel": "이름",
     "fullNamePlaceholder": "홍길동",
     "emailLabel": "이메일",
@@ -2412,7 +2566,7 @@
     }
   },
   "Metadata": {
-    "description": "직접 호스팅할 수 있는 WhatsApp용 CRM 템플릿입니다."
+    "description": "DevilX Connect — WhatsApp용 CRM입니다."
   },
   "Currency": {
     "USD": "미국 달러",
@@ -2877,7 +3031,7 @@
       "wabaIdDigits": "WhatsApp Business Account ID는 숫자만 포함해야 합니다 — Meta → WhatsApp → API Setup에서 복사하세요.",
       "pinDigits": "PIN은 정확히 6자리여야 합니다.",
       "validateFailed": "설정을 검증하지 못했습니다",
-      "numberLinkedElsewhere": "이 WhatsApp 전화번호는 이미 이 인스턴스의 다른 계정에 연결되어 있습니다. 각 전화번호는 하나의 wacrm 사용자에만 연결할 수 있습니다.",
+      "numberLinkedElsewhere": "이 WhatsApp 전화번호는 이미 이 인스턴스의 다른 계정에 연결되어 있습니다. 각 전화번호는 하나의 DevilX Connect 사용자에만 연결할 수 있습니다.",
       "encryptFailed": "토큰을 암호화하지 못했습니다. 환경 변수의 ENCRYPTION_KEY가 유효한 64자 16진수 문자열인지 확인하세요.",
       "updateFailed": "설정을 업데이트하지 못했습니다",
       "saveFailed": "설정을 저장하지 못했습니다",

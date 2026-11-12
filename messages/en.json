@@ -17,7 +17,7 @@
     "linkInvalid": "That link couldn’t be used to sign you in. If you were confirming your email, it may already be verified — just sign in below. For a password reset, request a new link and open it in the same browser you requested it from."
   },
   "Sidebar": {
-    "title": "CRM Template for WhatsApp",
+    "title": "DevilX Connect",
     "primaryNav": "Primary",
     "dashboard": "Dashboard",
     "inbox": "Inbox",
@@ -25,6 +25,7 @@
     "contacts": "Contacts",
     "pipelines": "Pipelines",
     "broadcasts": "Broadcasts",
+    "templates": "Templates",
     "automations": "Automations",
     "flows": "Flows",
     "aiAgents": "AI Agents",
@@ -50,6 +51,7 @@
     "contacts": "Contacts",
     "pipelines": "Pipelines",
     "broadcasts": "Broadcasts",
+    "templates": "Templates",
     "automations": "Automations",
     "settings": "Settings",
     "openMenu": "Open menu",
@@ -248,7 +250,10 @@
       },
       "team": {
         "title": "Team",
-        "description": "Replies in this period",
+        "description": "Messages and replies in this period",
+        "sent": "Sent",
+        "sentHint": "Every message this person sent, follow-ups included",
+        "repliesHint": "Customer messages this person answered first",
         "link": "Members",
         "member": "Member",
         "open": "Open",
@@ -451,6 +456,10 @@
       "interactiveReply": "[Interactive reply]",
       "unsupported": "[Unsupported message type]",
       "aiBadge": "AI",
+      "you": "You",
+      "senderAi": "AI Agent",
+      "senderAutomation": "Automation",
+      "sentBy": "Sent by {name}",
       "aiBadgeTitle": "Sent automatically by the AI assistant",
       "notDelivered": "Not delivered",
       "download": "Download",
@@ -1103,6 +1112,148 @@
     }
   },
   "Automations": {
+    "livePreview": {
+      "title": "Live preview",
+      "open": "Preview",
+      "badge": "Test run",
+      "hint": "A dry run of what is on screen. Nothing is sent or saved.",
+      "reset": "Reset",
+      "close": "Close preview",
+      "issues": "{count, plural, =1 {1 issue to fix before this can be turned on} other {# issues to fix before this can be turned on}}",
+      "unknownTag": "Unknown tag",
+      "unknownAgent": "Unknown teammate",
+      "unknownPipeline": "Unknown pipeline",
+      "unknownStage": "Unknown stage",
+      "anyTag": "any tag",
+      "fields": {
+        "name": "Name",
+        "phone": "Phone",
+        "email": "Email",
+        "company": "Company"
+      },
+      "sample": {
+        "name": "Test customer",
+        "tap": "Tapped a button",
+        "message": "Hello"
+      },
+      "stepState": {
+        "ran": "Ran in the preview",
+        "failed": "Failed in the preview",
+        "waiting": "Waiting in the preview"
+      },
+      "setup": {
+        "title": "Test contact",
+        "summary": "{name} · {tags, plural, =0 {no tags} =1 {1 tag} other {# tags}} · {time}",
+        "now": "now",
+        "name": "Name",
+        "phone": "Phone",
+        "email": "Email",
+        "company": "Company",
+        "tags": "Tags the contact already has",
+        "noTags": "No tags in this account yet.",
+        "tagAdded": "Tag being added",
+        "tagAddedAuto": "The tag set on the trigger",
+        "tappedId": "Button / row ID tapped",
+        "tappedIdAuto": "First ID on the trigger",
+        "time": "Date and time of the test",
+        "useNow": "Use now",
+        "timeHint": "Changes the result of time-of-day conditions and wait steps."
+      },
+      "chat": {
+        "neverDispatched": "Scheduled triggers are not run by the app yet, so this automation will not start on its own. The preview shows what its steps would do.",
+        "noSteps": "The trigger fired, but there are no steps yet. Add a step to see it here.",
+        "replyToMenu": "Reply to menu",
+        "tappedId": "Tapped ID: {id}",
+        "runLabel": "Run {run}",
+        "triggered": "Triggered: {why}",
+        "notTriggered": "Not triggered",
+        "reasons": {
+          "empty_message": "the message is empty.",
+          "no_keywords": "the trigger has no keywords yet.",
+          "no_keyword_match": "“{text}” does not match any keyword ({keywords}).",
+          "no_reply_ids": "the trigger has no reply IDs yet.",
+          "reply_id_mismatch": "the tapped ID “{id}” is not one of the trigger’s reply IDs.",
+          "not_a_tap": "this trigger only fires when a button or list row is tapped, not on typed text.",
+          "not_first_message": "this is not the contact’s first message.",
+          "not_message_trigger": "this automation is not started by a message. Use Fire trigger instead.",
+          "no_tag": "no tag is set on the trigger.",
+          "tag_mismatch": "the tag added is not the one on the trigger."
+        },
+        "triggerEvent": {
+          "tag_added": "Tag added: {tag}",
+          "time_based": "Schedule reached: {schedule}",
+          "conversation_assigned": "Conversation assigned"
+        },
+        "showStep": "Show this step",
+        "waitLater": "{amount} {unit} later",
+        "awaiting": "Waiting for the customer to reply. Tap an option above or type a reply below.",
+        "failed": "This step would fail",
+        "outsideWindow": "More than 24 hours since the customer last wrote. WhatsApp only delivers templates at this point.",
+        "unsupportedVars": "Not replaced: {tokens}. Only {supported} work here.",
+        "templateUnsynced": "Template text is not available. Sync templates to preview it.",
+        "webhookBody": "Show data sent",
+        "triggeredBy": {
+          "any_message": "any incoming message",
+          "first_message": "the contact’s first message",
+          "keyword": "keyword “{keyword}” ({matchType})",
+          "reply_id": "tapped ID “{id}”",
+          "event": "the trigger event"
+        },
+        "matchTypes": {
+          "exact": "exact match",
+          "contains": "contains",
+          "word": "whole word"
+        }
+      },
+      "conditions": {
+        "tag_presence": "Has tag {tag}?",
+        "contact_field_empty": "{field} is empty, expected “{expected}”",
+        "contact_field": "{field} is “{actual}”, expected “{expected}”",
+        "message_content": "Message contains “{needle}”?",
+        "time_of_day": "{time} ({zone}) within {window}?",
+        "time_invalid": "Time window “{window}” is not valid",
+        "unknown": "Unknown condition",
+        "yes": "Yes",
+        "no": "No"
+      },
+      "failures": {
+        "empty_text": "The message text is empty.",
+        "needs_template": "No template is selected.",
+        "needs_tag": "No tag is selected.",
+        "needs_pipeline_stage": "Pick a pipeline and a stage.",
+        "needs_url": "The webhook URL is missing."
+      },
+      "actions": {
+        "add_tag": "Tag added: {tag}",
+        "add_tag_present": "Tag {tag} was already on the contact",
+        "remove_tag": "Tag removed: {tag}",
+        "remove_tag_absent": "Tag {tag} was not on the contact",
+        "assign_round_robin": "Conversation assigned to the next teammate in turn",
+        "assign_specific": "Conversation assigned to {agent}",
+        "assign_none": "Conversation assignment: no teammate chosen",
+        "update_field": "{field} set to “{value}”",
+        "update_field_blocked": "{field} cannot be changed by an automation",
+        "create_deal": "Deal created: {title} in {pipeline} → {stage}",
+        "webhook": "Webhook sent to {url}",
+        "close": "Conversation closed"
+      },
+      "status": {
+        "noSteps": "Triggered, no steps ran",
+        "completed": "{count, plural, =1 {Finished: 1 step ran} other {Finished: # steps ran}}",
+        "failed": "Stopped: a step failed",
+        "awaiting_reply": "Paused: waiting for a reply",
+        "not_triggered": "Last message did not trigger the automation",
+        "idle": "Send a message to start"
+      },
+      "composer": {
+        "placeholderReply": "Reply as the customer…",
+        "placeholderTrigger": "Type a message as the customer…",
+        "send": "Send",
+        "fireTrigger": "Fire trigger",
+        "hintMessage": "You are the customer here. Type or tap to see how the automation responds.",
+        "hintEvent": "This automation starts on an event. Use Fire trigger to run it again."
+      }
+    },
     "list": {
       "title": "Automations",
       "subtitle": "Build workflows that react to WhatsApp® events automatically.",
@@ -1415,6 +1566,7 @@
       "triggerManualTitle": "Manual only (no auto-trigger)",
       "keywordsLabel": "Keywords (comma-separated)",
       "keywordsPlaceholder": "support, help, hi",
+      "keywordsHint": "Add as many as you like, separated by commas. Spacing and small typos still match — “boot camp” or “bootcmap” both trigger “bootcamp”.",
       "entryNodeTitle": "Entry node:",
       "entryNodePlaceholder": "Pick the first node…",
       "nodesTitle": "Nodes ({count})",
@@ -1671,7 +1823,7 @@
       "done": "Done",
       "dialogTitle": "Invite a teammate",
       "networkError": "Could not reach the server. Try again?",
-      "fallbackAccountName": "our wacrm account",
+      "fallbackAccountName": "our DevilX Connect account",
       "dialogDesc": "Generate a one-time invite link. Share it via WhatsApp, Slack, or any channel you like — no email service required.",
       "roleLabel": "Role",
       "validForLabel": "Link valid for",
@@ -1688,7 +1840,7 @@
       "labelTooLong": "Label must be {max} characters or fewer",
       "copied": "Invite link copied",
       "clipboardBlocked": "Clipboard blocked — copy the link manually",
-      "whatsappMessage": "Join {accountName} on wacrm using this link (valid for {expiresInDays} days): {url}",
+      "whatsappMessage": "Join {accountName} on DevilX Connect using this link (valid for {expiresInDays} days): {url}",
       "createFailed": "Failed to create invitation"
     },
     "tagsAndFields": {
@@ -1743,6 +1895,8 @@
       "editLabel": "Edit template",
       "edit": "Edit",
       "resubmitTitle": "Edit the template and resubmit to Meta for review.",
+      "showFull": "Show full message",
+      "showLess": "Show less",
       "resubmitLabel": "Edit and resubmit template",
       "resubmit": "Resubmit",
       "deleteMetaLocallyAria": "Delete template from Meta and locally",
@@ -1809,8 +1963,8 @@
       "saveResubmit": "Save & Resubmit",
       "submitApproval": "Submit for Approval",
       "deleteDialogTitle": "Delete template?",
-      "deleteMetaDesc": "\"{name}\" will be deleted from Meta and from wacrm. Active broadcasts using this template will start failing on their next send. This can't be undone.",
-      "deleteLocalDesc": "\"{name}\" will be deleted from wacrm. It was never submitted to Meta, so no remote cleanup is needed.",
+      "deleteMetaDesc": "\"{name}\" will be deleted from Meta and from DevilX Connect. Active broadcasts using this template will start failing on their next send. This can't be undone.",
+      "deleteLocalDesc": "\"{name}\" will be deleted from DevilX Connect. It was never submitted to Meta, so no remote cleanup is needed.",
       "deleting": "Deleting…",
       "delete": "Delete",
       "toastLoadFailed": "Failed to load templates",
@@ -1862,7 +2016,7 @@
       "notConnected": "Not Connected",
       "connectedDesc": "Your access token authenticates with Meta. See Registration status below for whether webhooks are actually wired.",
       "notConnectedDesc": "Configure your Meta API credentials below to connect your WhatsApp Business account.",
-      "registered": "Registered — Meta will deliver events to wacrm",
+      "registered": "Registered — Meta will deliver events to DevilX Connect",
       "notRegistered": "Not registered — Meta will not deliver events",
       "verifyWithMeta": "Verify with Meta",
       "subscribedSince": "Subscribed since {date}. Click Verify with Meta if events stop arriving.",
@@ -1887,7 +2041,7 @@
       "twoStepPin": "Two-step verification PIN",
       "optional": "(optional)",
       "pinPlaceholder": "6-digit PIN from Meta WhatsApp Manager",
-      "pinHint": "Needed only to wire inbound messages for a production number. Set it in Meta Business Manager → WhatsApp Accounts → Phone Numbers → Two-step verification, then paste it here so wacrm can subscribe the number — otherwise Meta routes inbound events to whichever app last claimed it (the symptom that hits second numbers under a shared WABA). Meta test numbers have no PIN and are pre-registered — leave this blank for them. Leaving it blank also keeps an existing registration untouched.",
+      "pinHint": "Needed only to wire inbound messages for a production number. Set it in Meta Business Manager → WhatsApp Accounts → Phone Numbers → Two-step verification, then paste it here so DevilX Connect can subscribe the number — otherwise Meta routes inbound events to whichever app last claimed it (the symptom that hits second numbers under a shared WABA). Meta test numbers have no PIN and are pre-registered — leave this blank for them. Leaving it blank also keeps an existing registration untouched.",
       "webhookTitle": "Webhook Configuration",
       "webhookDesc": "Use this URL as your webhook callback in the Meta App Dashboard.",
       "webhookUrl": "Webhook Callback URL",
@@ -2135,7 +2289,7 @@
     },
     "aiConfig": {
       "title": "Agent setup",
-      "description": "Bring your own OpenAI, Anthropic, or OpenAI-compatible API key. wacrm calls the provider directly with your key — no per-seat AI fees, and your data stays yours. This powers AI-drafted replies in the inbox, the auto-reply bot, and the Playground.",
+      "description": "Bring your own OpenAI, Anthropic, or OpenAI-compatible API key. DevilX Connect calls the provider directly with your key — no per-seat AI fees, and your data stays yours. This powers AI-drafted replies in the inbox, the auto-reply bot, and the Playground.",
       "adminOnlyConfig": "Only admins and owners can change the AI configuration.",
       "loadFailed": "Failed to load AI configuration",
       "providerAndKey": "Provider & key",
@@ -2238,7 +2392,7 @@
     "titleJoin": "Create account & join",
     "title": "Create account",
     "descJoin": "Verify your email, then accept the invitation to join your team.",
-    "desc": "Get started with CRM Template for WhatsApp",
+    "desc": "Get started with DevilX Connect",
     "fullNameLabel": "Full name",
     "fullNamePlaceholder": "John Doe",
     "emailLabel": "Email",
@@ -2412,7 +2566,7 @@
     }
   },
   "Metadata": {
-    "description": "Self-hostable CRM template for WhatsApp."
+    "description": "DevilX Connect — CRM for WhatsApp."
   },
   "Currency": {
     "USD": "US Dollar",
@@ -2877,7 +3031,7 @@
       "wabaIdDigits": "WhatsApp Business Account ID must contain only digits — copy it from Meta → WhatsApp → API Setup.",
       "pinDigits": "PIN must be exactly 6 digits.",
       "validateFailed": "Failed to validate configuration",
-      "numberLinkedElsewhere": "This WhatsApp phone number is already linked to another account on this instance. Each phone number can only be connected to one wacrm user.",
+      "numberLinkedElsewhere": "This WhatsApp phone number is already linked to another account on this instance. Each phone number can only be connected to one DevilX Connect user.",
       "encryptFailed": "Failed to encrypt token. Check that ENCRYPTION_KEY is a valid 64-character hex string in your environment variables.",
       "updateFailed": "Failed to update configuration",
       "saveFailed": "Failed to save configuration",

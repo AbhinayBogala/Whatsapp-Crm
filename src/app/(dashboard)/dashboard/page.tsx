@@ -13,6 +13,7 @@ import type { ActivityItem } from '@/lib/dashboard/types'
 import {
   browserTimeZone,
   loadOverview,
+  withTeamSentCounts,
   needsSetup,
   parseOverviewRange,
   type DashboardOverview,
@@ -59,7 +60,9 @@ function DashboardPageInner() {
 
   const refresh = useCallback((days: OverviewRange) => {
     const request = ++requestRef.current
-    loadOverview(createClient(), days, browserTimeZone())
+    const db = createClient()
+    loadOverview(db, days, browserTimeZone())
+      .then((data) => withTeamSentCounts(db, data))
       .then((data) => {
         if (request !== requestRef.current) return
         setOverview(data)

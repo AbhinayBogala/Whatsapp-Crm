@@ -46,8 +46,14 @@ export interface TeamMemberStat {
   presence: 'online' | 'away' | null
   lastSeenAt: string | null
   open: number
+  /** Customer messages this member was the first to answer. */
   replies: number
   medianMinutes: number | null
+  /**
+   * Every message this member sent in the period, follow-ups included.
+   * Filled in by withTeamSentCounts; absent if that lookup failed.
+   */
+  sent?: number
 }
 
 export interface OverviewReplies {
@@ -181,6 +187,38 @@ export async function loadOverview(
   const { data, error } = await db.rpc('dashboard_overview', { p_days: days, p_tz: timeZone })
   if (error) throw error
   return data as DashboardOverview
+}
+
+/**
+ * Adds each member's total sent-message count for the period.
+ *
+ * The RPC's "replies" only credits whoever answered a customer first, so
+ * a teammate who sends follow-ups, or picks up a chat someone else
+ * opened, shows zero there. This counts every message they sent.
+ * Best-effort: a failed lookup leaves that member's count unset.
+ */
+export async function withTeamSentCounts(
+  db: SupabaseClient,
+  overview: DashboardOverview,
+): Promise<DashboardOverview> {
+  const team = await Promise.all(
+    overview.replies.team.map(async (member) => {
+      try {
+        const { count, error } = await db
+          .from('messages')
+          .select('id', { count: 'exact', head: true })
+          .eq('sender_type', 'agent')
+          .eq('sender_id', member.userId)
+          .neq('status', 'failed')
+          .gte('created_at', overview.periodStart)
+        if (error || count == null) return member
+        return { ...member, sent: count }
+      } catch {
+        return member
+      }
+    }),
+  )
+  return { ...overview, replies: { ...overview.replies, team } }
 }
 
 export type Trend = 'up' | 'down' | 'flat'

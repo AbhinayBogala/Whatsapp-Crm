@@ -7,6 +7,15 @@ import { useAuth } from "@/hooks/use-auth";
 import { HEARTBEAT_MS, IDLE_AFTER_MS, type StoredPresence } from "@/lib/presence";
 
 /**
+ * True when a request failed in the browser before any server answered.
+ * Each engine words it differently: Chrome "Failed to fetch", Firefox
+ * "NetworkError when attempting to fetch resource", Safari "Load failed".
+ */
+function isNetworkFailure(message: string): boolean {
+  return /failed to fetch|networkerror|load failed/i.test(message);
+}
+
+/**
  * PresenceHeartbeat — headless. Mount ONCE per signed-in dashboard tab
  * (in the dashboard shell, below the auth gate). Reports this tab's
  * presence to the `member_presence` table via the `touch_presence` RPC
@@ -55,14 +64,24 @@ export function PresenceHeartbeat() {
       // in the same frame. The 30s interval is never affected.
       const t = Date.now();
       if (t - lastBeatAt < 1_000) return;
+      // No point trying while the browser knows it is offline; the next
+      // beat (or the `online` event below) picks it back up.
+      if (typeof navigator !== "undefined" && navigator.onLine === false) return;
       lastBeatAt = t;
       const { error } = await supabase.rpc("touch_presence", {
         p_status: currentStatus(),
       });
       if (error && !cancelled) {
-        // Non-fatal: presence is best-effort. Log once per failure so a
-        // misconfigured RPC is visible without spamming.
-        console.error("[PresenceHeartbeat] touch_presence failed:", error.message);
+        // Non-fatal: presence is best-effort. A request that never
+        // reached the server (wifi blip, laptop waking, a reload cutting
+        // the request short) is routine and the next beat retries it, so
+        // it is not worth an error. Anything the server actually rejected
+        // is logged, so a misconfigured RPC stays visible.
+        if (isNetworkFailure(error.message)) {
+          console.debug("[PresenceHeartbeat] beat skipped (network):", error.message);
+        } else {
+          console.error("[PresenceHeartbeat] touch_presence failed:", error.message);
+        }
       }
     };
 
@@ -86,6 +105,7 @@ export function PresenceHeartbeat() {
     };
     document.addEventListener("visibilitychange", onReturn);
     window.addEventListener("focus", onReturn);
+    window.addEventListener("online", onReturn);
 
     void beat();
     const interval = setInterval(() => void beat(), HEARTBEAT_MS);
@@ -98,6 +118,7 @@ export function PresenceHeartbeat() {
       );
       document.removeEventListener("visibilitychange", onReturn);
       window.removeEventListener("focus", onReturn);
+      window.removeEventListener("online", onReturn);
     };
   }, [accountId]);
 

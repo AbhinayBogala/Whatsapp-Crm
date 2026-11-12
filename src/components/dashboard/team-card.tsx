@@ -56,7 +56,8 @@ export function TeamCard({ data, now }: { data: DashboardOverview | null; now: n
               <TableRow>
                 <TableHead>{t('member')}</TableHead>
                 <TableHead className="text-right">{t('open')}</TableHead>
-                <TableHead className="text-right">{t('replies')}</TableHead>
+                <TableHead className="text-right" title={t('sentHint')}>{t('sent')}</TableHead>
+                <TableHead className="text-right" title={t('repliesHint')}>{t('replies')}</TableHead>
                 <TableHead className="text-right">{t('median')}</TableHead>
               </TableRow>
             </TableHeader>
@@ -88,6 +89,9 @@ export function TeamCard({ data, now }: { data: DashboardOverview | null; now: n
                         </span>
                       </span>
                     </TableCell>
+                    <TableCell className="text-right tabular-nums">
+                      {m.sent == null ? t('none') : format.number(m.sent)}
+                    </TableCell>
                     <TableCell className="text-right tabular-nums">{format.number(m.replies)}</TableCell>
                     <TableCell
                       className={cn(
@@ -113,6 +117,7 @@ export function TeamCard({ data, now }: { data: DashboardOverview | null; now: n
                     </div>
                   </TableCell>
                   <TableCell className="text-right text-muted-foreground">{t('none')}</TableCell>
+                  <TableCell className="text-right tabular-nums">{format.number(data.replies.ai.replies)}</TableCell>
                   <TableCell className="text-right tabular-nums">{format.number(data.replies.ai.replies)}</TableCell>
                   <TableCell className="text-right tabular-nums">
                     {data.replies.ai.medianMinutes == null ? t('none') : formatDuration(data.replies.ai.medianMinutes)}

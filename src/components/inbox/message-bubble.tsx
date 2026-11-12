@@ -16,6 +16,7 @@ import {
   LayoutTemplate,
   CornerDownLeft,
   Sparkles,
+  Zap,
   Reply,
   ExternalLink,
   Phone,
@@ -40,11 +41,31 @@ import {
 } from "@/lib/whatsapp/template-message-view";
 import { useTranslations } from "next-intl";
 
+/** Who sent an outbound message: the AI agent, an automation / flow, or a person. */
+export type MessageSender =
+  | { kind: "ai" }
+  | { kind: "automation" }
+  | { kind: "me" }
+  | { kind: "member"; name: string };
+
+const SENDER_ICONS: Record<MessageSender["kind"], LucideIcon | null> = {
+  ai: Sparkles,
+  automation: Zap,
+  me: null,
+  member: null,
+};
+
 interface MessageBubbleProps {
   message: Message;
   template?: MessageTemplate | null;
   /** Pre-computed quote info for messages that reply to another. */
   reply?: { authorLabel: string; preview: string } | null;
+  /**
+   * Who sent this outbound message, shown as a small caption above the
+   * bubble. The thread passes it only on the first bubble of a run from
+   * the same sender; null/omitted renders no caption.
+   */
+  sender?: MessageSender | null;
   reactions?: MessageReaction[];
   onToggleReaction?: (emoji: string) => void;
   /**
@@ -250,28 +271,36 @@ function MessageContent({
         <div>
           <span
             className={cn(
-              "mb-1 inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-medium",
+              "mb-1 inline-flex max-w-full items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-medium",
               isAgent
                 ? "bg-primary-foreground/20 text-primary-foreground"
                 : "bg-primary/20 text-primary",
             )}
+            title={message.template_name || undefined}
           >
-            <LayoutTemplate className="h-3 w-3" />
-            {t("template")}
+            <LayoutTemplate className="h-3 w-3 shrink-0" />
+            <span className="shrink-0">{t("template")}</span>
+            {/* Which template was sent — "Template · order_update". */}
+            {message.template_name && (
+              <>
+                <span aria-hidden className="opacity-60">
+                  ·
+                </span>
+                <span className="truncate font-semibold">
+                  {message.template_name}
+                </span>
+              </>
+            )}
           </span>
           {view.header && (
             <TemplateHeader header={view.header} message={message} t={t} />
           )}
-          {message.content_text ? (
+          {/* Legacy rows with no stored body show just the chip above,
+              which already names the template. */}
+          {message.content_text && (
             <p className="mt-1 whitespace-pre-wrap break-words text-sm">
               <LinkifyText text={message.content_text} isAgent={isAgent} />
             </p>
-          ) : (
-            message.template_name && (
-              <p className="mt-1 break-words text-sm italic opacity-80">
-                {message.template_name}
-              </p>
-            )
           )}
           {view.footer && (
             <p
@@ -376,11 +405,22 @@ export function MessageBubble({
   message,
   template = null,
   reply,
+  sender,
   reactions,
   onToggleReaction,
   onOpenMedia,
 }: MessageBubbleProps) {
   const t = useTranslations("Inbox.bubble");
+  const senderText = !sender
+    ? null
+    : sender.kind === "ai"
+      ? t("senderAi")
+      : sender.kind === "automation"
+        ? t("senderAutomation")
+        : sender.kind === "me"
+          ? t("you")
+          : sender.name;
+  const SenderIcon = sender ? SENDER_ICONS[sender.kind] : null;
 
   const isAgent = message.sender_type === "agent" || message.sender_type === "bot";
   const time = format(new Date(message.created_at), "HH:mm");
@@ -395,6 +435,21 @@ export function MessageBubble({
         isAgent ? "items-end" : "items-start",
       )}
     >
+      {/* Sender caption — sits outside the bubble on its own neutral
+          chip so it never reads as part of the message text. */}
+      {senderText && (
+        <span
+          className="mb-1 inline-flex max-w-full items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-[10px] font-medium leading-none text-muted-foreground"
+          title={
+            sender?.kind === "ai"
+              ? t("aiBadgeTitle")
+              : t("sentBy", { name: senderText })
+          }
+        >
+          {SenderIcon && <SenderIcon className="h-2.5 w-2.5 shrink-0" />}
+          <span className="truncate">{senderText}</span>
+        </span>
+      )}
       <div
         className={cn(
           "relative rounded-2xl px-3 py-2",
@@ -423,19 +478,6 @@ export function MessageBubble({
             isAgent ? "justify-end" : "justify-start",
           )}
         >
-          {/* AI badge — only on replies the auto-reply bot generated
-              (always outbound, so it sits on the primary fill). Lets
-              agents tell an AI reply from their own / a Flow's at a
-              glance. */}
-          {message.ai_generated && (
-            <span
-              className="inline-flex items-center gap-0.5 rounded-full bg-primary-foreground/20 px-1.5 py-px text-[9px] font-semibold uppercase leading-none tracking-wide text-primary-foreground"
-              title={t("aiBadgeTitle")}
-            >
-              <Sparkles className="h-2.5 w-2.5" />
-              {t("aiBadge")}
-            </span>
-          )}
           <span
             className={cn(
               "text-[10px]",

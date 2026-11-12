@@ -40,6 +40,7 @@ import {
   engineSendText,
 } from "./meta-send";
 import { decideFallback, resolveFallbackPolicy } from "./fallback";
+import { containsKeyword } from "./keyword-match";
 import { addContactTagAndDispatch } from "@/lib/contacts/tag-events";
 import { removeContactTag } from "@/lib/contacts/tag-write";
 import { checkRunTimeout, markRunTimedOut, type RunTimeoutCheck } from "./timeout";
@@ -93,9 +94,10 @@ export function matchReplyId(
 }
 
 /**
- * Case-insensitive contains/exact match against a list of keywords.
- * Used by the trigger evaluator. Stable enough that the v3 builder
- * UI can preview matches by passing canned strings.
+ * Case-insensitive match against a list of keywords — any one of them
+ * is enough. "exact" compares the whole message; "contains" (the
+ * default) looks for the keyword as a word in the message, forgiving
+ * spacing and small typos — see keyword-match.ts.
  */
 export function matchesKeywordTrigger(
   text: string,
@@ -107,7 +109,11 @@ export function matchesKeywordTrigger(
   for (const raw of cfg.keywords) {
     if (!raw) continue;
     const needle = cfg.case_sensitive ? raw : raw.toLowerCase();
-    if (matchType === "exact" ? haystack === needle : haystack.includes(needle)) {
+    if (
+      matchType === "exact"
+        ? haystack === needle
+        : containsKeyword(haystack, needle)
+    ) {
       return true;
     }
   }
@@ -123,9 +129,9 @@ export function matchesKeywordTrigger(
  * `interactive_reply` trigger routes on the id, so an author moving a
  * menu into a flow reaches for the same value.
  *
- * Matching the id does mean a keyword that happens to be a substring of
- * an id can fire (ids are author-controlled slugs, defaulting to
- * `btn_1`). That is the same substring semantic keyword triggers
+ * Matching the id does mean a keyword that happens to be a word of an
+ * id can fire (ids are author-controlled slugs, defaulting to
+ * `btn_1`). That is the same word-match semantic keyword triggers
  * already have for typed text, and the alternative — ignoring the id —
  * silently breaks the author who keyed on it.
  */

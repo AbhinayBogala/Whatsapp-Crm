@@ -156,6 +156,15 @@ export function TemplateManager() {
   // Template selected for the confirm-delete dialog. The destructive
   // action goes through this two-step so a slip on the trash icon
   // doesn't take the template off Meta as well as locally.
+  // Template cards whose body is shown in full rather than clamped.
+  const [expandedIds, setExpandedIds] = useState<Set<string>>(new Set());
+  const toggleExpanded = (id: string) =>
+    setExpandedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
   const [templateToDelete, setTemplateToDelete] =
     useState<MessageTemplate | null>(null);
   // Header-media upload (image #230; video/document #562). Uploads to the
@@ -591,9 +600,28 @@ export function TemplateManager() {
                         </span>
                       )}
                     </div>
-                    <p className="text-sm text-muted-foreground line-clamp-2">
+                    <p
+                      className={`text-sm text-muted-foreground whitespace-pre-wrap break-words ${
+                        expandedIds.has(template.id) ? '' : 'line-clamp-2'
+                      }`}
+                    >
                       {template.body_text}
                     </p>
+                    {/* The two-line clamp hides most of a real template
+                        body; offer the full text whenever it could be cut. */}
+                    {((template.body_text?.length ?? 0) > 100 ||
+                      template.body_text?.includes('\n')) && (
+                      <button
+                        type="button"
+                        onClick={() => toggleExpanded(template.id)}
+                        aria-expanded={expandedIds.has(template.id)}
+                        className="text-xs font-medium text-primary hover:underline"
+                      >
+                        {expandedIds.has(template.id)
+                          ? t('showLess')
+                          : t('showFull')}
+                      </button>
+                    )}
                     {template.footer_text && (
                       <p className="text-xs text-muted-foreground italic">
                         {template.footer_text}

@@ -1,12 +1,6 @@
 "use client"
 
-import {
-  createContext,
-  useContext,
-  useEffect,
-  useState,
-  type ReactNode,
-} from "react"
+import { useEffect, useMemo, useState } from "react"
 import { useRouter } from "next/navigation"
 import { useTranslations } from "next-intl"
 import { toast } from "sonner"
@@ -33,6 +27,7 @@ import {
   ArrowUp,
   MousePointerClick,
   List,
+  Play,
 } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
@@ -46,14 +41,10 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import type {
-  AccountMember,
   AutomationStepType,
   AutomationTriggerType,
-  CustomField,
   InteractiveMessagePayload,
   KeywordMatchTriggerConfig,
-  MessageTemplate,
-  Tag as TagRecord,
 } from "@/types"
 import {
   InteractiveBuilder,
@@ -61,7 +52,6 @@ import {
   blankListPayload,
 } from "@/components/interactive/interactive-builder"
 import { interactivePayloadPreviewText } from "@/lib/whatsapp/interactive"
-import { createClient } from "@/lib/supabase/client"
 import {
   childPath,
   insertAt,
@@ -72,6 +62,13 @@ import {
   type StepPath,
 } from "@/lib/automations/builder-tree"
 import { cn } from "@/lib/utils"
+import { ResourcesProvider, useResources } from "./automation-resources"
+import {
+  AutomationPreviewPanel,
+  PreviewStepBadge,
+  PreviewStepStatesProvider,
+  useAutomationSimulation,
+} from "./automation-preview"
 import {
   Select,
   SelectContent,
@@ -220,118 +217,6 @@ function blankConfig(type: AutomationStepType): Record<string, unknown> {
     default:
       return {}
   }
-}
-
-// ------------------------------------------------------------
-// Account resources (tags, members, approved templates, pipelines)
-//
-// Loaded once at the builder root and shared via context so the
-// tag / agent / template pickers below can offer existing resources
-// by name instead of asking the user to paste raw UUIDs. Every picker
-// falls back to a raw input when its list is empty (fresh account or
-// an older deployment), so an automation is always authorable.
-// ------------------------------------------------------------
-
-interface AutomationResources {
-  tags: TagRecord[]
-  members: AccountMember[]
-  templates: MessageTemplate[]
-  customFields: CustomField[]
-  pipelines: PipelineOption[]
-  stages: PipelineStageOption[]
-}
-
-interface PipelineOption {
-  id: string
-  name: string
-}
-
-interface PipelineStageOption {
-  id: string
-  name: string
-  pipeline_id: string
-  position: number
-}
-
-const ResourcesContext = createContext<AutomationResources>({
-  tags: [],
-  members: [],
-  templates: [],
-  customFields: [],
-  pipelines: [],
-  stages: [],
-})
-
-function useResources(): AutomationResources {
-  return useContext(ResourcesContext)
-}
-
-function ResourcesProvider({ children }: { children: ReactNode }) {
-  const [tags, setTags] = useState<TagRecord[]>([])
-  const [members, setMembers] = useState<AccountMember[]>([])
-  const [templates, setTemplates] = useState<MessageTemplate[]>([])
-  const [customFields, setCustomFields] = useState<CustomField[]>([])
-  const [pipelines, setPipelines] = useState<PipelineOption[]>([])
-  const [stages, setStages] = useState<PipelineStageOption[]>([])
-
-  useEffect(() => {
-    let cancelled = false
-    const supabase = createClient()
-
-    // Tags, templates and custom fields come straight from the DB — RLS
-    // scopes them to the caller's account. Only APPROVED templates can
-    // actually be sent (anything else 400s at send time), matching the
-    // broadcast picker.
-    void (async () => {
-      const [tagsRes, templatesRes, customFieldsRes, pipelinesRes, stagesRes] =
-        await Promise.all([
-          supabase.from("tags").select("*").order("name"),
-          supabase
-            .from("message_templates")
-            .select("*")
-            .eq("status", "APPROVED")
-            .order("name"),
-          supabase.from("custom_fields").select("*").order("field_name"),
-          supabase.from("pipelines").select("id, name").order("name"),
-          supabase
-            .from("pipeline_stages")
-            .select("id, name, pipeline_id, position")
-            .order("position"),
-        ])
-      if (cancelled) return
-      setTags((tagsRes.data as TagRecord[] | null) ?? [])
-      setTemplates((templatesRes.data as MessageTemplate[] | null) ?? [])
-      setCustomFields((customFieldsRes.data as CustomField[] | null) ?? [])
-      setPipelines((pipelinesRes.data as PipelineOption[] | null) ?? [])
-      setStages((stagesRes.data as PipelineStageOption[] | null) ?? [])
-    })()
-
-    // Members go through the API so we inherit its email-visibility
-    // rules (agents/viewers don't see emails). Unreachable on older
-    // deployments → pickers fall back to a raw agent-id input.
-    void (async () => {
-      try {
-        const res = await fetch("/api/account/members", { cache: "no-store" })
-        if (!res.ok) return
-        const json = (await res.json()) as { members?: AccountMember[] }
-        if (!cancelled) setMembers(json.members ?? [])
-      } catch {
-        // Members endpoint absent — caller falls back to raw input.
-      }
-    })()
-
-    return () => {
-      cancelled = true
-    }
-  }, [])
-
-  return (
-    <ResourcesContext.Provider
-      value={{ tags, members, templates, customFields, pipelines, stages }}
-    >
-      {children}
-    </ResourcesContext.Provider>
-  )
 }
 
 const SELECT_CLASS =
@@ -659,6 +544,31 @@ export function AutomationBuilder({ initial }: { initial: BuilderInitial }) {
   const [state, setState] = useState<BuilderInitial>(initial)
   const [saving, setSaving] = useState(false)
   const [expandedId, setExpandedId] = useState<string | null>(null)
+  const [previewOpen, setPreviewOpen] = useState(false)
+  const tPreview = useTranslations("Automations.livePreview")
+
+  // The live preview dry-runs exactly what is on screen, saved or not.
+  const definition = useMemo(
+    () => ({
+      trigger_type: state.trigger_type,
+      trigger_config: state.trigger_config,
+      steps: state.steps,
+    }),
+    [state.trigger_type, state.trigger_config, state.steps],
+  )
+  const sim = useAutomationSimulation(definition)
+
+  /** Open a step's card and bring it into view (from a preview click). */
+  function focusStep(stepCid: string) {
+    setExpandedId(stepCid)
+    // Below lg the preview covers the canvas, so get it out of the way.
+    if (!window.matchMedia("(min-width: 1024px)").matches) setPreviewOpen(false)
+    requestAnimationFrame(() => {
+      document
+        .querySelector(`[data-step-cid="${stepCid}"]`)
+        ?.scrollIntoView({ behavior: "smooth", block: "center" })
+    })
+  }
 
   function patchTop<K extends keyof BuilderInitial>(key: K, value: BuilderInitial[K]) {
     setState((s) => ({ ...s, [key]: value }))
@@ -768,6 +678,15 @@ export function AutomationBuilder({ initial }: { initial: BuilderInitial }) {
           />
         </div>
         <Button
+          variant={previewOpen ? "secondary" : "outline"}
+          onClick={() => setPreviewOpen((open) => !open)}
+          aria-pressed={previewOpen}
+          aria-label={tPreview("title")}
+        >
+          <Play className="h-4 w-4" />
+          <span className="hidden sm:inline">{tPreview("open")}</span>
+        </Button>
+        <Button
           onClick={save}
           disabled={saving}
           className="bg-primary text-primary-foreground hover:bg-primary/90"
@@ -777,11 +696,15 @@ export function AutomationBuilder({ initial }: { initial: BuilderInitial }) {
         </Button>
       </header>
 
-      {/* Canvas */}
-      <div className="relative flex-1 overflow-y-auto">
+      {/* Canvas, with the live preview docked beside it when open. The
+          provider wraps both so the preview resolves tag / agent /
+          template names from the same lists the pickers use. */}
+      <ResourcesProvider>
+      <div className="flex min-h-0 flex-1">
+      <div className="relative min-w-0 flex-1 overflow-y-auto">
         <div className="absolute inset-0 bg-[radial-gradient(circle,var(--border)_1px,transparent_1px)] [background-size:20px_20px] pointer-events-none" />
         <div className="relative mx-auto flex max-w-2xl flex-col items-center gap-0 px-4 py-10">
-          <ResourcesProvider>
+          <PreviewStepStatesProvider states={previewOpen ? sim.result.stepStates : null}>
             <TriggerCard
               type={state.trigger_type}
               config={state.trigger_config}
@@ -800,9 +723,19 @@ export function AutomationBuilder({ initial }: { initial: BuilderInitial }) {
               deleteStepAt={deleteStepAt}
               moveStepAt={moveStepAt}
             />
-          </ResourcesProvider>
+          </PreviewStepStatesProvider>
         </div>
       </div>
+      {previewOpen && (
+        <AutomationPreviewPanel
+          sim={sim}
+          definition={definition}
+          onClose={() => setPreviewOpen(false)}
+          onFocusStep={focusStep}
+        />
+      )}
+      </div>
+      </ResourcesProvider>
     </div>
   )
 }
@@ -1136,7 +1069,7 @@ function StepRenderer({
 
   return (
     <>
-      <div className={cn("z-10 flex min-w-0 flex-col", width)}>
+      <div className={cn("z-10 flex min-w-0 flex-col", width)} data-step-cid={step.cid}>
         <div
           className={cn(
             "rounded-lg border border-border border-l-4 bg-card shadow-lg",
@@ -1159,6 +1092,7 @@ function StepRenderer({
               <div className="truncate text-sm font-medium text-foreground">{t(`steps.${meta.label}`)}</div>
               <div className="truncate text-[11px] text-muted-foreground">{previewFor(step, t)}</div>
             </div>
+            <PreviewStepBadge cid={step.cid} />
             <ChevronDown
               className={cn("h-4 w-4 text-muted-foreground transition-transform", expanded && "rotate-180")}
             />
