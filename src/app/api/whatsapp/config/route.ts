@@ -262,6 +262,41 @@ export async function POST(request: Request) {
     const limit = checkRateLimit(`whatsapp-admin:${userId}`, RATE_LIMITS.whatsappAdmin)
     if (!limit.success) return rateLimitResponse(limit)
 
+    // Platform gate (migration 060): an account may only link a number
+    // once the platform admin has granted it access. The whatsapp_config
+    // RLS policies are the real enforcement — this check exists so the
+    // user gets a clear answer up front instead of a failed write after
+    // the Meta round-trips. A missing row means "pending". An install
+    // that has not applied migration 060 has no such table (and no
+    // gate), so that one error is let through.
+    const { data: access, error: accessError } = await supabase
+      .from('account_access')
+      .select('whatsapp_access')
+      .eq('account_id', accountId)
+      .maybeSingle()
+
+    const accessTableMissing =
+      accessError?.code === 'PGRST205' || accessError?.code === '42P01'
+    if (accessError && !accessTableMissing) {
+      console.error('Error checking account_access:', accessError)
+      return NextResponse.json(
+        { error: t('whatsappConfig.validateFailed') },
+        { status: 500 }
+      )
+    }
+    if (!accessTableMissing && access?.whatsapp_access !== 'granted') {
+      return NextResponse.json(
+        {
+          error:
+            access?.whatsapp_access === 'revoked'
+              ? t('whatsappConfig.accessRevoked')
+              : t('whatsappConfig.accessPending'),
+          reason: 'access_not_granted',
+        },
+        { status: 403 }
+      )
+    }
+
     const body = await request.json()
     const { phone_number_id, waba_id, access_token, verify_token, pin } = body
 

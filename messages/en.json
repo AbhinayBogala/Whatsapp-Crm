@@ -42,7 +42,8 @@
     "defaultAvatar": "Avatar",
     "menuProfile": "Profile",
     "menuSettings": "Settings",
-    "menuSignOut": "Sign out"
+    "menuSignOut": "Sign out",
+    "masterControl": "Master control"
   },
   "Header": {
     "dashboard": "Dashboard",
@@ -2109,7 +2110,27 @@
       "phoneNumberIdNotNumeric": "Phone Number ID must contain only digits. Copy the numeric id from Meta → WhatsApp → API Setup, not the phone number itself.",
       "wabaIdNotNumeric": "WhatsApp Business Account ID must contain only digits. Copy it from Meta → WhatsApp → API Setup.",
       "wabaSubscribed": "The WhatsApp Business Account is subscribed to this app — inbound webhooks can be delivered.",
-      "wabaNotSubscribed": "The WhatsApp Business Account is not subscribed to this app, so Meta will not deliver inbound webhooks. Re-enter the access token and save again to subscribe it."
+      "wabaNotSubscribed": "The WhatsApp Business Account is not subscribed to this app, so Meta will not deliver inbound webhooks. Re-enter the access token and save again to subscribe it.",
+      "accessPendingTitle": "Awaiting approval",
+      "accessPendingBody": "Your account is registered, but linking a WhatsApp number is locked until the platform admin grants access. You can explore the rest of the app in the meantime.",
+      "accessRevokedTitle": "WhatsApp access revoked",
+      "accessRevokedBody": "The platform admin has revoked WhatsApp access for this account, so the connection settings cannot be changed. Contact the platform admin to restore it.",
+      "embeddedTitle": "Connect with Meta",
+      "embeddedDescription": "Sign in with Facebook and choose your WhatsApp Business Account and phone number. Nothing to copy or paste.",
+      "embeddedConnect": "Connect WhatsApp",
+      "embeddedReconnect": "Reconnect WhatsApp",
+      "embeddedWaiting": "Waiting for Meta…",
+      "embeddedSaving": "Connecting…",
+      "embeddedConnected": "WhatsApp connected",
+      "embeddedFailed": "Could not connect WhatsApp. Try again.",
+      "embeddedRegisterFailed": "Connected, but the phone number could not be registered. See the details below.",
+      "embeddedNoPhoneNumber": "The sign-up finished without a phone number. Start again and add or choose a phone number.",
+      "embeddedNoSessionInfo": "Meta did not send the account details. Start the connection again.",
+      "embeddedPinLabel": "Two-step verification PIN (optional)",
+      "embeddedPinHint": "If your number already has a 6-digit two-step verification PIN, enter it. Leave it empty and we will create one for you.",
+      "embeddedPinInvalid": "The PIN must be exactly 6 digits.",
+      "embeddedPinTitle": "Your two-step verification PIN",
+      "embeddedPinBody": "Save this PIN now — it is not stored and will not be shown again. You will need it to register this number again."
     },
     "sections": {
       "overview": "Overview",
@@ -3041,7 +3062,14 @@
       "phoneCheckFailed": "Phone metadata check failed: {message}",
       "wabaNoApps": "WABA has no subscribed apps. Re-save the configuration to subscribe.",
       "wabaCheckFailed": "WABA subscription check failed: {message}",
-      "noWabaId": "No WABA ID on file — webhooks can't be wired without it. Add it in the form and re-save."
+      "noWabaId": "No WABA ID on file — webhooks can't be wired without it. Add it in the form and re-save.",
+      "accessPending": "Your account is awaiting approval. You can link a WhatsApp number once the platform admin grants access.",
+      "accessRevoked": "WhatsApp access for this account has been revoked. Contact the platform admin.",
+      "embeddedNotConfigured": "WhatsApp Embedded Signup is not configured on this server (Meta App ID or App Secret missing).",
+      "embeddedCodeRequired": "The sign-up code from Meta is missing. Start the connection again.",
+      "embeddedIncomplete": "The WhatsApp sign-up did not finish. Start the connection again.",
+      "embeddedNoPhoneNumber": "The sign-up finished without a phone number. Start again and add or choose a phone number.",
+      "embeddedExchangeFailed": "Meta did not accept the sign-up code — it expires after about 30 seconds. Start the connection again."
     },
     "media": {
       "idRequired": "Media ID is required",
@@ -3088,5 +3116,60 @@
       "metaApiStatus": "Meta API error: {status}",
       "syncFailed": "Failed to sync templates"
     }
+  },
+  "PlatformAdmin": {
+    "title": "Master control",
+    "description": "Every registered account, who may link WhatsApp, and how each team was invited.",
+    "statAccounts": "Accounts",
+    "statUsers": "Users",
+    "statPending": "Awaiting access",
+    "statConnected": "WhatsApp connected",
+    "searchPlaceholder": "Search account or owner",
+    "filterLabel": "Filter by access",
+    "filter": {
+      "all": "All",
+      "pending": "Pending",
+      "granted": "Granted",
+      "revoked": "Revoked"
+    },
+    "colAccount": "Account",
+    "colSignedUp": "Signed up",
+    "colMembers": "Members",
+    "colWhatsapp": "WhatsApp",
+    "colAccess": "Access",
+    "colLastActive": "Last sign-in",
+    "colActions": "Actions",
+    "access": {
+      "pending": "Pending",
+      "granted": "Granted",
+      "revoked": "Revoked"
+    },
+    "role": {
+      "owner": "Owner",
+      "admin": "Admin",
+      "agent": "Agent",
+      "viewer": "Viewer"
+    },
+    "waConnected": "Connected",
+    "waDisconnected": "Disconnected",
+    "waNotLinked": "Not linked",
+    "never": "Never",
+    "noOwner": "No owner",
+    "grant": "Grant access",
+    "revoke": "Revoke",
+    "grantedToast": "Access granted to {name}",
+    "revokedToast": "Access revoked for {name}",
+    "updateFailed": "Could not update access",
+    "empty": "No accounts have registered yet.",
+    "noMatches": "No accounts match this search.",
+    "toggleChain": "Show invite chain for {name}",
+    "chainTitle": "Invite chain",
+    "chainEmpty": "This account has no members.",
+    "joinedOn": "joined {date}",
+    "inviterUnknown": "inviter not recorded",
+    "pendingTitle": "Pending invitations",
+    "pendingUnlabelled": "Unlabelled invite",
+    "pendingBy": "invited by {name} · expires {date}",
+    "pendingExpires": "expires {date}"
   }
 }

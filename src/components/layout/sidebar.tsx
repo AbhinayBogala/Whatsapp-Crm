@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils";
 import { useAuth } from "@/hooks/use-auth";
 import { useTotalUnread } from "@/hooks/use-total-unread";
 import { useUnreadNotifications } from "@/hooks/use-unread-notifications";
+import { usePlatformAdmin } from "@/hooks/use-platform-admin";
 import {
   Bell,
   Bot,
@@ -20,6 +21,7 @@ import {
   Radio,
   Settings,
   Shield,
+  ShieldCheck,
   User,
   UserCog,
   Users,
@@ -122,6 +124,15 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
   const { profile, profileLoading, account, accountRole, signOut } = useAuth();
   const totalUnread = useTotalUnread();
   const unreadNotifications = useUnreadNotifications();
+  // Platform (SaaS) admins get one extra link to the master control
+  // dashboard. Cosmetic only — /admin re-checks on the server.
+  const isPlatformAdmin = usePlatformAdmin();
+  const bottomItems = isPlatformAdmin
+    ? [
+        { href: "/admin", labelKey: "masterControl", icon: ShieldCheck },
+        ...bottomNavItems,
+      ]
+    : bottomNavItems;
   // Only surface the account-name strip when it actually carries
   // information. A solo user's personal account is named after them
   // (the 017 signup trigger seeds it from `full_name`), so showing it
@@ -279,7 +290,7 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
           <div className="my-4 border-t border-border" />
 
           <ul className="flex flex-col gap-1">
-            {bottomNavItems.map((item) => {
+            {bottomItems.map((item) => {
               const isActive = pathname.startsWith(item.href);
               return (
                 <li key={item.href}>

@@ -14,6 +14,13 @@ const tablesWithoutDomainData = new Set([
   "account_invitations",
   "member_presence",
   "pending_message_statuses",
+  // Platform (SaaS operator) bookkeeping from migration 060 — not data
+  // the account's users created. `account_access` is the operator's
+  // WhatsApp switch, `account_invite_lineage` records who invited whom,
+  // and `platform_audit_log` keeps its rows (account_id is SET NULL).
+  "account_access",
+  "account_invite_lineage",
+  "platform_audit_log",
 ]);
 
 function accountScopedTables(): Set<string> {

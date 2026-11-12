@@ -1,0 +1,398 @@
+'use client';
+
+// ============================================================
+// "Connect WhatsApp" — Meta Embedded Signup (v4).
+//
+// Follows Meta's implementation guide:
+// https://developers.facebook.com/docs/whatsapp/embedded-signup/implementation
+//
+//   1. Load the Facebook JavaScript SDK and FB.init it with the app id.
+//   2. On click, FB.login with the Embedded Signup configuration id,
+//      response_type 'code' and override_default_response_type true.
+//   3. Meta reports back through TWO channels that arrive in either
+//      order:
+//        - a window 'message' event of type WA_EMBEDDED_SIGNUP with
+//          the customer's waba_id and phone_number_id
+//        - the FB.login callback with the exchangeable `code`
+//   4. As soon as both are in hand, POST them to
+//      /api/whatsapp/embedded-signup, which exchanges the code,
+//      subscribes the app to the WABA, registers the number and saves.
+//
+// The code lives for about 30 seconds, so nothing waits on the user
+// between the popup closing and that POST.
+//
+// Renders nothing unless NEXT_PUBLIC_META_APP_ID and
+// NEXT_PUBLIC_META_CONFIG_ID are set, so installs that only use the
+// manual credentials form are unaffected.
+// ============================================================
+
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useTranslations } from 'next-intl';
+import { toast } from 'sonner';
+import { CheckCircle2, Loader2, MessageCircle } from 'lucide-react';
+
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+
+const APP_ID = process.env.NEXT_PUBLIC_META_APP_ID ?? '';
+const CONFIG_ID = process.env.NEXT_PUBLIC_META_CONFIG_ID ?? '';
+
+/** Graph API version the SDK targets — Meta's guide: "the latest API version". */
+const SDK_GRAPH_VERSION = 'v27.0';
+const SDK_SRC = 'https://connect.facebook.net/en_US/sdk.js';
+const SDK_SCRIPT_ID = 'facebook-jssdk';
+
+/** How long to wait for the session-info message once the code has arrived. */
+const SESSION_INFO_WAIT_MS = 4000;
+
+interface FacebookSdk {
+  init(params: {
+    appId: string;
+    autoLogAppEvents: boolean;
+    xfbml: boolean;
+    version: string;
+  }): void;
+  login(
+    callback: (response: {
+      authResponse?: { code?: string } | null;
+      status?: string;
+    }) => void,
+    options: Record<string, unknown>,
+  ): void;
+}
+
+declare global {
+  interface Window {
+    FB?: FacebookSdk;
+    fbAsyncInit?: () => void;
+  }
+}
+
+interface SessionInfo {
+  event: string;
+  wabaId: string | null;
+  phoneNumberId: string | null;
+}
+
+type Phase = 'idle' | 'popup' | 'saving';
+
+export function isEmbeddedSignupConfigured(): boolean {
+  return APP_ID !== '' && CONFIG_ID !== '';
+}
+
+export function WhatsAppEmbeddedSignup({
+  disabled = false,
+  connected = false,
+  onConnected,
+}: {
+  /** True when the caller may not link a number (role or platform gate). */
+  disabled?: boolean;
+  /** True when a number is already connected — changes the button label. */
+  connected?: boolean;
+  /** Called after a successful save so the parent can reload its state. */
+  onConnected?: () => void | Promise<void>;
+}) {
+  const t = useTranslations('Settings.whatsapp');
+
+  const [sdkReady, setSdkReady] = useState(false);
+  const [phase, setPhase] = useState<Phase>('idle');
+  const [pin, setPin] = useState('');
+  const [generatedPin, setGeneratedPin] = useState<string | null>(null);
+
+  // One attempt's worth of state. Refs, not state: the message event
+  // and the FB.login callback both need the latest value synchronously.
+  const sessionRef = useRef<SessionInfo | null>(null);
+  const codeRef = useRef<string | null>(null);
+  const submittedRef = useRef(false);
+  const waitTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pinRef = useRef('');
+  useEffect(() => {
+    pinRef.current = pin;
+  }, [pin]);
+
+  // ---- 1. Load + init the SDK --------------------------------
+  useEffect(() => {
+    if (!isEmbeddedSignupConfigured()) return;
+
+    const init = () => {
+      window.FB?.init({
+        appId: APP_ID,
+        autoLogAppEvents: true,
+        xfbml: true,
+        version: SDK_GRAPH_VERSION,
+      });
+      setSdkReady(true);
+    };
+
+    if (window.FB) {
+      init();
+      return;
+    }
+
+    window.fbAsyncInit = init;
+    if (!document.getElementById(SDK_SCRIPT_ID)) {
+      const script = document.createElement('script');
+      script.id = SDK_SCRIPT_ID;
+      script.src = SDK_SRC;
+      script.async = true;
+      script.defer = true;
+      script.crossOrigin = 'anonymous';
+      document.body.appendChild(script);
+    }
+  }, []);
+
+  const clearWaitTimer = () => {
+    if (waitTimerRef.current) {
+      clearTimeout(waitTimerRef.current);
+      waitTimerRef.current = null;
+    }
+  };
+
+  // ---- 4. Send code + ids to the server -----------------------
+  const submit = useCallback(async () => {
+    const session = sessionRef.current;
+    const code = codeRef.current;
+    if (!session || !code || submittedRef.current) return;
+    submittedRef.current = true;
+    clearWaitTimer();
+
+    if (!session.wabaId || !session.phoneNumberId) {
+      // FINISH_ONLY_WABA and friends: signup ended without a number.
+      toast.error(t('embeddedNoPhoneNumber'), { duration: 10000 });
+      setPhase('idle');
+      return;
+    }
+
+    setPhase('saving');
+    try {
+      const res = await fetch('/api/whatsapp/embedded-signup', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          code,
+          waba_id: session.wabaId,
+          phone_number_id: session.phoneNumberId,
+          event: session.event,
+          pin: pinRef.current || undefined,
+        }),
+      });
+      const payload = (await res.json().catch(() => null)) as {
+        success?: boolean;
+        saved?: boolean;
+        error?: string;
+        generated_pin?: string | null;
+      } | null;
+
+      if (!res.ok || !payload?.saved) {
+        toast.error(payload?.error || t('embeddedFailed'), { duration: 10000 });
+        return;
+      }
+
+      setGeneratedPin(payload.generated_pin ?? null);
+      setPin('');
+      if (payload.success) {
+        toast.success(t('embeddedConnected'));
+      } else {
+        // Saved, but /register failed — the page's own banner explains.
+        toast.error(payload.error || t('embeddedRegisterFailed'), {
+          duration: 10000,
+        });
+      }
+      await onConnected?.();
+    } catch {
+      toast.error(t('embeddedFailed'));
+    } finally {
+      setPhase('idle');
+    }
+  }, [onConnected, t]);
+
+  // ---- 3a. Session info: the WA_EMBEDDED_SIGNUP message --------
+  useEffect(() => {
+    if (!isEmbeddedSignupConfigured()) return;
+
+    const onMessage = (event: MessageEvent) => {
+      // Meta's guide checks the origin exactly this way.
+      if (typeof event.origin !== 'string' || !event.origin.endsWith('facebook.com')) {
+        return;
+      }
+      let data: {
+        type?: string;
+        event?: string;
+        data?: {
+          phone_number_id?: string;
+          waba_id?: string;
+          current_step?: string;
+          error_message?: string;
+        };
+      };
+      try {
+        data = typeof event.data === 'string' ? JSON.parse(event.data) : event.data;
+      } catch {
+        // The SDK posts other, non-JSON messages on this channel too.
+        return;
+      }
+      if (!data || data.type !== 'WA_EMBEDDED_SIGNUP') return;
+
+      if (data.event === 'CANCEL') {
+        // Abandoned part-way. The FB.login callback also fires (with
+        // no code) and resets the button; nothing to send.
+        sessionRef.current = null;
+        return;
+      }
+      if (data.event === 'ERROR') {
+        sessionRef.current = null;
+        toast.error(data.data?.error_message || t('embeddedFailed'), {
+          duration: 10000,
+        });
+        return;
+      }
+      if (typeof data.event === 'string' && data.event.startsWith('FINISH')) {
+        sessionRef.current = {
+          event: data.event,
+          wabaId: data.data?.waba_id ? String(data.data.waba_id) : null,
+          phoneNumberId: data.data?.phone_number_id
+            ? String(data.data.phone_number_id)
+            : null,
+        };
+        void submit();
+      }
+    };
+
+    window.addEventListener('message', onMessage);
+    return () => window.removeEventListener('message', onMessage);
+  }, [submit, t]);
+
+  useEffect(() => clearWaitTimer, []);
+
+  // ---- 2. Launch the popup ------------------------------------
+  const launch = () => {
+    const FB = window.FB;
+    if (!FB) return;
+    if (pin && !/^\d{6}$/.test(pin)) {
+      toast.error(t('embeddedPinInvalid'));
+      return;
+    }
+
+    sessionRef.current = null;
+    codeRef.current = null;
+    submittedRef.current = false;
+    clearWaitTimer();
+    setGeneratedPin(null);
+    setPhase('popup');
+
+    // 3b. The callback must be a plain (non-async) function — the SDK
+    // rejects async callbacks.
+    FB.login(
+      (response) => {
+        const code = response.authResponse?.code;
+        if (!code) {
+          // Popup closed or permission declined.
+          setPhase('idle');
+          return;
+        }
+        codeRef.current = code;
+        if (sessionRef.current) {
+          void submit();
+          return;
+        }
+        // The session-info message normally lands first. Give it a
+        // moment; the code is only good for ~30 seconds.
+        waitTimerRef.current = setTimeout(() => {
+          if (submittedRef.current) return;
+          toast.error(t('embeddedNoSessionInfo'), { duration: 10000 });
+          setPhase('idle');
+        }, SESSION_INFO_WAIT_MS);
+      },
+      {
+        config_id: CONFIG_ID,
+        response_type: 'code',
+        override_default_response_type: true,
+        extras: {
+          setup: {},
+          sessionInfoVersion: '3',
+        },
+      },
+    );
+  };
+
+  if (!isEmbeddedSignupConfigured()) return null;
+
+  const busy = phase !== 'idle';
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="text-foreground">{t('embeddedTitle')}</CardTitle>
+        <CardDescription className="text-muted-foreground">
+          {t('embeddedDescription')}
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-4">
+        {generatedPin && (
+          <Alert className="bg-card border-primary/40">
+            <div className="flex items-start gap-3">
+              <CheckCircle2 className="size-5 text-primary mt-0.5 shrink-0" />
+              <div className="flex-1">
+                <AlertTitle className="text-foreground mb-1">
+                  {t('embeddedPinTitle')}
+                </AlertTitle>
+                <AlertDescription className="text-muted-foreground text-sm">
+                  <span className="block font-mono text-lg tracking-[0.3em] text-foreground">
+                    {generatedPin}
+                  </span>
+                  {t('embeddedPinBody')}
+                </AlertDescription>
+              </div>
+            </div>
+          </Alert>
+        )}
+
+        <div className="space-y-2">
+          <Label htmlFor="embedded-signup-pin" className="text-foreground">
+            {t('embeddedPinLabel')}
+          </Label>
+          <Input
+            id="embedded-signup-pin"
+            inputMode="numeric"
+            autoComplete="off"
+            maxLength={6}
+            placeholder="••••••"
+            value={pin}
+            disabled={disabled || busy}
+            onChange={(e) => setPin(e.target.value.replace(/\D/g, '').slice(0, 6))}
+            className="sm:w-40"
+          />
+          <p className="text-xs text-muted-foreground">{t('embeddedPinHint')}</p>
+        </div>
+
+        <Button
+          onClick={launch}
+          disabled={disabled || busy || !sdkReady}
+          className="bg-primary hover:bg-primary/90 text-primary-foreground"
+        >
+          {busy ? (
+            <Loader2 className="size-4 animate-spin" />
+          ) : (
+            <MessageCircle className="size-4" />
+          )}
+          {phase === 'saving'
+            ? t('embeddedSaving')
+            : phase === 'popup'
+              ? t('embeddedWaiting')
+              : connected
+                ? t('embeddedReconnect')
+                : t('embeddedConnect')}
+        </Button>
+      </CardContent>
+    </Card>
+  );
+}

@@ -42,7 +42,8 @@
     "defaultAvatar": "Avatar",
     "menuProfile": "Perfil",
     "menuSettings": "Configurações",
-    "menuSignOut": "Sair"
+    "menuSignOut": "Sair",
+    "masterControl": "Controle mestre"
   },
   "Header": {
     "dashboard": "Painel",
@@ -2109,7 +2110,27 @@
       "phoneNumberIdNotNumeric": "O Phone Number ID deve conter apenas dígitos. Copie o id numérico em Meta → WhatsApp → Configuração da API, não o número de telefone em si.",
       "wabaIdNotNumeric": "O ID da conta do WhatsApp Business deve conter apenas dígitos. Copie-o em Meta → WhatsApp → Configuração da API.",
       "wabaSubscribed": "A conta do WhatsApp Business está inscrita neste app — os webhooks de entrada podem ser entregues.",
-      "wabaNotSubscribed": "A conta do WhatsApp Business não está inscrita neste app, então a Meta não entregará webhooks de entrada. Informe novamente o token de acesso e salve de novo para inscrevê-la."
+      "wabaNotSubscribed": "A conta do WhatsApp Business não está inscrita neste app, então a Meta não entregará webhooks de entrada. Informe novamente o token de acesso e salve de novo para inscrevê-la.",
+      "accessPendingTitle": "Aguardando aprovação",
+      "accessPendingBody": "Sua conta está registrada, mas a vinculação de um número do WhatsApp fica bloqueada até o administrador da plataforma liberar o acesso. Enquanto isso, você pode explorar o restante do aplicativo.",
+      "accessRevokedTitle": "Acesso ao WhatsApp revogado",
+      "accessRevokedBody": "O administrador da plataforma revogou o acesso ao WhatsApp desta conta, portanto as configurações de conexão não podem ser alteradas. Entre em contato com o administrador da plataforma para restaurá-lo.",
+      "embeddedTitle": "Conectar com a Meta",
+      "embeddedDescription": "Entre com o Facebook e escolha sua conta do WhatsApp Business e seu número de telefone. Nada para copiar ou colar.",
+      "embeddedConnect": "Conectar WhatsApp",
+      "embeddedReconnect": "Reconectar WhatsApp",
+      "embeddedWaiting": "Aguardando a Meta…",
+      "embeddedSaving": "Conectando…",
+      "embeddedConnected": "WhatsApp conectado",
+      "embeddedFailed": "Não foi possível conectar o WhatsApp. Tente novamente.",
+      "embeddedRegisterFailed": "Conectado, mas não foi possível registrar o número de telefone. Veja os detalhes abaixo.",
+      "embeddedNoPhoneNumber": "O cadastro terminou sem um número de telefone. Comece novamente e adicione ou escolha um número.",
+      "embeddedNoSessionInfo": "A Meta não enviou os dados da conta. Inicie a conexão novamente.",
+      "embeddedPinLabel": "PIN de verificação em duas etapas (opcional)",
+      "embeddedPinHint": "Se o seu número já tem um PIN de verificação em duas etapas de 6 dígitos, informe-o. Deixe em branco e criaremos um para você.",
+      "embeddedPinInvalid": "O PIN deve ter exatamente 6 dígitos.",
+      "embeddedPinTitle": "Seu PIN de verificação em duas etapas",
+      "embeddedPinBody": "Salve este PIN agora: ele não é armazenado e não será exibido novamente. Você precisará dele para registrar este número de novo."
     },
     "sections": {
       "overview": "Visão geral",
@@ -3041,7 +3062,14 @@
       "phoneCheckFailed": "Falha na verificação dos dados do número: {message}",
       "wabaNoApps": "O WABA não tem apps inscritos. Salve a configuração novamente para inscrevê-lo.",
       "wabaCheckFailed": "Falha na verificação da inscrição do WABA: {message}",
-      "noWabaId": "Nenhum WABA ID registrado — os webhooks não podem ser conectados sem ele. Adicione-o no formulário e salve novamente."
+      "noWabaId": "Nenhum WABA ID registrado — os webhooks não podem ser conectados sem ele. Adicione-o no formulário e salve novamente.",
+      "accessPending": "Sua conta está aguardando aprovação. Você poderá vincular um número do WhatsApp quando o administrador da plataforma liberar o acesso.",
+      "accessRevoked": "O acesso ao WhatsApp desta conta foi revogado. Entre em contato com o administrador da plataforma.",
+      "embeddedNotConfigured": "O cadastro incorporado do WhatsApp não está configurado neste servidor (falta o ID ou o segredo do app da Meta).",
+      "embeddedCodeRequired": "O código de cadastro da Meta está ausente. Inicie a conexão novamente.",
+      "embeddedIncomplete": "O cadastro do WhatsApp não foi concluído. Inicie a conexão novamente.",
+      "embeddedNoPhoneNumber": "O cadastro terminou sem um número de telefone. Comece novamente e adicione ou escolha um número.",
+      "embeddedExchangeFailed": "A Meta não aceitou o código de cadastro; ele expira em cerca de 30 segundos. Inicie a conexão novamente."
     },
     "media": {
       "idRequired": "O ID da mídia é obrigatório",
@@ -3088,5 +3116,60 @@
       "metaApiStatus": "Erro da API da Meta: {status}",
       "syncFailed": "Falha ao sincronizar os modelos"
     }
+  },
+  "PlatformAdmin": {
+    "title": "Controle mestre",
+    "description": "Todas as contas registradas, quem pode vincular o WhatsApp e como cada equipe foi convidada.",
+    "statAccounts": "Contas",
+    "statUsers": "Usuários",
+    "statPending": "Aguardando acesso",
+    "statConnected": "WhatsApp conectado",
+    "searchPlaceholder": "Buscar conta ou proprietário",
+    "filterLabel": "Filtrar por acesso",
+    "filter": {
+      "all": "Todas",
+      "pending": "Pendentes",
+      "granted": "Liberado",
+      "revoked": "Revogado"
+    },
+    "colAccount": "Conta",
+    "colSignedUp": "Cadastro",
+    "colMembers": "Membros",
+    "colWhatsapp": "WhatsApp",
+    "colAccess": "Acesso",
+    "colLastActive": "Último login",
+    "colActions": "Ações",
+    "access": {
+      "pending": "Pendente",
+      "granted": "Liberado",
+      "revoked": "Revogado"
+    },
+    "role": {
+      "owner": "Proprietário",
+      "admin": "Administrador",
+      "agent": "Agente",
+      "viewer": "Leitor"
+    },
+    "waConnected": "Conectado",
+    "waDisconnected": "Desconectado",
+    "waNotLinked": "Não vinculado",
+    "never": "Nunca",
+    "noOwner": "Sem proprietário",
+    "grant": "Liberar acesso",
+    "revoke": "Revogar",
+    "grantedToast": "Acesso liberado para {name}",
+    "revokedToast": "Acesso revogado para {name}",
+    "updateFailed": "Não foi possível atualizar o acesso",
+    "empty": "Nenhuma conta foi registrada ainda.",
+    "noMatches": "Nenhuma conta corresponde à busca.",
+    "toggleChain": "Mostrar cadeia de convites de {name}",
+    "chainTitle": "Cadeia de convites",
+    "chainEmpty": "Esta conta não tem membros.",
+    "joinedOn": "entrou em {date}",
+    "inviterUnknown": "convidante não registrado",
+    "pendingTitle": "Convites pendentes",
+    "pendingUnlabelled": "Convite sem rótulo",
+    "pendingBy": "convidado por {name} · expira em {date}",
+    "pendingExpires": "expira em {date}"
   }
 }

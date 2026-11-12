@@ -24,6 +24,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Switch } from '@/components/ui/switch';
 import { SettingsPanelHead } from './settings-panel-head';
+import { WhatsAppEmbeddedSignup } from './whatsapp-embedded-signup';
 import {
   Accordion,
   AccordionItem,
@@ -134,6 +135,42 @@ export function WhatsAppConfig() {
   };
   const [registrationProbe, setRegistrationProbe] =
     useState<RegistrationProbe | null>(null);
+
+  // Platform gate (migration 060): the SaaS operator decides which
+  // accounts may link a number. `null` = not known / not applicable
+  // (still loading, or an install without the gate) — treated as
+  // open here; the database policies are what actually enforce it.
+  const [platformAccess, setPlatformAccess] = useState<
+    'granted' | 'pending' | 'revoked' | null
+  >(null);
+
+  useEffect(() => {
+    if (!accountId) return;
+    let cancelled = false;
+    supabase
+      .from('account_access')
+      .select('whatsapp_access')
+      .eq('account_id', accountId)
+      .maybeSingle()
+      .then(({ data, error }) => {
+        if (cancelled) return;
+        if (error) {
+          setPlatformAccess(null);
+          return;
+        }
+        const value = data?.whatsapp_access;
+        // No row yet means the account is still awaiting approval.
+        setPlatformAccess(
+          value === 'granted' || value === 'revoked' ? value : 'pending',
+        );
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [accountId, supabase]);
+
+  const accessBlocked =
+    platformAccess === 'pending' || platformAccess === 'revoked';
 
   const webhookUrl =
     typeof window !== 'undefined'
@@ -548,6 +585,27 @@ export function WhatsAppConfig() {
       <div className="grid gap-6 lg:grid-cols-[1fr_380px]">
       {/* Main config form */}
       <div className="space-y-6">
+        {/* Platform gate — linking is locked until the operator grants access */}
+        {accessBlocked && (
+          <Alert className="bg-amber-950/40 border-amber-600/40">
+            <div className="flex items-start gap-3">
+              <AlertTriangle className="size-5 text-amber-400 mt-0.5 shrink-0" />
+              <div className="flex-1">
+                <AlertTitle className="text-amber-200 mb-1">
+                  {platformAccess === 'revoked'
+                    ? t('accessRevokedTitle')
+                    : t('accessPendingTitle')}
+                </AlertTitle>
+                <AlertDescription className="text-amber-100/80 text-sm">
+                  {platformAccess === 'revoked'
+                    ? t('accessRevokedBody')
+                    : t('accessPendingBody')}
+                </AlertDescription>
+              </div>
+            </div>
+          </Alert>
+        )}
+
         {/* Corrupted-token reset banner */}
         {showResetBanner && (
           <Alert className="bg-amber-950/40 border-amber-600/40">
@@ -739,6 +797,16 @@ export function WhatsAppConfig() {
           </Alert>
         )}
 
+        {/* Embedded Signup — renders nothing unless the Meta app id and
+            configuration id are set in the environment. */}
+        <WhatsAppEmbeddedSignup
+          disabled={!canEditSettings || accessBlocked}
+          connected={connectionStatus === 'connected'}
+          onConnected={() => {
+            if (accountId) return fetchConfig(accountId);
+          }}
+        />
+
         {/* API Credentials */}
         <Card>
           <CardHeader>
@@ -920,7 +988,7 @@ export function WhatsAppConfig() {
         <div className="flex flex-wrap gap-3">
           <Button
             onClick={handleSave}
-            disabled={saving}
+            disabled={saving || accessBlocked}
             className="bg-primary hover:bg-primary/90 text-primary-foreground"
           >
             {saving ? (

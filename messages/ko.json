@@ -42,7 +42,8 @@
     "defaultAvatar": "아바타",
     "menuProfile": "프로필",
     "menuSettings": "설정",
-    "menuSignOut": "로그아웃"
+    "menuSignOut": "로그아웃",
+    "masterControl": "마스터 제어"
   },
   "Header": {
     "dashboard": "대시보드",
@@ -2109,7 +2110,27 @@
       "phoneNumberIdNotNumeric": "전화번호 ID는 숫자만 포함해야 합니다. 전화번호가 아닌, Meta → WhatsApp → API 설정에 표시된 숫자 ID를 복사하세요.",
       "wabaIdNotNumeric": "WhatsApp 비즈니스 계정 ID는 숫자만 포함해야 합니다. Meta → WhatsApp → API 설정에서 복사하세요.",
       "wabaSubscribed": "WhatsApp 비즈니스 계정이 이 앱에 구독되어 있어 수신 웹훅을 받을 수 있습니다.",
-      "wabaNotSubscribed": "WhatsApp 비즈니스 계정이 이 앱에 구독되어 있지 않아 Meta가 수신 웹훅을 전달하지 않습니다. 액세스 토큰을 다시 입력하고 저장해 구독하세요."
+      "wabaNotSubscribed": "WhatsApp 비즈니스 계정이 이 앱에 구독되어 있지 않아 Meta가 수신 웹훅을 전달하지 않습니다. 액세스 토큰을 다시 입력하고 저장해 구독하세요.",
+      "accessPendingTitle": "승인 대기 중",
+      "accessPendingBody": "계정은 등록되었지만 플랫폼 관리자가 액세스를 부여할 때까지 WhatsApp 번호 연결이 잠겨 있습니다. 그동안 앱의 다른 기능을 살펴볼 수 있습니다.",
+      "accessRevokedTitle": "WhatsApp 액세스 취소됨",
+      "accessRevokedBody": "플랫폼 관리자가 이 계정의 WhatsApp 액세스를 취소하여 연결 설정을 변경할 수 없습니다. 복구하려면 플랫폼 관리자에게 문의하세요.",
+      "embeddedTitle": "Meta로 연결",
+      "embeddedDescription": "Facebook으로 로그인하고 WhatsApp Business 계정과 전화번호를 선택하세요. 복사하거나 붙여넣을 것이 없습니다.",
+      "embeddedConnect": "WhatsApp 연결",
+      "embeddedReconnect": "WhatsApp 다시 연결",
+      "embeddedWaiting": "Meta 응답 대기 중…",
+      "embeddedSaving": "연결 중…",
+      "embeddedConnected": "WhatsApp이 연결되었습니다",
+      "embeddedFailed": "WhatsApp을 연결하지 못했습니다. 다시 시도하세요.",
+      "embeddedRegisterFailed": "연결되었지만 전화번호를 등록하지 못했습니다. 아래 세부 정보를 확인하세요.",
+      "embeddedNoPhoneNumber": "전화번호 없이 가입이 종료되었습니다. 다시 시작하여 전화번호를 추가하거나 선택하세요.",
+      "embeddedNoSessionInfo": "Meta가 계정 정보를 보내지 않았습니다. 연결을 다시 시작하세요.",
+      "embeddedPinLabel": "2단계 인증 PIN(선택 사항)",
+      "embeddedPinHint": "번호에 이미 6자리 2단계 인증 PIN이 있으면 입력하세요. 비워 두면 새로 만들어 드립니다.",
+      "embeddedPinInvalid": "PIN은 정확히 6자리 숫자여야 합니다.",
+      "embeddedPinTitle": "2단계 인증 PIN",
+      "embeddedPinBody": "지금 이 PIN을 저장하세요. 저장되지 않으며 다시 표시되지 않습니다. 이 번호를 다시 등록할 때 필요합니다."
     },
     "sections": {
       "overview": "개요",
@@ -3041,7 +3062,14 @@
       "phoneCheckFailed": "전화번호 메타데이터 확인 실패: {message}",
       "wabaNoApps": "WABA에 구독된 앱이 없습니다. 설정을 다시 저장해 구독하세요.",
       "wabaCheckFailed": "WABA 구독 확인 실패: {message}",
-      "noWabaId": "등록된 WABA ID가 없습니다 — WABA ID 없이는 웹훅을 연결할 수 없습니다. 양식에 추가한 후 다시 저장하세요."
+      "noWabaId": "등록된 WABA ID가 없습니다 — WABA ID 없이는 웹훅을 연결할 수 없습니다. 양식에 추가한 후 다시 저장하세요.",
+      "accessPending": "계정이 승인 대기 중입니다. 플랫폼 관리자가 액세스를 부여하면 WhatsApp 번호를 연결할 수 있습니다.",
+      "accessRevoked": "이 계정의 WhatsApp 액세스가 취소되었습니다. 플랫폼 관리자에게 문의하세요.",
+      "embeddedNotConfigured": "이 서버에 WhatsApp 임베디드 가입이 구성되어 있지 않습니다(Meta 앱 ID 또는 앱 시크릿 누락).",
+      "embeddedCodeRequired": "Meta의 가입 코드가 없습니다. 연결을 다시 시작하세요.",
+      "embeddedIncomplete": "WhatsApp 가입이 완료되지 않았습니다. 연결을 다시 시작하세요.",
+      "embeddedNoPhoneNumber": "전화번호 없이 가입이 종료되었습니다. 다시 시작하여 전화번호를 추가하거나 선택하세요.",
+      "embeddedExchangeFailed": "Meta가 가입 코드를 수락하지 않았습니다. 코드는 약 30초 후 만료됩니다. 연결을 다시 시작하세요."
     },
     "media": {
       "idRequired": "미디어 ID는 필수입니다",
@@ -3088,5 +3116,60 @@
       "metaApiStatus": "Meta API 오류: {status}",
       "syncFailed": "템플릿을 동기화하지 못했습니다"
     }
+  },
+  "PlatformAdmin": {
+    "title": "마스터 제어",
+    "description": "등록된 모든 계정, WhatsApp 연결 권한, 각 팀의 초대 경로를 확인합니다.",
+    "statAccounts": "계정",
+    "statUsers": "사용자",
+    "statPending": "액세스 대기",
+    "statConnected": "WhatsApp 연결됨",
+    "searchPlaceholder": "계정 또는 소유자 검색",
+    "filterLabel": "액세스별 필터",
+    "filter": {
+      "all": "전체",
+      "pending": "대기",
+      "granted": "허용",
+      "revoked": "취소"
+    },
+    "colAccount": "계정",
+    "colSignedUp": "가입일",
+    "colMembers": "멤버",
+    "colWhatsapp": "WhatsApp",
+    "colAccess": "액세스",
+    "colLastActive": "마지막 로그인",
+    "colActions": "작업",
+    "access": {
+      "pending": "대기",
+      "granted": "허용",
+      "revoked": "취소"
+    },
+    "role": {
+      "owner": "소유자",
+      "admin": "관리자",
+      "agent": "상담원",
+      "viewer": "뷰어"
+    },
+    "waConnected": "연결됨",
+    "waDisconnected": "연결 끊김",
+    "waNotLinked": "연결 안 됨",
+    "never": "없음",
+    "noOwner": "소유자 없음",
+    "grant": "액세스 허용",
+    "revoke": "취소",
+    "grantedToast": "{name}에 액세스를 허용했습니다",
+    "revokedToast": "{name}의 액세스를 취소했습니다",
+    "updateFailed": "액세스를 업데이트하지 못했습니다",
+    "empty": "아직 등록된 계정이 없습니다.",
+    "noMatches": "검색과 일치하는 계정이 없습니다.",
+    "toggleChain": "{name}의 초대 체인 보기",
+    "chainTitle": "초대 체인",
+    "chainEmpty": "이 계정에는 멤버가 없습니다.",
+    "joinedOn": "{date} 가입",
+    "inviterUnknown": "초대자 기록 없음",
+    "pendingTitle": "대기 중인 초대",
+    "pendingUnlabelled": "라벨 없는 초대",
+    "pendingBy": "{name} 님이 초대 · {date} 만료",
+    "pendingExpires": "{date} 만료"
   }
 }

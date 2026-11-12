@@ -21,6 +21,9 @@ let storedConfig: Omit<typeof STORED_CONFIG, 'registered_at'> & {
   registered_at: string | null
 } | null = null
 
+// Platform gate (migration 060). null = no row, which means "pending".
+let platformAccess: 'granted' | 'pending' | 'revoked' | null = 'granted'
+
 function makeSupabaseMock() {
   function builder(table: string) {
     const result = () => {
@@ -34,6 +37,11 @@ function makeSupabaseMock() {
           return { data: { id: 'acct-1', name: 'Acme' }, error: null }
         case 'whatsapp_config':
           return { data: storedConfig, error: null }
+        case 'account_access':
+          return {
+            data: platformAccess ? { whatsapp_access: platformAccess } : null,
+            error: null,
+          }
         default:
           return { data: null, error: null }
       }
@@ -140,6 +148,7 @@ beforeEach(() => {
   callerRole = 'admin'
   signedIn = true
   storedConfig = null
+  platformAccess = 'granted'
   configInserts.length = 0
   configUpdates.length = 0
   configDeletes = 0
@@ -186,6 +195,25 @@ describe('POST /api/whatsapp/config', () => {
     expect(configInserts).toHaveLength(1)
     expect(configInserts[0]).toMatchObject({ account_id: 'acct-1', user_id: 'user-1' })
   })
+
+  // Platform gate (migration 060): signups are open, but linking a
+  // number waits for the platform admin. null = no account_access row.
+  it.each([null, 'pending', 'revoked'] as const)(
+    'refuses to link a number while platform access is %s, before any Meta call',
+    async (access) => {
+      platformAccess = access
+
+      const res = await saveConfig()
+      const body = await res.json()
+
+      expect(res.status).toBe(403)
+      expect(body.reason).toBe('access_not_granted')
+      expect(metaCallCount()).toBe(0)
+      expect(serviceRole.lookups).toBe(0)
+      expect(configInserts).toHaveLength(0)
+      expect(configUpdates).toHaveLength(0)
+    },
+  )
 })
 
 describe('POST /api/whatsapp/config registration state', () => {
