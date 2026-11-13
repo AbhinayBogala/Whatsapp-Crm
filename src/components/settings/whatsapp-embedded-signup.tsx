@@ -188,10 +188,32 @@ export function WhatsAppEmbeddedSignup({
         saved?: boolean;
         error?: string;
         generated_pin?: string | null;
+        meta?: {
+          code?: number | null;
+          step?: string | null;
+          fbtrace_id?: string | null;
+          message?: string | null;
+        } | null;
       } | null;
 
       if (!res.ok || !payload?.saved) {
-        toast.error(payload?.error || t('embeddedFailed'), { duration: 10000 });
+        // Meta's own words under the friendly text: the summary alone
+        // cannot tell an expired code from a wrong App Secret.
+        const meta = payload?.meta;
+        const details = meta
+          ? [
+              meta.message ? `${t('metaErrorMessage')}: ${meta.message}` : null,
+              meta.step ? `${t('metaErrorStep')}: ${meta.step}` : null,
+              meta.code != null ? `${t('metaErrorCode')}: ${meta.code}` : null,
+              meta.fbtrace_id ? `${t('metaErrorTrace')}: ${meta.fbtrace_id}` : null,
+            ]
+              .filter(Boolean)
+              .join(' · ')
+          : '';
+        toast.error(payload?.error || t('embeddedFailed'), {
+          description: details || undefined,
+          duration: details ? 30000 : 10000,
+        });
         return;
       }
 
