@@ -5,10 +5,15 @@
 // The browser sends what Meta's popup handed it:
 //
 //   { code,              // FB.login callback — valid ~30 seconds
-//     waba_id,           // WA_EMBEDDED_SIGNUP message
-//     phone_number_id,   // WA_EMBEDDED_SIGNUP message
-//     event,             // FINISH | FINISH_WHATSAPP_BUSINESS_APP_ONBOARDING
+//     waba_id?,          // WA_EMBEDDED_SIGNUP message
+//     phone_number_id?,  // WA_EMBEDDED_SIGNUP message
+//     event?,            // any FINISH… variant
 //     pin? }             // optional 6-digit two-step verification PIN
+//
+// Only the code is required. When the popup's message never reached
+// the page, or its variant carries no phone number, the missing ids
+// are looked up from the token: debug_token → granted WABA ids →
+// each WABA's phone numbers.
 //
 // Server steps, in Meta's documented order:
 //   1. exchange the code for the customer's business token
@@ -42,6 +47,7 @@ import {
   registerPhoneNumber,
   subscribeWabaToApp,
   verifyPhoneNumber,
+  type WabaPhoneNumber,
 } from '@/lib/whatsapp/meta-api'
 import {
   explainMetaError,
@@ -59,13 +65,20 @@ import {
   exchangeCodeForToken,
   generateRegistrationPin,
   isEmbeddedSignupFinishEvent,
+  isNumberOnBusinessApp,
+  listGrantedWabaIds,
+  pickSignupPhoneNumber,
   shouldRegisterNumber,
+  type SignupPhoneCandidate,
 } from '@/lib/whatsapp/embedded-signup'
 import { encrypt } from '@/lib/whatsapp/encryption'
 import { checkRateLimit, rateLimitResponse, RATE_LIMITS } from '@/lib/rate-limit'
 import { getT } from '@/lib/i18n/translate'
 
 const t = getT('Api')
+
+/** Upper bound on WABAs listed when the token names several. */
+const MAX_WABAS_TO_SEARCH = 10
 
 function metaFailure(err: unknown, step: MetaConnectStep, ctx: MetaErrorContext) {
   const explained = explainMetaError(err, step, ctx)
@@ -133,24 +146,30 @@ export async function POST(request: Request) {
       )
     }
 
-    const event = body?.event ?? 'FINISH'
-    if (!isEmbeddedSignupFinishEvent(event)) {
+    // null = the popup's session-info message never reached the page,
+    // so the browser has only the code. Any FINISH… variant is a
+    // completed signup; anything else (CANCEL, ERROR) is not.
+    const rawEvent = body?.event
+    const event: string | null =
+      rawEvent === undefined || rawEvent === null || rawEvent === ''
+        ? null
+        : isEmbeddedSignupFinishEvent(rawEvent)
+          ? rawEvent
+          : ''
+    if (event === '') {
       return NextResponse.json(
         { error: t('whatsappConfig.embeddedIncomplete') },
         { status: 400 },
       )
     }
 
-    const wabaId = body?.waba_id
-    const phoneNumberId = body?.phone_number_id
-    // FINISH_ONLY_WABA / FINISH_GRANT_ONLY_API_ACCESS end without a
-    // phone number; there is nothing to route messages to yet.
-    if (!isNumericMetaId(wabaId) || !isNumericMetaId(phoneNumberId)) {
-      return NextResponse.json(
-        { error: t('whatsappConfig.embeddedNoPhoneNumber') },
-        { status: 400 },
-      )
-    }
+    // Either id may be missing: the message was lost, or the variant
+    // (FINISH_ONLY_WABA, FINISH_GRANT_ONLY_API_ACCESS) carries no phone
+    // number. Whatever is missing is looked up from the token below.
+    const suppliedWabaId = isNumericMetaId(body?.waba_id) ? body.waba_id : null
+    const suppliedPhoneNumberId = isNumericMetaId(body?.phone_number_id)
+      ? body.phone_number_id
+      : null
 
     const suppliedPin = typeof body?.pin === 'string' ? body.pin.trim() : ''
     if (suppliedPin && !/^\d{6}$/.test(suppliedPin)) {
@@ -159,8 +178,6 @@ export async function POST(request: Request) {
         { status: 400 },
       )
     }
-
-    const metaCtx: MetaErrorContext = { phoneNumberId, wabaId }
 
     // Step 1 — exchange the code. First, because the code expires in
     // about 30 seconds and can be redeemed only once.
@@ -192,6 +209,121 @@ export async function POST(request: Request) {
       )
     }
 
+    // The account's current connection, if any: it is the tie-breaker
+    // when the token can see several numbers, tells a reconnect of an
+    // already-registered number from a first connect, and decides
+    // update-vs-insert at the end.
+    const { data: existing } = await supabase
+      .from('whatsapp_config')
+      .select('id, phone_number_id, registered_at')
+      .eq('account_id', accountId)
+      .maybeSingle()
+
+    let wabaId: string
+    let phoneNumberId: string
+    // Set when the lookup below already listed the WABA's numbers, so
+    // the pairing check further down does not fetch them a second time.
+    let knownWabaNumbers: WabaPhoneNumber[] | null = null
+
+    if (suppliedWabaId && suppliedPhoneNumberId) {
+      wabaId = suppliedWabaId
+      phoneNumberId = suppliedPhoneNumberId
+    } else {
+      // Fallback — recover the missing id(s) from the token.
+      let wabaIds: string[]
+      if (suppliedWabaId) {
+        wabaIds = [suppliedWabaId]
+      } else {
+        try {
+          wabaIds = await listGrantedWabaIds({ accessToken, ...credentials })
+        } catch (err) {
+          const meta = err instanceof MetaApiError ? err : null
+          console.error('[whatsapp/embedded-signup] debug_token failed:', meta?.message ?? err, {
+            code: meta?.code ?? null,
+            fbtrace_id: meta?.fbtraceId ?? null,
+          })
+          return NextResponse.json(
+            {
+              error: t('whatsappConfig.embeddedLookupFailed'),
+              meta: {
+                code: meta?.code ?? null,
+                subcode: meta?.subcode ?? null,
+                fbtrace_id: meta?.fbtraceId ?? null,
+                step: 'debug_token',
+                field: null,
+                message: meta?.message ?? 'Token lookup failed',
+              },
+            },
+            { status: 502 },
+          )
+        }
+      }
+      if (wabaIds.length === 0) {
+        return NextResponse.json(
+          { error: t('whatsappConfig.embeddedNoAccountFound') },
+          { status: 400 },
+        )
+      }
+
+      const numbersByWaba = new Map<string, WabaPhoneNumber[]>()
+      const candidates: SignupPhoneCandidate[] = []
+      let listError: unknown = null
+      for (const id of wabaIds.slice(0, MAX_WABAS_TO_SEARCH)) {
+        try {
+          const numbers = await listWabaPhoneNumbers({ wabaId: id, accessToken })
+          numbersByWaba.set(id, numbers)
+          for (const n of numbers) {
+            candidates.push({
+              wabaId: id,
+              phoneNumberId: n.id,
+              displayPhoneNumber: n.display_phone_number ?? null,
+            })
+          }
+        } catch (err) {
+          listError = err
+        }
+      }
+      if (numbersByWaba.size === 0 && listError) {
+        return metaFailure(listError, 'waba_phone_numbers', {
+          wabaId: wabaIds[0],
+          phoneNumberId: suppliedPhoneNumberId,
+        })
+      }
+
+      const choice = pickSignupPhoneNumber(candidates, {
+        requestedPhoneNumberId: suppliedPhoneNumberId,
+        currentPhoneNumberId: existing?.phone_number_id ?? null,
+      })
+      if (choice.kind === 'none') {
+        return NextResponse.json(
+          { error: t('whatsappConfig.embeddedNoPhoneNumber') },
+          { status: 400 },
+        )
+      }
+      if (choice.kind === 'ambiguous') {
+        return NextResponse.json(
+          {
+            error: t('whatsappConfig.embeddedSeveralNumbers', {
+              numbers: choice.candidates
+                .slice(0, 5)
+                .map((c) =>
+                  c.displayPhoneNumber
+                    ? `${c.displayPhoneNumber} (${c.phoneNumberId})`
+                    : c.phoneNumberId,
+                )
+                .join(', '),
+            }),
+          },
+          { status: 400 },
+        )
+      }
+      wabaId = choice.candidate.wabaId
+      phoneNumberId = choice.candidate.phoneNumberId
+      knownWabaNumbers = numbersByWaba.get(wabaId) ?? null
+    }
+
+    const metaCtx: MetaErrorContext = { phoneNumberId, wabaId }
+
     // One number, one account — otherwise the webhook cannot tell
     // whose message it is (issue #136).
     const { data: claimed, error: claimedError } = await supabaseAdmin()
@@ -215,8 +347,9 @@ export async function POST(request: Request) {
       )
     }
 
-    // Prove the browser-supplied ids are assets this token was
-    // actually granted, and that the number sits under the WABA.
+    // Prove the ids are assets this token was actually granted, and
+    // that the number sits under the WABA. (Ids found by the lookup
+    // above came from that very listing, so only the read is repeated.)
     let phoneInfo
     try {
       phoneInfo = await verifyPhoneNumber({ phoneNumberId, accessToken })
@@ -226,7 +359,8 @@ export async function POST(request: Request) {
 
     let wabaNumbers
     try {
-      wabaNumbers = await listWabaPhoneNumbers({ wabaId, accessToken })
+      wabaNumbers =
+        knownWabaNumbers ?? (await listWabaPhoneNumbers({ wabaId, accessToken }))
     } catch (err) {
       return metaFailure(err, 'waba_phone_numbers', metaCtx)
     }
@@ -257,7 +391,28 @@ export async function POST(request: Request) {
     let registrationMeta: ReturnType<typeof metaErrorPayload> | null = null
     let generatedPin: string | null = null
 
-    if (shouldRegisterNumber(event)) {
+    // Coexistence numbers stay on the WhatsApp Business app and are
+    // already registered. The popup's event says so; when it never
+    // arrived, ask Meta about the number instead.
+    const onBusinessApp =
+      event === null
+        ? await isNumberOnBusinessApp({ phoneNumberId, accessToken })
+        : !shouldRegisterNumber(event)
+
+    // Reconnecting the number this account already registered, with no
+    // PIN typed: leave the registration alone. /register with a freshly
+    // generated PIN would be refused (the number already has one) and
+    // flip a working connection to "not registered".
+    const keepRegistration =
+      !suppliedPin &&
+      existing?.registered_at != null &&
+      existing.phone_number_id === phoneNumberId
+
+    if (onBusinessApp) {
+      registeredAt = new Date().toISOString()
+    } else if (keepRegistration) {
+      registeredAt = existing.registered_at
+    } else {
       const pin = suppliedPin || (generatedPin = generateRegistrationPin())
       try {
         await registerPhoneNumber({ phoneNumberId, accessToken, pin })
@@ -277,10 +432,6 @@ export async function POST(request: Request) {
         // and the settings page lets the user retry registration with
         // the right PIN instead of repeating the whole signup.
       }
-    } else {
-      // Coexistence: the number is already registered on the WhatsApp
-      // Business app and stays there.
-      registeredAt = new Date().toISOString()
     }
 
     // Step 4 — save for the logged-in customer's account.
@@ -297,12 +448,6 @@ export async function POST(request: Request) {
         { status: 500 },
       )
     }
-
-    const { data: existing } = await supabase
-      .from('whatsapp_config')
-      .select('id')
-      .eq('account_id', accountId)
-      .maybeSingle()
 
     // verify_token is deliberately absent: it belongs to the app-level
     // webhook handshake, and an existing row must keep the one it has.

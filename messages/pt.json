@@ -2124,8 +2124,6 @@
       "embeddedConnected": "WhatsApp conectado",
       "embeddedFailed": "Não foi possível conectar o WhatsApp. Tente novamente.",
       "embeddedRegisterFailed": "Conectado, mas não foi possível registrar o número de telefone. Veja os detalhes abaixo.",
-      "embeddedNoPhoneNumber": "O cadastro terminou sem um número de telefone. Comece novamente e adicione ou escolha um número.",
-      "embeddedNoSessionInfo": "A Meta não enviou os dados da conta. Inicie a conexão novamente.",
       "embeddedPinLabel": "PIN de verificação em duas etapas (opcional)",
       "embeddedPinHint": "Se o seu número já tem um PIN de verificação em duas etapas de 6 dígitos, informe-o. Deixe em branco e criaremos um para você.",
       "embeddedPinInvalid": "O PIN deve ter exatamente 6 dígitos.",
@@ -3069,7 +3067,10 @@
       "embeddedCodeRequired": "O código de cadastro da Meta está ausente. Inicie a conexão novamente.",
       "embeddedIncomplete": "O cadastro do WhatsApp não foi concluído. Inicie a conexão novamente.",
       "embeddedNoPhoneNumber": "O cadastro terminou sem um número de telefone. Comece novamente e adicione ou escolha um número.",
-      "embeddedExchangeFailed": "A Meta não aceitou o código de cadastro; ele expira em cerca de 30 segundos. Inicie a conexão novamente."
+      "embeddedExchangeFailed": "A Meta não aceitou o código de cadastro; ele expira em cerca de 30 segundos. Inicie a conexão novamente.",
+      "embeddedLookupFailed": "Não foi possível ler os dados da conta na Meta. Inicie a conexão novamente.",
+      "embeddedNoAccountFound": "A Meta não informou qual conta do WhatsApp Business foi compartilhada, e não foi possível ler essa informação do cadastro. Inicie a conexão novamente e selecione a conta na janela, ou informe os IDs no formulário abaixo.",
+      "embeddedSeveralNumbers": "Vários números de telefone foram encontrados e a Meta não informou qual conectar: {numbers}. Comece novamente e escolha o número na janela, ou informe o ID do número de telefone no formulário abaixo."
     },
     "media": {
       "idRequired": "O ID da mídia é obrigatório",

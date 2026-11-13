@@ -2124,8 +2124,6 @@
       "embeddedConnected": "WhatsApp이 연결되었습니다",
       "embeddedFailed": "WhatsApp을 연결하지 못했습니다. 다시 시도하세요.",
       "embeddedRegisterFailed": "연결되었지만 전화번호를 등록하지 못했습니다. 아래 세부 정보를 확인하세요.",
-      "embeddedNoPhoneNumber": "전화번호 없이 가입이 종료되었습니다. 다시 시작하여 전화번호를 추가하거나 선택하세요.",
-      "embeddedNoSessionInfo": "Meta가 계정 정보를 보내지 않았습니다. 연결을 다시 시작하세요.",
       "embeddedPinLabel": "2단계 인증 PIN(선택 사항)",
       "embeddedPinHint": "번호에 이미 6자리 2단계 인증 PIN이 있으면 입력하세요. 비워 두면 새로 만들어 드립니다.",
       "embeddedPinInvalid": "PIN은 정확히 6자리 숫자여야 합니다.",
@@ -3069,7 +3067,10 @@
       "embeddedCodeRequired": "Meta의 가입 코드가 없습니다. 연결을 다시 시작하세요.",
       "embeddedIncomplete": "WhatsApp 가입이 완료되지 않았습니다. 연결을 다시 시작하세요.",
       "embeddedNoPhoneNumber": "전화번호 없이 가입이 종료되었습니다. 다시 시작하여 전화번호를 추가하거나 선택하세요.",
-      "embeddedExchangeFailed": "Meta가 가입 코드를 수락하지 않았습니다. 코드는 약 30초 후 만료됩니다. 연결을 다시 시작하세요."
+      "embeddedExchangeFailed": "Meta가 가입 코드를 수락하지 않았습니다. 코드는 약 30초 후 만료됩니다. 연결을 다시 시작하세요.",
+      "embeddedLookupFailed": "Meta에서 계정 정보를 읽을 수 없습니다. 연결을 다시 시작하세요.",
+      "embeddedNoAccountFound": "Meta가 어떤 WhatsApp Business 계정이 공유되었는지 알려주지 않았으며 가입 정보에서도 확인할 수 없었습니다. 연결을 다시 시작하여 팝업에서 계정을 선택하거나 아래 양식에 ID를 입력하세요.",
+      "embeddedSeveralNumbers": "전화번호가 여러 개 발견되었으며 Meta가 어떤 번호를 연결할지 알려주지 않았습니다: {numbers}. 다시 시작하여 팝업에서 번호를 선택하거나 아래 양식에 전화번호 ID를 입력하세요."
     },
     "media": {
       "idRequired": "미디어 ID는 필수입니다",

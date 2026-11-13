@@ -2124,8 +2124,6 @@
       "embeddedConnected": "WhatsApp connected",
       "embeddedFailed": "Could not connect WhatsApp. Try again.",
       "embeddedRegisterFailed": "Connected, but the phone number could not be registered. See the details below.",
-      "embeddedNoPhoneNumber": "The sign-up finished without a phone number. Start again and add or choose a phone number.",
-      "embeddedNoSessionInfo": "Meta did not send the account details. Start the connection again.",
       "embeddedPinLabel": "Two-step verification PIN (optional)",
       "embeddedPinHint": "If your number already has a 6-digit two-step verification PIN, enter it. Leave it empty and we will create one for you.",
       "embeddedPinInvalid": "The PIN must be exactly 6 digits.",
@@ -3069,7 +3067,10 @@
       "embeddedCodeRequired": "The sign-up code from Meta is missing. Start the connection again.",
       "embeddedIncomplete": "The WhatsApp sign-up did not finish. Start the connection again.",
       "embeddedNoPhoneNumber": "The sign-up finished without a phone number. Start again and add or choose a phone number.",
-      "embeddedExchangeFailed": "Meta did not accept the sign-up code — it expires after about 30 seconds. Start the connection again."
+      "embeddedExchangeFailed": "Meta did not accept the sign-up code — it expires after about 30 seconds. Start the connection again.",
+      "embeddedLookupFailed": "Could not read the account details from Meta. Start the connection again.",
+      "embeddedNoAccountFound": "Meta did not say which WhatsApp Business Account was shared, and it could not be read from the sign-up. Start the connection again and select the account in the popup, or enter the IDs in the form below.",
+      "embeddedSeveralNumbers": "Several phone numbers were found and Meta did not say which one to connect: {numbers}. Start again and choose the number in the popup, or enter its Phone Number ID in the form below."
     },
     "media": {
       "idRequired": "Media ID is required",

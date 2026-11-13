@@ -4,7 +4,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 let callerRole = 'admin'
 let signedIn = true
 let platformAccess: 'granted' | 'pending' | 'revoked' | null = 'granted'
-let existingConfig: { id: string } | null = null
+let existingConfig: {
+  id: string
+  phone_number_id?: string
+  registered_at?: string | null
+} | null = null
 let claimedByOther = false
 const configInserts: Record<string, unknown>[] = []
 const configUpdates: Record<string, unknown>[] = []
@@ -96,6 +100,8 @@ vi.mock('@/lib/whatsapp/meta-api', async (importOriginal) => ({
 const signup = vi.hoisted(() => ({
   exchangeCodeForToken: vi.fn(),
   generateRegistrationPin: vi.fn(() => '654321'),
+  listGrantedWabaIds: vi.fn(),
+  isNumberOnBusinessApp: vi.fn(),
 }))
 
 vi.mock('@/lib/whatsapp/embedded-signup', async (importOriginal) => ({
@@ -142,6 +148,11 @@ beforeEach(() => {
     return { accessToken: 'biz-token', expiresIn: null }
   })
   signup.generateRegistrationPin.mockClear()
+  signup.listGrantedWabaIds.mockReset().mockImplementation(async () => {
+    calls.push('debug_token')
+    return ['444555666']
+  })
+  signup.isNumberOnBusinessApp.mockReset().mockResolvedValue(false)
   meta.verifyPhoneNumber.mockReset().mockImplementation(async () => {
     calls.push('verify')
     return { id: '111222333', display_phone_number: '+1 555 0100' }
@@ -284,11 +295,174 @@ describe('POST /api/whatsapp/embedded-signup', () => {
     expect(calls).toEqual([])
   })
 
-  it('rejects a signup that finished without a phone number, before spending the code', async () => {
-    const res = await finishSignup({ event: 'FINISH_ONLY_WABA', phone_number_id: undefined })
+  it('rejects an event that is not a finished signup, before spending the code', async () => {
+    const res = await finishSignup({ event: 'CANCEL' })
 
     expect(res.status).toBe(400)
     expect(calls).toEqual([])
+  })
+
+  describe('when the popup did not supply the ids', () => {
+    const codeOnly = { waba_id: undefined, phone_number_id: undefined, event: undefined }
+
+    it('finds the WABA and its number from the token and connects', async () => {
+      const res = await finishSignup(codeOnly)
+      const body = await res.json()
+
+      expect(res.status).toBe(200)
+      expect(body).toMatchObject({ success: true, saved: true, registered: true })
+      // The WABA listing from the lookup is reused, not fetched twice.
+      expect(calls).toEqual([
+        'exchange',
+        'debug_token',
+        'list',
+        'verify',
+        'subscribe',
+        'register',
+        'save',
+      ])
+      expect(signup.listGrantedWabaIds).toHaveBeenCalledWith({
+        accessToken: 'biz-token',
+        appId: '1379125850776717',
+        appSecrets: ['app-secret'],
+      })
+      expect(configInserts[0]).toMatchObject({
+        phone_number_id: '111222333',
+        waba_id: '444555666',
+        status: 'connected',
+      })
+    })
+
+    it('looks up the number under the WABA for FINISH_ONLY_WABA', async () => {
+      const res = await finishSignup({ event: 'FINISH_ONLY_WABA', phone_number_id: undefined })
+
+      expect(res.status).toBe(200)
+      // The WABA is known, so debug_token is not needed.
+      expect(signup.listGrantedWabaIds).not.toHaveBeenCalled()
+      expect(configInserts[0]).toMatchObject({ phone_number_id: '111222333' })
+    })
+
+    it('accepts a FINISH variant it has never seen', async () => {
+      const res = await finishSignup({ event: 'FINISH_SOMETHING_NEW', phone_number_id: undefined })
+
+      expect(res.status).toBe(200)
+      expect(configInserts).toHaveLength(1)
+    })
+
+    it('finds the WABA that holds the number the popup named', async () => {
+      signup.listGrantedWabaIds.mockResolvedValueOnce(['900', '444555666'])
+      meta.listWabaPhoneNumbers.mockImplementation(async ({ wabaId }: { wabaId: string }) =>
+        wabaId === '900' ? [{ id: '901' }] : [{ id: '111222333' }],
+      )
+
+      const res = await finishSignup({ waba_id: undefined })
+
+      expect(res.status).toBe(200)
+      expect(configInserts[0]).toMatchObject({
+        phone_number_id: '111222333',
+        waba_id: '444555666',
+      })
+    })
+
+    it('prefers the number the account already has connected', async () => {
+      existingConfig = { id: 'cfg-1', phone_number_id: '222', registered_at: null }
+      meta.listWabaPhoneNumbers.mockImplementation(async () => [{ id: '111' }, { id: '222' }])
+
+      const res = await finishSignup(codeOnly)
+
+      expect(res.status).toBe(200)
+      expect(configUpdates[0]).toMatchObject({ phone_number_id: '222' })
+    })
+
+    it('refuses to guess between several numbers', async () => {
+      meta.listWabaPhoneNumbers.mockImplementation(async () => [
+        { id: '111', display_phone_number: '+1 555 0100' },
+        { id: '222' },
+      ])
+
+      const res = await finishSignup(codeOnly)
+      const body = await res.json()
+
+      expect(res.status).toBe(400)
+      expect(body.error).toContain('+1 555 0100 (111)')
+      expect(body.error).toContain('222')
+      expect(meta.subscribeWabaToApp).not.toHaveBeenCalled()
+      expect(configInserts).toHaveLength(0)
+    })
+
+    it('reports a signup whose WABA has no phone number', async () => {
+      meta.listWabaPhoneNumbers.mockImplementation(async () => [])
+
+      const res = await finishSignup(codeOnly)
+
+      expect(res.status).toBe(400)
+      expect(configInserts).toHaveLength(0)
+    })
+
+    it('reports a token that names no WABA', async () => {
+      signup.listGrantedWabaIds.mockResolvedValueOnce([])
+
+      const res = await finishSignup(codeOnly)
+
+      expect(res.status).toBe(400)
+      expect(meta.listWabaPhoneNumbers).not.toHaveBeenCalled()
+      expect(configInserts).toHaveLength(0)
+    })
+
+    it('reports a failed token lookup and saves nothing', async () => {
+      signup.listGrantedWabaIds.mockRejectedValueOnce(
+        new MetaApiError('Invalid OAuth access token.', { httpStatus: 400, code: 190 }),
+      )
+
+      const res = await finishSignup(codeOnly)
+      const body = await res.json()
+
+      expect(res.status).toBe(502)
+      expect(body.meta).toMatchObject({ step: 'debug_token', code: 190 })
+      expect(configInserts).toHaveLength(0)
+    })
+
+    it('skips /register when Meta says the number is on the WhatsApp Business app', async () => {
+      signup.isNumberOnBusinessApp.mockResolvedValueOnce(true)
+
+      const res = await finishSignup(codeOnly)
+      const body = await res.json()
+
+      expect(meta.registerPhoneNumber).not.toHaveBeenCalled()
+      expect(body).toMatchObject({ success: true, registered: true, generated_pin: null })
+    })
+  })
+
+  it('leaves the registration alone when reconnecting an already registered number', async () => {
+    existingConfig = {
+      id: 'cfg-1',
+      phone_number_id: '111222333',
+      registered_at: '2026-01-01T00:00:00.000Z',
+    }
+
+    const res = await finishSignup()
+    const body = await res.json()
+
+    expect(meta.registerPhoneNumber).not.toHaveBeenCalled()
+    expect(body).toMatchObject({ success: true, registered: true, generated_pin: null })
+    expect(configUpdates[0]).toMatchObject({
+      status: 'connected',
+      registered_at: '2026-01-01T00:00:00.000Z',
+    })
+  })
+
+  it('registers again on a reconnect when a PIN is supplied', async () => {
+    existingConfig = {
+      id: 'cfg-1',
+      phone_number_id: '111222333',
+      registered_at: '2026-01-01T00:00:00.000Z',
+    }
+
+    await finishSignup({ pin: '123456' })
+
+    expect(meta.registerPhoneNumber).toHaveBeenCalledWith(
+      expect.objectContaining({ pin: '123456' }),
+    )
   })
 
   it('reports a failed code exchange and saves nothing', async () => {

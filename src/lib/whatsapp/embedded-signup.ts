@@ -41,20 +41,18 @@ export const EMBEDDED_SIGNUP_FINISH_EVENTS = [
   'FINISH_GRANT_ONLY_API_ACCESS',
 ] as const
 
-export type EmbeddedSignupFinishEvent =
-  (typeof EMBEDDED_SIGNUP_FINISH_EVENTS)[number]
-
-export function isEmbeddedSignupFinishEvent(
-  value: unknown,
-): value is EmbeddedSignupFinishEvent {
-  return (
-    typeof value === 'string' &&
-    (EMBEDDED_SIGNUP_FINISH_EVENTS as readonly string[]).includes(value)
-  )
+/**
+ * Any `FINISH…` event counts as a completed signup — the four above are
+ * the ones Meta documents today, and a variant added later should not
+ * turn a finished signup into "did not finish". What a variant leaves
+ * out (a phone number, usually) is looked up from the token instead.
+ */
+export function isEmbeddedSignupFinishEvent(value: unknown): value is string {
+  return typeof value === 'string' && /^FINISH(_[A-Z0-9_]+)?$/.test(value)
 }
 
 /** Coexistence numbers are already registered — Meta says to skip /register. */
-export function shouldRegisterNumber(event: EmbeddedSignupFinishEvent): boolean {
+export function shouldRegisterNumber(event: string): boolean {
   return event !== 'FINISH_WHATSAPP_BUSINESS_APP_ONBOARDING'
 }
 
@@ -159,6 +157,166 @@ export async function exchangeCodeForToken(args: {
   }
 
   throw lastError ?? new MetaApiError('No app secret configured', { httpStatus: 500 })
+}
+
+// ============================================================
+// Fallback: find the WABA and phone number from the token itself.
+//
+// The popup is supposed to post a WA_EMBEDDED_SIGNUP message with
+// `waba_id` and `phone_number_id`. Sometimes it never reaches the page
+// (or a FINISH variant carries no phone number). The exchanged token
+// still knows which assets the customer granted, so the server can
+// recover both ids without the browser's help.
+// ============================================================
+
+/** Scopes whose `target_ids` are WhatsApp Business Account ids. */
+const WABA_SCOPES = new Set([
+  'whatsapp_business_management',
+  'whatsapp_business_messaging',
+])
+
+interface DebugTokenResponse {
+  data?: {
+    is_valid?: boolean
+    granular_scopes?: Array<{ scope?: string; target_ids?: unknown[] }>
+    error?: { message?: string; code?: number; subcode?: number }
+  }
+  error?: TokenResponse['error']
+}
+
+/**
+ * WABA ids the customer granted to this token.
+ *
+ * GET /debug_token?input_token=<business token>, authenticated with the
+ * app access token (`<app id>|<app secret>`). The answer's
+ * `granular_scopes` lists, per permission, the asset ids the customer
+ * ticked in the popup — for the two WhatsApp scopes those are WABA ids.
+ *
+ * Returns [] when the token names no WABA: Meta omits `target_ids` when
+ * the customer granted "all current and future" accounts instead of
+ * picking some.
+ *
+ * Unlike the code exchange this call can be repeated, so every listed
+ * secret is tried until one is accepted.
+ */
+export async function listGrantedWabaIds(args: {
+  accessToken: string
+  appId: string
+  appSecrets: readonly string[]
+}): Promise<string[]> {
+  const { accessToken, appId, appSecrets } = args
+  let lastError: MetaApiError | null = null
+
+  for (const secret of appSecrets) {
+    const url = new URL(`https://graph.facebook.com/${GRAPH_VERSION}/debug_token`)
+    url.searchParams.set('input_token', accessToken)
+    url.searchParams.set('access_token', `${appId}|${secret}`)
+
+    const response = await fetch(url, { method: 'GET', cache: 'no-store' })
+    let body: DebugTokenResponse = {}
+    try {
+      body = (await response.json()) as DebugTokenResponse
+    } catch {
+      // non-JSON body — handled as a failure below
+    }
+
+    if (response.ok && body.data && !body.data.error) {
+      const ids = new Set<string>()
+      for (const entry of body.data.granular_scopes ?? []) {
+        if (!entry.scope || !WABA_SCOPES.has(entry.scope)) continue
+        for (const id of entry.target_ids ?? []) {
+          const text = typeof id === 'number' ? String(id) : id
+          if (typeof text === 'string' && /^\d+$/.test(text)) ids.add(text)
+        }
+      }
+      return [...ids]
+    }
+
+    const envelope = body.error
+    lastError = new MetaApiError(
+      envelope?.message || body.data?.error?.message || `Meta API error: ${response.status}`,
+      {
+        code:
+          typeof envelope?.code === 'number'
+            ? envelope.code
+            : typeof body.data?.error?.code === 'number'
+              ? body.data.error.code
+              : null,
+        subcode:
+          typeof envelope?.error_subcode === 'number' ? envelope.error_subcode : null,
+        type: envelope?.type ?? null,
+        fbtraceId: envelope?.fbtrace_id ?? null,
+        httpStatus: response.ok ? 400 : response.status,
+      },
+    )
+  }
+
+  throw lastError ?? new MetaApiError('No app secret configured', { httpStatus: 500 })
+}
+
+export interface SignupPhoneCandidate {
+  wabaId: string
+  phoneNumberId: string
+  displayPhoneNumber: string | null
+}
+
+export type SignupPhoneChoice =
+  | { kind: 'found'; candidate: SignupPhoneCandidate }
+  | { kind: 'none' }
+  | { kind: 'ambiguous'; candidates: SignupPhoneCandidate[] }
+
+/**
+ * Decide which of the numbers the token can see is the one being
+ * connected. In order:
+ *
+ *   1. the number the popup named, when it named one;
+ *   2. the number this account already has connected (a reconnect);
+ *   3. the only number there is.
+ *
+ * Several numbers and no hint is `ambiguous` — guessing would risk
+ * routing a customer's messages to the wrong number.
+ */
+export function pickSignupPhoneNumber(
+  candidates: readonly SignupPhoneCandidate[],
+  hints: { requestedPhoneNumberId?: string | null; currentPhoneNumberId?: string | null },
+): SignupPhoneChoice {
+  if (hints.requestedPhoneNumberId) {
+    // The popup named a number: it is that one or nothing.
+    const requested = candidates.find(
+      (c) => c.phoneNumberId === hints.requestedPhoneNumberId,
+    )
+    return requested ? { kind: 'found', candidate: requested } : { kind: 'none' }
+  }
+  if (candidates.length === 0) return { kind: 'none' }
+  const current = candidates.find(
+    (c) => c.phoneNumberId === hints.currentPhoneNumberId,
+  )
+  if (current) return { kind: 'found', candidate: current }
+  if (candidates.length === 1) return { kind: 'found', candidate: candidates[0] }
+  return { kind: 'ambiguous', candidates: [...candidates] }
+}
+
+/**
+ * Best-effort: is this number still on the WhatsApp Business app
+ * (coexistence)? Such a number is already registered and must not be
+ * sent to /register. Only asked when the popup's event — which normally
+ * says so — never arrived. Any failure answers false.
+ */
+export async function isNumberOnBusinessApp(args: {
+  phoneNumberId: string
+  accessToken: string
+}): Promise<boolean> {
+  try {
+    const response = await fetch(
+      `https://graph.facebook.com/${GRAPH_VERSION}/${args.phoneNumberId}?fields=is_on_biz_app`,
+      { headers: { Authorization: `Bearer ${args.accessToken}` }, cache: 'no-store' },
+    )
+    if (!response.ok) return false
+    const body = (await response.json()) as { is_on_biz_app?: unknown }
+    return body.is_on_biz_app === true
+  } catch {
+    return false
+  }
 }
 
 /** A random 6-digit two-step verification PIN (leading zeros allowed). */

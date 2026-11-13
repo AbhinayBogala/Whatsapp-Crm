@@ -5,6 +5,9 @@ import {
   exchangeCodeForToken,
   generateRegistrationPin,
   isEmbeddedSignupFinishEvent,
+  isNumberOnBusinessApp,
+  listGrantedWabaIds,
+  pickSignupPhoneNumber,
   shouldRegisterNumber,
 } from './embedded-signup'
 
@@ -125,16 +128,162 @@ describe('exchangeCodeForToken', () => {
 })
 
 describe('finish events', () => {
-  it('recognises the documented finish events only', () => {
+  it('recognises every FINISH variant, documented or not', () => {
     expect(isEmbeddedSignupFinishEvent('FINISH')).toBe(true)
     expect(isEmbeddedSignupFinishEvent('FINISH_WHATSAPP_BUSINESS_APP_ONBOARDING')).toBe(true)
+    expect(isEmbeddedSignupFinishEvent('FINISH_ONLY_WABA')).toBe(true)
+    expect(isEmbeddedSignupFinishEvent('FINISH_GRANT_ONLY_API_ACCESS')).toBe(true)
+    expect(isEmbeddedSignupFinishEvent('FINISH_SOMETHING_NEW')).toBe(true)
+  })
+
+  it('rejects everything else', () => {
     expect(isEmbeddedSignupFinishEvent('CANCEL')).toBe(false)
+    expect(isEmbeddedSignupFinishEvent('ERROR')).toBe(false)
+    expect(isEmbeddedSignupFinishEvent('FINISHED')).toBe(false)
+    expect(isEmbeddedSignupFinishEvent('finish')).toBe(false)
     expect(isEmbeddedSignupFinishEvent(undefined)).toBe(false)
   })
 
   it('skips /register for coexistence numbers', () => {
     expect(shouldRegisterNumber('FINISH')).toBe(true)
     expect(shouldRegisterNumber('FINISH_WHATSAPP_BUSINESS_APP_ONBOARDING')).toBe(false)
+  })
+})
+
+describe('listGrantedWabaIds', () => {
+  it('asks debug_token with the app token and returns the WhatsApp target ids', async () => {
+    const fetchMock = vi.fn(async () =>
+      jsonResponse({
+        data: {
+          is_valid: true,
+          granular_scopes: [
+            { scope: 'business_management', target_ids: ['999'] },
+            { scope: 'whatsapp_business_management', target_ids: ['111', '222'] },
+            { scope: 'whatsapp_business_messaging', target_ids: ['222', 333] },
+          ],
+        },
+      }),
+    )
+    vi.stubGlobal('fetch', fetchMock)
+
+    const ids = await listGrantedWabaIds({
+      accessToken: 'biz-token',
+      appId: '123',
+      appSecrets: ['secret'],
+    })
+
+    expect(ids).toEqual(['111', '222', '333'])
+    const [url] = fetchMock.mock.calls[0] as unknown as [URL]
+    expect(url.origin + url.pathname).toBe('https://graph.facebook.com/v21.0/debug_token')
+    expect(Object.fromEntries(url.searchParams)).toEqual({
+      input_token: 'biz-token',
+      access_token: '123|secret',
+    })
+  })
+
+  it('returns nothing when the token names no WABA', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () =>
+        jsonResponse({
+          data: { is_valid: true, granular_scopes: [{ scope: 'whatsapp_business_management' }] },
+        }),
+      ),
+    )
+
+    expect(
+      await listGrantedWabaIds({ accessToken: 't', appId: '1', appSecrets: ['s'] }),
+    ).toEqual([])
+  })
+
+  it('tries the next secret when one is refused', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(
+        jsonResponse({ error: { message: 'Invalid OAuth access token signature.', code: 190 } }, 400),
+      )
+      .mockResolvedValueOnce(
+        jsonResponse({
+          data: { granular_scopes: [{ scope: 'whatsapp_business_management', target_ids: ['7'] }] },
+        }),
+      )
+    vi.stubGlobal('fetch', fetchMock)
+
+    expect(
+      await listGrantedWabaIds({ accessToken: 't', appId: '1', appSecrets: ['a', 'b'] }),
+    ).toEqual(['7'])
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+  })
+
+  it('throws the error from Meta when no secret is accepted', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () =>
+        jsonResponse({ error: { message: 'Invalid OAuth access token.', code: 190, fbtrace_id: 'T' } }, 400),
+      ),
+    )
+
+    await expect(
+      listGrantedWabaIds({ accessToken: 't', appId: '1', appSecrets: ['a'] }),
+    ).rejects.toMatchObject({ name: 'MetaApiError', code: 190, fbtraceId: 'T' })
+  })
+})
+
+describe('pickSignupPhoneNumber', () => {
+  const a = { wabaId: 'w1', phoneNumberId: '1', displayPhoneNumber: null }
+  const b = { wabaId: 'w2', phoneNumberId: '2', displayPhoneNumber: null }
+
+  it('takes the only number', () => {
+    expect(pickSignupPhoneNumber([a], {})).toEqual({ kind: 'found', candidate: a })
+  })
+
+  it('reports none when there are no numbers', () => {
+    expect(pickSignupPhoneNumber([], {})).toEqual({ kind: 'none' })
+  })
+
+  it('takes the number the popup named, and nothing else', () => {
+    expect(pickSignupPhoneNumber([a, b], { requestedPhoneNumberId: '2' })).toEqual({
+      kind: 'found',
+      candidate: b,
+    })
+    expect(pickSignupPhoneNumber([a], { requestedPhoneNumberId: '9' })).toEqual({ kind: 'none' })
+  })
+
+  it('prefers the number already connected', () => {
+    expect(pickSignupPhoneNumber([a, b], { currentPhoneNumberId: '2' })).toEqual({
+      kind: 'found',
+      candidate: b,
+    })
+  })
+
+  it('does not guess between several numbers', () => {
+    expect(pickSignupPhoneNumber([a, b], { currentPhoneNumberId: '9' })).toEqual({
+      kind: 'ambiguous',
+      candidates: [a, b],
+    })
+  })
+})
+
+describe('isNumberOnBusinessApp', () => {
+  it('is true only when Meta says so', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => jsonResponse({ id: '1', is_on_biz_app: true })))
+    expect(await isNumberOnBusinessApp({ phoneNumberId: '1', accessToken: 't' })).toBe(true)
+
+    vi.stubGlobal('fetch', vi.fn(async () => jsonResponse({ id: '1' })))
+    expect(await isNumberOnBusinessApp({ phoneNumberId: '1', accessToken: 't' })).toBe(false)
+  })
+
+  it('answers false when the question fails', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => jsonResponse({ error: { message: 'nope' } }, 400)))
+    expect(await isNumberOnBusinessApp({ phoneNumberId: '1', accessToken: 't' })).toBe(false)
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => {
+        throw new Error('network')
+      }),
+    )
+    expect(await isNumberOnBusinessApp({ phoneNumberId: '1', accessToken: 't' })).toBe(false)
   })
 })
 

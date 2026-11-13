@@ -29,6 +29,29 @@ The manual credentials form stays available next to it.
    - saves the encrypted token, `waba_id` and `phone_number_id` on the
      signed-in customer's account.
 
+### When the popup does not hand over the ids
+
+Only the `code` is required. If the `WA_EMBEDDED_SIGNUP` message never
+reaches the page (the browser waits about 2.5 seconds for it), or the
+signup ends with a `FINISH…` variant that carries no phone number
+(`FINISH_ONLY_WABA`, `FINISH_GRANT_ONLY_API_ACCESS`), the server finds the
+missing ids from the token:
+
+1. `GET /debug_token` for the business token — the `target_ids` under the
+   `whatsapp_business_management` / `whatsapp_business_messaging` scopes
+   are the WABAs the customer shared.
+2. `GET /{waba_id}/phone_numbers` for each of them.
+3. It connects the number the popup named, else the number the account
+   already has connected, else the only number there is. With several
+   numbers and nothing to choose by, it stops and lists them rather than
+   guess.
+
+Every `FINISH…` event counts as a finished signup, including variants
+Meta adds later.
+
+Reconnecting a number the account already registered leaves that
+registration alone unless a PIN is entered.
+
 Incoming webhook messages are routed to the right customer by the
 `phone_number_id` in each payload — the same routing the manual form uses.
 

@@ -2124,8 +2124,6 @@
       "embeddedConnected": "WhatsApp conectado",
       "embeddedFailed": "No se pudo conectar WhatsApp. Inténtalo de nuevo.",
       "embeddedRegisterFailed": "Conectado, pero no se pudo registrar el número de teléfono. Consulta los detalles abajo.",
-      "embeddedNoPhoneNumber": "El registro terminó sin un número de teléfono. Empieza de nuevo y añade o elige un número.",
-      "embeddedNoSessionInfo": "Meta no envió los datos de la cuenta. Inicia la conexión de nuevo.",
       "embeddedPinLabel": "PIN de verificación en dos pasos (opcional)",
       "embeddedPinHint": "Si tu número ya tiene un PIN de verificación en dos pasos de 6 dígitos, introdúcelo. Déjalo vacío y crearemos uno por ti.",
       "embeddedPinInvalid": "El PIN debe tener exactamente 6 dígitos.",
@@ -3069,7 +3067,10 @@
       "embeddedCodeRequired": "Falta el código de registro de Meta. Inicia la conexión de nuevo.",
       "embeddedIncomplete": "El registro de WhatsApp no terminó. Inicia la conexión de nuevo.",
       "embeddedNoPhoneNumber": "El registro terminó sin un número de teléfono. Empieza de nuevo y añade o elige un número.",
-      "embeddedExchangeFailed": "Meta no aceptó el código de registro; caduca a los 30 segundos aproximadamente. Inicia la conexión de nuevo."
+      "embeddedExchangeFailed": "Meta no aceptó el código de registro; caduca a los 30 segundos aproximadamente. Inicia la conexión de nuevo.",
+      "embeddedLookupFailed": "No se pudieron leer los datos de la cuenta desde Meta. Inicia la conexión de nuevo.",
+      "embeddedNoAccountFound": "Meta no indicó qué cuenta de WhatsApp Business se compartió y no se pudo leer del registro. Inicia la conexión de nuevo y selecciona la cuenta en la ventana emergente, o introduce los ID en el formulario de abajo.",
+      "embeddedSeveralNumbers": "Se encontraron varios números de teléfono y Meta no indicó cuál conectar: {numbers}. Empieza de nuevo y elige el número en la ventana emergente, o introduce su ID de número de teléfono en el formulario de abajo."
     },
     "media": {
       "idRequired": "El ID del archivo multimedia es obligatorio",

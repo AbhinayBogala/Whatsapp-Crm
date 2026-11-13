@@ -17,6 +17,8 @@
 //   4. As soon as both are in hand, POST them to
 //      /api/whatsapp/embedded-signup, which exchanges the code,
 //      subscribes the app to the WABA, registers the number and saves.
+//      If the message never arrives, the code is sent on its own and
+//      the server finds the WABA and number from the token.
 //
 // The code lives for about 30 seconds, so nothing waits on the user
 // between the popup closing and that POST.
@@ -52,7 +54,7 @@ const SDK_SRC = 'https://connect.facebook.net/en_US/sdk.js';
 const SDK_SCRIPT_ID = 'facebook-jssdk';
 
 /** How long to wait for the session-info message once the code has arrived. */
-const SESSION_INFO_WAIT_MS = 4000;
+const SESSION_INFO_WAIT_MS = 2500;
 
 interface FacebookSdk {
   init(params: {
@@ -159,18 +161,14 @@ export function WhatsAppEmbeddedSignup({
 
   // ---- 4. Send code + ids to the server -----------------------
   const submit = useCallback(async () => {
+    // The session info is optional: when the popup's message never
+    // arrived, or its FINISH variant carries no ids, the server looks
+    // the WABA and phone number up from the token instead.
     const session = sessionRef.current;
     const code = codeRef.current;
-    if (!session || !code || submittedRef.current) return;
+    if (!code || submittedRef.current) return;
     submittedRef.current = true;
     clearWaitTimer();
-
-    if (!session.wabaId || !session.phoneNumberId) {
-      // FINISH_ONLY_WABA and friends: signup ended without a number.
-      toast.error(t('embeddedNoPhoneNumber'), { duration: 10000 });
-      setPhase('idle');
-      return;
-    }
 
     setPhase('saving');
     try {
@@ -179,9 +177,9 @@ export function WhatsAppEmbeddedSignup({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           code,
-          waba_id: session.wabaId,
-          phone_number_id: session.phoneNumberId,
-          event: session.event,
+          waba_id: session?.wabaId ?? undefined,
+          phone_number_id: session?.phoneNumberId ?? undefined,
+          event: session?.event,
           pin: pinRef.current || undefined,
         }),
       });
@@ -305,11 +303,11 @@ export function WhatsAppEmbeddedSignup({
           return;
         }
         // The session-info message normally lands first. Give it a
-        // moment; the code is only good for ~30 seconds.
+        // moment, then go ahead with the code alone — the server can
+        // find the account from the token. Not longer: the code is
+        // only good for ~30 seconds.
         waitTimerRef.current = setTimeout(() => {
-          if (submittedRef.current) return;
-          toast.error(t('embeddedNoSessionInfo'), { duration: 10000 });
-          setPhase('idle');
+          void submit();
         }, SESSION_INFO_WAIT_MS);
       },
       {
