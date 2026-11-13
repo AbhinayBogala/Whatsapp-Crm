@@ -369,3 +369,102 @@ export async function setWhatsappAccess(
 
   return true;
 }
+
+export type DeleteAccountResult =
+  | { status: "not_found" }
+  /** The caller's own account — deleting it would lock them out. */
+  | { status: "own_account" }
+  /** A member is a platform admin; deleting would remove an operator. */
+  | { status: "has_platform_admin" }
+  | { status: "deleted"; usersDeleted: number; usersFailed: number };
+
+/**
+ * Permanently delete an account: the `accounts` row (every domain
+ * table hangs off it with ON DELETE CASCADE — contacts, conversations,
+ * messages, WhatsApp config, member profiles…) and then the sign-in
+ * of each member, so their emails are free to register again.
+ *
+ * Order matters: `accounts.owner_user_id` is ON DELETE RESTRICT, so
+ * the account row has to go before the owner's auth user can.
+ *
+ * Refuses the caller's own account and any account that contains a
+ * platform admin. Storage objects (chat media) are not removed.
+ */
+export async function deletePlatformAccount(
+  admin: PlatformAdminContext,
+  accountId: string,
+): Promise<DeleteAccountResult> {
+  const db = supabaseAdmin();
+
+  const { data: account, error: accountErr } = await db
+    .from("accounts")
+    .select("id, name, owner_user_id")
+    .eq("id", accountId)
+    .maybeSingle();
+  if (accountErr) throw new Error(accountErr.message);
+  if (!account) return { status: "not_found" };
+
+  const { data: members, error: membersErr } = await db
+    .from("profiles")
+    .select("user_id, email")
+    .eq("account_id", accountId);
+  if (membersErr) throw new Error(membersErr.message);
+
+  const memberIds = new Set<string>(
+    (members ?? []).map((m) => m.user_id as string),
+  );
+  memberIds.add(account.owner_user_id as string);
+
+  if (memberIds.has(admin.userId)) return { status: "own_account" };
+
+  const { data: admins, error: adminsErr } = await db
+    .from("platform_admins")
+    .select("user_id")
+    .in("user_id", [...memberIds]);
+  if (adminsErr) throw new Error(adminsErr.message);
+  if (admins && admins.length > 0) return { status: "has_platform_admin" };
+
+  const { error: deleteErr } = await db
+    .from("accounts")
+    .delete()
+    .eq("id", accountId);
+  if (deleteErr) throw new Error(deleteErr.message);
+
+  let usersDeleted = 0;
+  let usersFailed = 0;
+  for (const userId of memberIds) {
+    const { error } = await db.auth.admin.deleteUser(userId);
+    if (error) {
+      usersFailed += 1;
+      console.error(
+        `[deletePlatformAccount] could not delete user ${userId}:`,
+        error.message,
+      );
+    } else {
+      usersDeleted += 1;
+    }
+  }
+
+  // account_id stays null: the row it would reference is gone. The
+  // id and name are kept in `details` so the log is still readable.
+  const { error: auditErr } = await db.from("platform_audit_log").insert({
+    actor_user_id: admin.userId,
+    action: "account.deleted",
+    account_id: null,
+    details: {
+      account_id: accountId,
+      name: account.name,
+      member_emails: (members ?? []).map((m) => m.email).filter(Boolean),
+      users_deleted: usersDeleted,
+      users_failed: usersFailed,
+    },
+  });
+  if (auditErr) {
+    console.error(
+      "[deletePlatformAccount] audit log write failed:",
+      auditErr.message,
+    );
+  }
+
+  return { status: "deleted", usersDeleted, usersFailed };
+}

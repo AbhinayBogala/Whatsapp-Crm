@@ -12,8 +12,17 @@ import {
   CornerDownRight,
   Loader2,
   Search,
+  Trash2,
   X,
 } from "lucide-react";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
@@ -117,6 +126,53 @@ export function PlatformAccounts({ overview }: { overview: PlatformOverview }) {
       toast.error(t("updateFailed"));
     } finally {
       setBusyId(null);
+    }
+  };
+
+  // Account pending deletion (drives the confirm dialog) and the name
+  // the operator has to retype before the button unlocks.
+  const [deleteTarget, setDeleteTarget] = useState<PlatformAccount | null>(null);
+  const [confirmName, setConfirmName] = useState("");
+  const [deleting, setDeleting] = useState(false);
+
+  const openDelete = (account: PlatformAccount) => {
+    setConfirmName("");
+    setDeleteTarget(account);
+  };
+
+  const confirmMatches =
+    !!deleteTarget && confirmName.trim() === deleteTarget.name.trim();
+
+  const deleteAccount = async () => {
+    if (!deleteTarget || !confirmMatches) return;
+    const account = deleteTarget;
+    setDeleting(true);
+    try {
+      const res = await fetch(`/api/admin/accounts/${account.id}`, {
+        method: "DELETE",
+      });
+      const payload = (await res.json().catch(() => null)) as {
+        error?: string;
+        users_failed?: number;
+      } | null;
+      if (!res.ok) {
+        toast.error(payload?.error || t("deleteFailed"));
+        return;
+      }
+      const failed = payload?.users_failed ?? 0;
+      if (failed > 0) {
+        toast.warning(
+          t("deletedPartialToast", { name: account.name, count: failed }),
+        );
+      } else {
+        toast.success(t("deletedToast", { name: account.name }));
+      }
+      setDeleteTarget(null);
+      router.refresh();
+    } catch {
+      toast.error(t("deleteFailed"));
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -261,6 +317,7 @@ export function PlatformAccounts({ overview }: { overview: PlatformOverview }) {
                         {formatDate(account.lastSignInAt) ?? t("never")}
                       </TableCell>
                       <TableCell className="text-right">
+                        <div className="flex items-center justify-end gap-1.5">
                         {account.whatsappAccess === "granted" ? (
                           <Button
                             size="sm"
@@ -289,6 +346,18 @@ export function PlatformAccounts({ overview }: { overview: PlatformOverview }) {
                             {t("grant")}
                           </Button>
                         )}
+                          <Button
+                            size="icon-sm"
+                            variant="ghost"
+                            disabled={busy}
+                            onClick={() => openDelete(account)}
+                            aria-label={t("deleteAria", { name: account.name })}
+                            title={t("delete")}
+                            className="text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+                          >
+                            <Trash2 />
+                          </Button>
+                        </div>
                       </TableCell>
                     </TableRow>
                     {isOpen && (
@@ -306,6 +375,59 @@ export function PlatformAccounts({ overview }: { overview: PlatformOverview }) {
           </TableBody>
         </Table>
       </div>
+
+      <Dialog
+        open={deleteTarget !== null}
+        onOpenChange={(open) => {
+          if (!open && !deleting) setDeleteTarget(null);
+        }}
+      >
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>{t("deleteTitle")}</DialogTitle>
+            <DialogDescription>
+              {deleteTarget &&
+                t("deleteDesc", {
+                  name: deleteTarget.name,
+                  count: deleteTarget.memberCount,
+                })}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-1.5">
+            <label
+              htmlFor="delete-account-confirm"
+              className="text-sm text-foreground"
+            >
+              {deleteTarget &&
+                t("deleteTypeLabel", { name: deleteTarget.name })}
+            </label>
+            <Input
+              id="delete-account-confirm"
+              value={confirmName}
+              onChange={(e) => setConfirmName(e.target.value)}
+              autoComplete="off"
+              disabled={deleting}
+            />
+          </div>
+          <DialogFooter>
+            <Button
+              variant="outline"
+              disabled={deleting}
+              onClick={() => setDeleteTarget(null)}
+            >
+              {t("cancel")}
+            </Button>
+            <Button
+              variant="destructive"
+              disabled={!confirmMatches || deleting}
+              onClick={() => void deleteAccount()}
+            >
+              {deleting ? <Loader2 className="animate-spin" /> : <Trash2 />}
+              {deleting ? t("deleting") : t("deleteConfirm")}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
