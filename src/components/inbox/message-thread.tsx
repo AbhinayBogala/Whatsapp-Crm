@@ -27,7 +27,16 @@ import {
   RefreshCw,
   PanelRightOpen,
   PanelRightClose,
+  Trash2,
 } from "lucide-react";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { format, isToday, isYesterday, differenceInHours } from "date-fns";
 import { useTranslations } from "next-intl";
 import { Badge } from "@/components/ui/badge";
@@ -95,6 +104,12 @@ interface MessageThreadProps {
     conversationId: string,
     assignedAgentId: string | null,
   ) => void;
+  /**
+   * Fired after the conversation row has been deleted server-side, so
+   * the page can drop it from the list and close the thread. The delete
+   * button (owner-only) is only rendered when this is provided.
+   */
+  onDeleted?: (conversationId: string) => void;
   /**
    * On mobile, the thread is shown full-screen with the conversation list
    * hidden. This callback lets the page deselect the active conversation
@@ -181,6 +196,7 @@ export function MessageThread({
   onUpdateMessage,
   onStatusChange,
   onAssignChange,
+  onDeleted,
   onBack,
   resyncToken = 0,
   onRefresh,
@@ -191,9 +207,11 @@ export function MessageThread({
   const tTimer = useTranslations("Inbox.sessionTimer");
   const tQuote = useTranslations("Inbox.replyQuote");
 
-  const { user } = useAuth();
+  const { user, isOwner } = useAuth();
   const { getPresence, getRow, now } = usePresence();
   const [loading, setLoading] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
   const scrollAnchorRef = useRef<{ scrollHeight: number; scrollTop: number } | null>(null);
   const [olderPages, setOlderPages] = useState<{
@@ -767,6 +785,34 @@ export function MessageThread({
     [conversation, onStatusChange]
   );
 
+  // Owner-only, permanent. Messages, reactions and notifications go with
+  // the row via ON DELETE CASCADE. `.select("id")` is what tells a real
+  // delete apart from an RLS no-op: a non-owner's DELETE succeeds with
+  // zero rows rather than erroring (migration 061).
+  const handleDelete = useCallback(async () => {
+    if (!conversation || !onDeleted) return;
+    setDeleting(true);
+    try {
+      const supabase = createClient();
+      const { data, error } = await supabase
+        .from("conversations")
+        .delete()
+        .eq("id", conversation.id)
+        .select("id");
+
+      if (error || !data || data.length === 0) {
+        if (error) console.error("Failed to delete conversation:", error);
+        toast.error(t("deleteChatFailed"));
+        return;
+      }
+
+      setDeleteOpen(false);
+      onDeleted(conversation.id);
+    } finally {
+      setDeleting(false);
+    }
+  }, [conversation, onDeleted, t]);
+
   const handleOpenTemplates = useCallback(() => {
     setTemplateModalOpen(true);
   }, []);
@@ -1208,8 +1254,57 @@ export function MessageThread({
               )}
             </DropdownMenuContent>
           </DropdownMenu>
+
+          {/* Delete chat — account owner only. */}
+          {isOwner && onDeleted && (
+            <button
+              type="button"
+              onClick={() => setDeleteOpen(true)}
+              aria-label={t("deleteChat")}
+              title={t("deleteChat")}
+              className="inline-flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+            </button>
+          )}
         </div>
       </div>
+
+      <Dialog
+        open={deleteOpen}
+        onOpenChange={(open) => {
+          if (!deleting) setDeleteOpen(open);
+        }}
+      >
+        <DialogContent className="border-border bg-popover sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="text-popover-foreground">
+              {t("deleteChatTitle")}
+            </DialogTitle>
+            <DialogDescription className="text-muted-foreground">
+              {t("deleteChatDesc", { name: displayName })}
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => setDeleteOpen(false)}
+              disabled={deleting}
+              className="border-border text-muted-foreground"
+            >
+              {t("cancel")}
+            </Button>
+            <Button
+              variant="destructive"
+              onClick={() => void handleDelete()}
+              disabled={deleting}
+            >
+              <Trash2 className="h-4 w-4" />
+              {deleting ? t("deleting") : t("deleteChatConfirm")}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {/* Messages Area */}
       <div ref={scrollRef} className="flex-1 overflow-y-auto px-4 py-4">

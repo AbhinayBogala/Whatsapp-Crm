@@ -274,6 +274,23 @@ function InboxPageInner() {
     [activeConversation, hydrateConversation]
   );
 
+  // Drop a deleted conversation from the list and, if it's the one on
+  // screen, close the thread. Shared by the owner's own delete action
+  // and the realtime DELETE event other sessions receive.
+  const removeConversation = useCallback(
+    (conversationId: string) => {
+      setConversations((prev) => prev.filter((c) => c.id !== conversationId));
+      if (activeConversation?.id === conversationId) {
+        setActiveConversation(null);
+        setActiveContact(null);
+        setMessages([]);
+        autoSelectedForDeepLinkRef.current = null;
+        router.replace("/inbox", { scroll: false });
+      }
+    },
+    [activeConversation?.id, router],
+  );
+
   // Handle realtime conversation events
   const handleConversationEvent = useCallback(
     (event: {
@@ -282,6 +299,15 @@ function InboxPageInner() {
       old: Partial<Conversation>;
     }) => {
       const conv = event.new;
+
+      if (event.eventType === "DELETE") {
+        // A chat deleted by the owner (possibly in another tab / by
+        // another member's session) — drop it here too. DELETE payloads
+        // carry the row only in `old`.
+        const deletedId = event.old?.id;
+        if (deletedId) removeConversation(deletedId);
+        return;
+      }
 
       if (event.eventType === "INSERT") {
         // Prepend immediately for snappy UX so the new conv shows in the
@@ -333,7 +359,7 @@ function InboxPageInner() {
         }
       }
     },
-    [activeConversation, hydrateConversation]
+    [activeConversation, hydrateConversation, removeConversation]
   );
 
   // Subscribe to realtime. The `isConnected` flag below feeds the
@@ -624,6 +650,7 @@ function InboxPageInner() {
             onUpdateMessage={handleUpdateMessage}
             onStatusChange={handleStatusChange}
             onAssignChange={handleAssignChange}
+            onDeleted={removeConversation}
             onBack={handleCloseConversation}
             resyncToken={resyncToken}
             onRefresh={handleManualRefresh}
