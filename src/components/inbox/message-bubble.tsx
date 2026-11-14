@@ -23,7 +23,7 @@ import {
   Copy,
   type LucideIcon,
 } from "lucide-react";
-import { format } from "date-fns";
+import { formatClockTime } from "@/lib/inbox/format-time";
 import { ReplyQuote } from "./reply-quote";
 import { MessageReactions } from "./message-reactions";
 import { LinkifyText } from "@/lib/inbox/linkify-text";
@@ -39,7 +39,7 @@ import {
   templateMessageView,
   type TemplateMessageHeader,
 } from "@/lib/whatsapp/template-message-view";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 
 /** Who sent an outbound message: the AI agent, an automation / flow, or a person. */
 export type MessageSender =
@@ -411,6 +411,7 @@ export function MessageBubble({
   onOpenMedia,
 }: MessageBubbleProps) {
   const t = useTranslations("Inbox.bubble");
+  const locale = useLocale();
   const senderText = !sender
     ? null
     : sender.kind === "ai"
@@ -423,7 +424,8 @@ export function MessageBubble({
   const SenderIcon = sender ? SENDER_ICONS[sender.kind] : null;
 
   const isAgent = message.sender_type === "agent" || message.sender_type === "bot";
-  const time = format(new Date(message.created_at), "HH:mm");
+  // Local time of this device; 12- or 24-hour as the device prefers.
+  const time = formatClockTime(new Date(message.created_at), { locale });
   const failure = isAgent ? failureReason(message) : null;
 
   // Row alignment + width cap are owned by <MessageActions> so its hover

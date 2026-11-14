@@ -343,6 +343,7 @@
       "whatsappRevoked": "WhatsApp® access has been revoked by the platform admin. You cannot send or receive messages until it is restored."
     },
     "conversationList": {
+      "yesterday": "Yesterday",
       "searchPlaceholder": "Search conversations...",
       "filterAll": "All",
       "filterUnread": "Unread",

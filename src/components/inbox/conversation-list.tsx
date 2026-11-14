@@ -11,8 +11,8 @@ import { applyInboxFilter, type InboxFilter } from "@/lib/inbox/inbox-filters";
 import { cn } from "@/lib/utils";
 import type { Conversation, ConversationStatus, Tag } from "@/types";
 import { Search, ChevronDown, X } from "lucide-react";
-import { formatDistanceToNow } from "date-fns";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
+import { formatListTime } from "@/lib/inbox/format-time";
 import { Input } from "@/components/ui/input";
 import {
   DropdownMenu,
@@ -447,11 +447,25 @@ function ConversationItem({
     onSelect(conversation);
   }, [onSelect, conversation]);
 
-  const timeAgo = conversation.last_message_at
-    ? formatDistanceToNow(new Date(conversation.last_message_at), {
-        addSuffix: false,
+  // Exact time of the last message, in this device's own timezone:
+  // the time for today, then "Yesterday", the weekday, the date.
+  const locale = useLocale();
+  const lastMessageDate = conversation.last_message_at
+    ? new Date(conversation.last_message_at)
+    : null;
+  const timeAgo = lastMessageDate
+    ? formatListTime(lastMessageDate, new Date(), {
+        locale,
+        yesterdayLabel: t("yesterday"),
       })
     : "";
+  // Hover shows the full date and time.
+  const timeTitle = lastMessageDate
+    ? lastMessageDate.toLocaleString(locale, {
+        dateStyle: "medium",
+        timeStyle: "short",
+      })
+    : undefined;
 
   return (
     <button
@@ -480,7 +494,12 @@ function ConversationItem({
           <span className="truncate text-sm font-medium text-foreground">
             {displayName}
           </span>
-          <span className="shrink-0 text-[10px] text-muted-foreground">{timeAgo}</span>
+          <span
+            className="shrink-0 text-[10px] text-muted-foreground"
+            title={timeTitle}
+          >
+            {timeAgo}
+          </span>
         </div>
         <div className="mt-0.5 flex items-center justify-between gap-2">
           <p className="truncate text-xs text-muted-foreground">

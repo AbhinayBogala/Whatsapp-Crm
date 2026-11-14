@@ -343,6 +343,7 @@
       "whatsappRevoked": "O administrador da plataforma revogou o acesso ao WhatsApp®. Você não pode enviar nem receber mensagens até que ele seja restaurado."
     },
     "conversationList": {
+      "yesterday": "Ontem",
       "searchPlaceholder": "Buscar conversas...",
       "filterAll": "Todas",
       "filterUnread": "Não lidas",
