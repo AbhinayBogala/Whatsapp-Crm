@@ -2130,7 +2130,6 @@
       "embeddedTitle": "Conectar con Meta",
       "embeddedDescription": "Inicia sesión con Facebook y elige tu cuenta de WhatsApp Business y tu número de teléfono. Sin copiar ni pegar nada.",
       "embeddedConnect": "Conectar WhatsApp",
-      "embeddedTechDetails": "Detalles técnicos",
       "embeddedReconnect": "Reconectar WhatsApp",
       "embeddedWaiting": "Esperando a Meta…",
       "embeddedSaving": "Conectando…",
@@ -2244,6 +2243,8 @@
       "testTitle": "Notificación de prueba",
       "testBody": "Las notificaciones funcionan. Los nuevos mensajes de clientes aparecerán así.",
       "permissionDeniedToast": "Tu navegador bloqueó las notificaciones",
+      "permissionNotGrantedToast": "Tu navegador no permitió las notificaciones",
+      "permissionNotGrantedHint": "No se respondió a la solicitud de permiso. Las notificaciones no se pueden activar en una ventana de incógnito/privada: abre la aplicación en una ventana normal. Si no, haz clic en el icono del candado o la campana junto a la barra de direcciones, pon Notificaciones en Permitir y recarga la página.",
       "labels": {
         "fallbackTitle": "Nuevo mensaje",
         "image": "📷 Foto",

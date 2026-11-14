@@ -78,7 +78,23 @@ export function BrowserNotificationsCard({ className }: { className?: string }) 
       writeBrowserNotifyPref(result === 'granted');
       if (result === 'denied') {
         toast.error(t('permissionDeniedToast'), { description: t('deniedHint') });
+      } else if (result !== 'granted') {
+        // 'default': the browser never showed its prompt, or it was
+        // closed without an answer. Chrome does this in Incognito
+        // windows and when it has quietened the prompt into the small
+        // bell icon in the address bar — the switch would otherwise
+        // just flip back with no explanation.
+        toast.error(t('permissionNotGrantedToast'), {
+          description: t('permissionNotGrantedHint'),
+          duration: 12000,
+        });
       }
+    } catch {
+      // Very old browsers only support the callback form and throw here.
+      toast.error(t('permissionNotGrantedToast'), {
+        description: t('permissionNotGrantedHint'),
+        duration: 12000,
+      });
     } finally {
       setRequesting(false);
     }

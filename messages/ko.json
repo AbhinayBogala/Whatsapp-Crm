@@ -2130,7 +2130,6 @@
       "embeddedTitle": "Meta로 연결",
       "embeddedDescription": "Facebook으로 로그인하고 WhatsApp Business 계정과 전화번호를 선택하세요. 복사하거나 붙여넣을 것이 없습니다.",
       "embeddedConnect": "WhatsApp 연결",
-      "embeddedTechDetails": "기술 세부 정보",
       "embeddedReconnect": "WhatsApp 다시 연결",
       "embeddedWaiting": "Meta 응답 대기 중…",
       "embeddedSaving": "연결 중…",
@@ -2244,6 +2243,8 @@
       "testTitle": "테스트 알림",
       "testBody": "알림이 정상 작동합니다. 새 고객 메시지가 이렇게 표시됩니다.",
       "permissionDeniedToast": "브라우저가 알림을 차단했습니다",
+      "permissionNotGrantedToast": "브라우저에서 알림이 허용되지 않았습니다",
+      "permissionNotGrantedHint": "권한 요청에 응답이 없었습니다. 시크릿/비공개 창에서는 알림을 켤 수 없으니 일반 창에서 앱을 여세요. 그렇지 않다면 주소 표시줄 옆의 자물쇠 또는 종 아이콘을 눌러 알림을 허용으로 설정한 뒤 페이지를 새로고침하세요.",
       "labels": {
         "fallbackTitle": "새 메시지",
         "image": "📷 사진",

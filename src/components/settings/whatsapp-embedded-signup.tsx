@@ -184,10 +184,6 @@ export function WhatsAppEmbeddedSignup({
     /** Selected query parameters of the dialog URL, plus its version. */
     params: Record<string, string>;
   } | null>(null);
-  // Same thing as state, for the "Technical details" panel.
-  const [dialogParams, setDialogParams] = useState<Record<string, string> | null>(null);
-  // Did any WA_EMBEDDED_SIGNUP message arrive during the last attempt?
-  const [sessionSeen, setSessionSeen] = useState<boolean | null>(null);
   const waitTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pinRef = useRef('');
   useEffect(() => {
@@ -374,8 +370,6 @@ export function WhatsAppEmbeddedSignup({
         return;
       }
       if (!data || data.type !== 'WA_EMBEDDED_SIGNUP') return;
-      // Any message of this type proves Meta's Embedded Signup flow ran.
-      setSessionSeen(true);
 
       if (data.event === 'CANCEL') {
         // Abandoned part-way. The FB.login callback also fires (with
@@ -436,8 +430,6 @@ export function WhatsAppEmbeddedSignup({
       fallbackRedirectUri: null,
       params: {},
     };
-    setDialogParams(null);
-    setSessionSeen(false);
     const originalOpen = window.open;
     window.open = function (...args: Parameters<typeof window.open>) {
       try {
@@ -457,7 +449,6 @@ export function WhatsAppEmbeddedSignup({
             shown[key] = params.get(key) ?? '(absent)';
           }
           dialogRef.current.params = shown;
-          setDialogParams(shown);
           console.info('[embedded-signup] dialog opened with', shown);
         }
       } catch {
@@ -579,29 +570,6 @@ export function WhatsAppEmbeddedSignup({
                 ? t('embeddedReconnect')
                 : t('embeddedConnect')}
         </Button>
-
-        {/* Exactly what this build passes to Meta's SDK, and — after an
-            attempt — what the SDK then put in the dialog URL. */}
-        <details className="rounded-lg border border-border bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
-          <summary className="cursor-pointer select-none">
-            {t('embeddedTechDetails')}
-          </summary>
-          <pre className="mt-2 overflow-x-auto whitespace-pre-wrap break-all font-mono text-[11px] leading-relaxed text-foreground">
-            {[
-              `FB.init(${JSON.stringify(FB_INIT_PARAMS, null, 2)})`,
-              `FB.login(callback, ${JSON.stringify(FB_LOGIN_OPTIONS, null, 2)})`,
-              `scope: (not sent)`,
-              dialogParams
-                ? `Last dialog URL parameters:\n${JSON.stringify(dialogParams, null, 2)}`
-                : 'Last dialog URL parameters: (click Connect WhatsApp first)',
-              sessionSeen === null
-                ? null
-                : `WA_EMBEDDED_SIGNUP message received: ${sessionSeen ? 'yes' : 'no'}`,
-            ]
-              .filter(Boolean)
-              .join('\n\n')}
-          </pre>
-        </details>
       </CardContent>
     </Card>
   );

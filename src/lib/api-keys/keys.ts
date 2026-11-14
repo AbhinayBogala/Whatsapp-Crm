@@ -12,17 +12,24 @@
 //   only slow the per-request auth lookup. A fast hash with a UNIQUE
 //   index is the correct, indexable choice for opaque secrets.
 //
-// Why the `wacrm_live_` prefix
+// Why the `devilx_live_` prefix
 //   - Self-identifying: a leaked string is instantly recognisable as
-//     a wacrm key (handy for secret-scanners like GitGuardian).
-//   - Forward-compatible: leaves room for a `wacrm_test_` variant if
+//     a DevilX Connect key (handy for secret-scanners like GitGuardian).
+//   - Forward-compatible: leaves room for a `devilx_test_` variant if
 //     a sandbox mode is ever added, without reshaping the format.
+//
+// Keys created before the rename start with `wacrm_live_`. They keep
+// working: the prefix is part of the hashed plaintext, so an old key
+// still matches its stored hash — it only has to pass the shape check.
 // ============================================================
 
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 
 /** Secret prefix on every key. Part of the plaintext, not a secret. */
-export const API_KEY_PREFIX = 'wacrm_live_';
+export const API_KEY_PREFIX = 'devilx_live_';
+
+/** Prefixes of keys issued under an earlier product name. Still valid. */
+export const LEGACY_API_KEY_PREFIXES = ['wacrm_live_'] as const;
 
 /**
  * Length of the non-secret display prefix stored in `key_prefix` and
@@ -73,8 +80,8 @@ export function hashApiKey(plaintext: string): string {
  * malformed `Authorization` headers (e.g. a stale invite token).
  */
 export function looksLikeApiKey(value: string): boolean {
-  return (
-    value.startsWith(API_KEY_PREFIX) && value.length > API_KEY_PREFIX.length
+  return [API_KEY_PREFIX, ...LEGACY_API_KEY_PREFIXES].some(
+    (prefix) => value.startsWith(prefix) && value.length > prefix.length,
   );
 }
 

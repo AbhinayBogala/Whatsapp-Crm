@@ -44,6 +44,14 @@ describe('hashApiKey', () => {
 });
 
 describe('looksLikeApiKey', () => {
+  it('issues new keys with the DevilX prefix', () => {
+    expect(generateApiKey().plaintext.startsWith('devilx_live_')).toBe(true);
+  });
+
+  it('still accepts keys issued with the old wacrm prefix', () => {
+    expect(looksLikeApiKey('wacrm_live_abcdefghijklmnop')).toBe(true);
+  });
+
   it('accepts a well-formed key', () => {
     expect(looksLikeApiKey(generateApiKey().plaintext)).toBe(true);
   });
@@ -52,6 +60,7 @@ describe('looksLikeApiKey', () => {
     expect(looksLikeApiKey(API_KEY_PREFIX)).toBe(false);
     expect(looksLikeApiKey('')).toBe(false);
     expect(looksLikeApiKey('some-invite-token')).toBe(false);
+    expect(looksLikeApiKey('wacrm_live_')).toBe(false);
   });
 });
 

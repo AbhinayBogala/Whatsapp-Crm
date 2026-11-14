@@ -2130,7 +2130,6 @@
       "embeddedTitle": "Connect with Meta",
       "embeddedDescription": "Sign in with Facebook and choose your WhatsApp Business Account and phone number. Nothing to copy or paste.",
       "embeddedConnect": "Connect WhatsApp",
-      "embeddedTechDetails": "Technical details",
       "embeddedReconnect": "Reconnect WhatsApp",
       "embeddedWaiting": "Waiting for Meta…",
       "embeddedSaving": "Connecting…",
@@ -2244,6 +2243,8 @@
       "testTitle": "Test notification",
       "testBody": "Notifications are working. New customer messages will show up like this.",
       "permissionDeniedToast": "Your browser blocked notifications",
+      "permissionNotGrantedToast": "Your browser did not allow notifications",
+      "permissionNotGrantedHint": "No permission prompt was answered. Notifications cannot be turned on in an Incognito/private window — open the app in a normal window. Otherwise click the lock or bell icon next to the address bar, set Notifications to Allow, and reload the page.",
       "labels": {
         "fallbackTitle": "New message",
         "image": "📷 Photo",
