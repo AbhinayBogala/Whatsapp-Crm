@@ -214,6 +214,14 @@ export function MessageThread({
   const [deleting, setDeleting] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
   const scrollAnchorRef = useRef<{ scrollHeight: number; scrollTop: number } | null>(null);
+  // Is the reader at (or within a few lines of) the newest message?
+  // True → the view follows new messages and layout changes. False →
+  // they are reading older messages and the view is left where it is.
+  const stickToBottomRef = useRef(true);
+  const lastThreadRef = useRef<{ conversationId: string | undefined; lastMessageId: string | null }>({
+    conversationId: undefined,
+    lastMessageId: null,
+  });
   const [olderPages, setOlderPages] = useState<{
     conversationId: string;
     hasOlder: boolean;
@@ -578,18 +586,67 @@ export function MessageThread({
       });
   }, [conversationId, hasUnread]);
 
-  // Auto-scroll to bottom on new messages
+  // Track whether the reader is at the bottom. Layout changes do not
+  // fire a scroll event, so this still holds the pre-change answer when
+  // the area is resized — which is exactly what the observer below needs.
+  const handleThreadScroll = useCallback(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    stickToBottomRef.current =
+      el.scrollHeight - el.scrollTop - el.clientHeight < 80;
+  }, []);
+
+  // Keep the newest message in view when messages change — but only
+  // when that is what the reader wants.
   useLayoutEffect(() => {
     const el = scrollRef.current;
     if (!el) return;
+
+    const last = messages[messages.length - 1];
+    const previous = lastThreadRef.current;
+    const switchedThread = previous.conversationId !== conversationId;
+    const newestChanged = (last?.id ?? null) !== previous.lastMessageId;
+    lastThreadRef.current = {
+      conversationId,
+      lastMessageId: last?.id ?? null,
+    };
+
+    // Older messages were prepended: hold the reader's place.
     const anchor = scrollAnchorRef.current;
     scrollAnchorRef.current = null;
     if (anchor) {
       el.scrollTop = el.scrollHeight - anchor.scrollHeight + anchor.scrollTop;
       return;
     }
-    el.scrollTop = el.scrollHeight;
-  }, [messages]);
+
+    // Go to the bottom when a thread is opened, when the reader is
+    // already there, or when they have just sent a message themselves.
+    // Someone scrolled up reading history stays put when a customer
+    // message or a delivery tick arrives.
+    const sentByMe = newestChanged && last?.sender_type === "agent";
+    if (switchedThread || stickToBottomRef.current || sentByMe) {
+      el.scrollTop = el.scrollHeight;
+      stickToBottomRef.current = true;
+    }
+  }, [messages, conversationId]);
+
+  // The message area shares its column with the AI banner and the
+  // composer. When either appears or grows (the "AI assistant is paused
+  // here" banner, a reply quote, a taller composer) the area gets
+  // shorter and the browser keeps its scroll offset — so the newest
+  // message slides out of view underneath. Re-pin to the bottom on any
+  // size change, but only for a reader who was at the bottom.
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(() => {
+      if (stickToBottomRef.current) {
+        el.scrollTop = el.scrollHeight;
+      }
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [conversationId]);
 
   const handleSend = useCallback(
     async (text: string, replyToId?: string) => {
@@ -1307,7 +1364,11 @@ export function MessageThread({
       </Dialog>
 
       {/* Messages Area */}
-      <div ref={scrollRef} className="flex-1 overflow-y-auto px-4 py-4">
+      <div
+        ref={scrollRef}
+        onScroll={handleThreadScroll}
+        className="min-h-0 flex-1 overflow-y-auto px-4 py-4"
+      >
         {loading ? (
           <div className="flex items-center justify-center py-12">
             <div className="h-5 w-5 animate-spin rounded-full border-2 border-primary border-t-transparent" />

@@ -28,6 +28,7 @@ import {
 import { resolveTemplateRow } from '@/lib/whatsapp/template-body';
 import type { MessageTemplate } from '@/types';
 import { findOrCreateContact } from '@/lib/api/v1/contacts';
+import { recordBroadcastMessageInChat } from '@/lib/whatsapp/broadcast-chat';
 import {
   WHATSAPP_SUSPENDED_MESSAGE,
   isWhatsappMessagingSuspended,
@@ -61,12 +62,18 @@ export interface CreateBroadcastParams {
 
 interface PlannedRecipient {
   recipientRowId: string;
+  /** The contact behind the row — whose chat the sent message goes into. */
+  contactId: string | null;
   phone: string;
   params: string[];
 }
 
 export interface BroadcastPlan {
   broadcastId: string;
+  /** Tenancy for the chat messages written as each send succeeds. */
+  accountId: string;
+  /** `user_id` for a conversation that has to be created; null = resolve from the account. */
+  auditUserId: string | null;
   templateName: string;
   templateLanguage: string;
   phoneNumberId: string;
@@ -244,12 +251,19 @@ export async function createBroadcast(
   const planned: PlannedRecipient[] = createdRows.map(
     (row: { recipient_id: string; contact_id: string }) => {
       const r = byContact.get(row.contact_id)!;
-      return { recipientRowId: row.recipient_id, phone: r.phone, params: r.params };
+      return {
+        recipientRowId: row.recipient_id,
+        contactId: row.contact_id,
+        phone: r.phone,
+        params: r.params,
+      };
     }
   );
 
   return {
     broadcastId,
+    accountId,
+    auditUserId,
     templateName,
     templateLanguage: resolvedTemplate.language,
     phoneNumberId: config.phone_number_id,
@@ -315,6 +329,20 @@ export async function deliverBroadcast(
           error_message: null,
         })
         .eq('id', recipient.recipientRowId);
+
+      // File the message in the contact's chat (best-effort — it has
+      // already gone out, so a failure here never fails the send).
+      if (recipient.contactId) {
+        await recordBroadcastMessageInChat(db, {
+          accountId: plan.accountId,
+          contactId: recipient.contactId,
+          whatsappMessageId: sentMessageId,
+          templateName: plan.templateName,
+          templateRow: plan.templateRow,
+          params: recipient.params,
+          auditUserId: plan.auditUserId,
+        });
+      }
     } else {
       await db
         .from('broadcast_recipients')

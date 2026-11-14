@@ -83,7 +83,9 @@ export function Step1ChooseTemplate({ selectedTemplate, onSelect, onNext, onBack
           <p className="mt-1 text-xs text-muted-foreground">{t('chooseTemplate.createFirst')}</p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        // auto-rows-fr: every row is as tall as the tallest card in the
+        // whole grid, so cards line up across rows as well as within one.
+        <div className="grid auto-rows-fr grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {templates.map((template) => {
             const isSelected = selectedTemplate?.id === template.id;
             const catColor = categoryColors[template.category] ?? categoryColors.Utility;
@@ -92,22 +94,38 @@ export function Step1ChooseTemplate({ selectedTemplate, onSelect, onNext, onBack
               <button
                 key={template.id}
                 onClick={() => onSelect(template)}
-                className={`flex flex-col gap-3 rounded-xl border p-4 text-left transition-all ${
+                type="button"
+                aria-pressed={isSelected}
+                className={`flex h-full min-w-0 flex-col gap-3 rounded-xl border p-4 text-left align-top transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
                   isSelected
                     ? 'border-primary bg-primary/5 ring-1 ring-primary/30'
                     : 'border-border bg-card/50 hover:border-border hover:bg-card'
                 }`}
               >
-                <div className="flex items-start justify-between">
-                  <h3 className="text-sm font-medium text-foreground">{template.name}</h3>
+                {/* Name left, category right. The name may be one long
+                    unbroken word (template names use underscores), so it
+                    wraps inside its own column instead of pushing the
+                    badge out of the card. */}
+                <div className="flex w-full items-start justify-between gap-2">
+                  <h3
+                    className="min-w-0 flex-1 break-all text-sm font-medium leading-5 text-foreground"
+                    title={template.name}
+                  >
+                    {template.name}
+                  </h3>
                   <span
-                    className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-medium ${catColor}`}
+                    className={`inline-flex shrink-0 items-center whitespace-nowrap rounded-full border px-2 py-0.5 text-[10px] font-medium leading-4 ${catColor}`}
                   >
                     {template.category}
                   </span>
                 </div>
-                <p className="line-clamp-3 text-xs text-muted-foreground">{template.body_text}</p>
-                <div className="flex items-center gap-2 text-[10px] text-muted-foreground">
+                {/* Always three lines tall, so a short body does not make
+                    its card's footer sit higher than its neighbours'. */}
+                <p className="line-clamp-3 min-h-[3.75rem] w-full break-words text-xs leading-5 text-muted-foreground">
+                  {template.body_text}
+                </p>
+                {/* Pinned to the bottom of the card. */}
+                <div className="mt-auto flex w-full items-center gap-2 text-[10px] leading-4 text-muted-foreground">
                   <span>{template.language ?? 'en_US'}</span>
                   {/* Status is omitted on purpose — every template
                       shown here is already filtered to APPROVED,

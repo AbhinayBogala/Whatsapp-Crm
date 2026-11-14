@@ -5,7 +5,7 @@ import { loadAiConfig } from '@/lib/ai/config'
 import { buildConversationContext } from '@/lib/ai/context'
 import { retrieveKnowledge } from '@/lib/ai/knowledge'
 import { generateReply } from '@/lib/ai/generate'
-import { buildSystemPrompt } from '@/lib/ai/defaults'
+import { buildPolishPrompt, buildSystemPrompt } from '@/lib/ai/defaults'
 import { latestUserMessage } from '@/lib/ai/query'
 import { logAiUsage } from '@/lib/ai/usage'
 import { supabaseAdmin } from '@/lib/ai/admin-client'
@@ -17,8 +17,16 @@ const t = getT('Api')
 /**
  * POST /api/ai/draft  (agent+)
  *
- * Body: { conversation_id }
- * Returns: { draft } — a suggested reply for the agent to edit + send.
+ * Body: { conversation_id, text? }
+ * Returns: { draft } — text for the composer, for the agent to review
+ * and send. Two behaviours:
+ *
+ *   - `text` given (the agent already typed something): that message
+ *     is returned with spelling, grammar and sentence structure
+ *     corrected, its meaning untouched. The AI does not decide what to
+ *     say.
+ *   - no `text` (empty composer): a suggested reply is written from
+ *     the conversation.
  *
  * Uses the account's configured provider/key (BYO). Read-only: it never
  * sends or stores anything, just hands text back to the composer.
@@ -45,6 +53,10 @@ export async function POST(request: Request) {
         { status: 400 },
       )
     }
+    // What the agent has typed so far, if anything. WhatsApp text
+    // messages cap at 4096 characters.
+    const typedText =
+      body && typeof body.text === 'string' ? body.text.trim().slice(0, 4096) : ''
 
     // RLS scopes the SSR client to the caller's account, so a missing
     // row means "not yours / not found" either way.
@@ -77,6 +89,29 @@ export async function POST(request: Request) {
         },
         { status: 400 },
       )
+    }
+
+    // The agent wrote the message — correct it, do not replace it.
+    if (typedText) {
+      const { text: polished, usage: polishUsage } = await generateReply({
+        config,
+        systemPrompt: buildPolishPrompt(),
+        messages: [{ role: 'user', content: typedText }],
+      })
+      try {
+        void logAiUsage(supabaseAdmin(), {
+          accountId,
+          conversationId,
+          mode: 'draft',
+          provider: config.provider,
+          model: config.model,
+          usage: polishUsage,
+        })
+      } catch (logErr) {
+        console.error('[ai/draft] usage log skipped:', logErr)
+      }
+      // An empty answer must never wipe what the agent typed.
+      return NextResponse.json({ draft: polished.trim() || typedText, polished: true })
     }
 
     const messages = await buildConversationContext(supabase, conversationId)

@@ -17,6 +17,10 @@ import {
 } from '@/lib/rate-limit'
 import { getT } from '@/lib/i18n/translate'
 import {
+  recordBroadcastMessageInChat,
+  resolveBroadcastContactIds,
+} from '@/lib/whatsapp/broadcast-chat'
+import {
   WHATSAPP_SUSPENDED_MESSAGE,
   isWhatsappMessagingSuspended,
 } from '@/lib/platform/access'
@@ -54,6 +58,11 @@ interface BroadcastResult {
  */
 interface NewRecipient {
   phone: string
+  /**
+   * The contact this recipient is — lets the sent message be filed in
+   * that contact's chat. Verified against the account before use.
+   */
+  contact_id?: string
   /** Body variable values, one per {{N}}. Legacy field. */
   params?: string[]
   /**
@@ -71,9 +80,9 @@ export async function POST(request: Request) {
     // explicit that running broadcasts is a write operation and that
     // viewers are read-only.
     //
-    // This endpoint writes NOTHING to the database: it reads the config
-    // and template, then calls Meta directly. So unlike the rest of the
-    // app there was no RLS policy backstopping a missing role check —
+    // The Meta send happens BEFORE anything is written (the chat
+    // message is recorded only after a send succeeds), so no RLS policy
+    // backstops a missing role check —
     // resolving `account_id` straight off the profile (which only needs
     // 'viewer') was the ONLY gate, and it let a viewer blast a template
     // to arbitrary phone numbers from the account's WhatsApp number.
@@ -179,6 +188,14 @@ export async function POST(request: Request) {
     let sentCount = 0
     let failedCount = 0
 
+    // Which contact each recipient is, so every message that goes out
+    // can be written into that contact's chat.
+    const contactIdByPhone = await resolveBroadcastContactIds(
+      supabase,
+      accountId,
+      recipients,
+    )
+
     for (const recipient of recipients) {
       const sanitized = sanitizePhoneForMeta(recipient.phone)
 
@@ -232,6 +249,28 @@ export async function POST(request: Request) {
           whatsapp_message_id: sentMessageId,
         })
         sentCount++
+
+        // File the message in the contact's chat. Best-effort: it has
+        // already been delivered to Meta, so a failure here is logged
+        // and never turns the send into a failure.
+        const contactId = contactIdByPhone.get(recipient.phone)
+        if (contactId) {
+          await recordBroadcastMessageInChat(supabase, {
+            accountId,
+            contactId,
+            whatsappMessageId: sentMessageId,
+            templateName: template_name,
+            templateRow,
+            params: recipient.params ?? [],
+            messageParams: recipient.messageParams,
+            senderId: userId,
+            auditUserId: userId,
+          })
+        } else {
+          console.warn(
+            '[broadcast] sent message not filed in a chat: no contact matches the recipient number',
+          )
+        }
       } else {
         console.error(
           `Failed to send broadcast to ${recipient.phone}:`,

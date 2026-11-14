@@ -269,8 +269,10 @@ export function MessageComposer({
     [adjustHeight]
   );
 
-  // Ask the AI assistant for a suggested reply and drop it into the
-  // composer for the agent to edit + send. Read-only server-side —
+  // The ✨ button. With text already in the composer it corrects that
+  // text (grammar, spelling, sentence structure) and keeps its meaning;
+  // with an empty composer it suggests a reply from the conversation.
+  // Either way the result only lands in the composer for review —
   // nothing is sent until the agent hits Send.
   const handleDraft = useCallback(async () => {
     if (drafting) return;
@@ -279,7 +281,10 @@ export function MessageComposer({
       const res = await fetch("/api/ai/draft", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ conversation_id: conversationId }),
+        body: JSON.stringify({
+          conversation_id: conversationId,
+          text: text.trim() || undefined,
+        }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
@@ -311,7 +316,7 @@ export function MessageComposer({
     } finally {
       setDrafting(false);
     }
-  }, [drafting, conversationId, adjustHeight, t]);
+  }, [drafting, conversationId, text, adjustHeight, t]);
 
   // ---- Interactive message + quick replies --------------------------
 
