@@ -7,6 +7,7 @@ import {
   parseQualityRating,
   type PhoneHealth,
 } from '@/lib/whatsapp/phone-health'
+import { getWhatsappLinkAccess } from '@/lib/platform/access'
 import { checkRateLimit, rateLimitResponse, RATE_LIMITS } from '@/lib/rate-limit'
 
 const CACHE_HEADERS = { 'Cache-Control': 'private, max-age=300' }
@@ -27,6 +28,16 @@ export async function GET() {
 
     const limit = checkRateLimit(`whatsapp-health:${userId}`, RATE_LIMITS.whatsappHealth)
     if (!limit.success) return rateLimitResponse(limit)
+
+    // Revoked wins over everything else: with access switched off the
+    // number neither sends nor receives, whatever Meta says about it.
+    // Not cached, so the chip clears as soon as access is granted again.
+    if ((await getWhatsappLinkAccess(supabase, accountId)) === 'revoked') {
+      return NextResponse.json(
+        { state: 'revoked', ...EMPTY } satisfies PhoneHealth,
+        { headers: { 'Cache-Control': 'no-store' } },
+      )
+    }
 
     const { data: config } = await supabase
       .from('whatsapp_config')

@@ -151,7 +151,10 @@
         "perDay": "하루 {count}",
         "unlimited": "일일 한도 없음",
         "disconnected": "WhatsApp 연결 안 됨",
-        "unavailable": "번호 상태를 확인하지 못했습니다"
+        "unavailable": "번호 상태를 확인하지 못했습니다",
+        "connected": "연결됨",
+        "revoked": "WhatsApp 액세스 취소됨",
+        "revokedTitle": "플랫폼 관리자가 WhatsApp 액세스를 취소했습니다. 메시지를 보내거나 받을 수 없습니다."
       },
       "attention": {
         "waiting": "답장 대기",
@@ -336,7 +339,9 @@
   },
   "Inbox": {
     "page": {
-      "whatsappNotConnected": "WhatsApp®이 연결되어 있지 않습니다. 설정으로 이동해 계정을 연결하세요."
+      "whatsappNotConnected": "WhatsApp®이 연결되어 있지 않습니다. 설정으로 이동해 계정을 연결하세요.",
+      "whatsappConnected": "WhatsApp® 연결됨",
+      "whatsappRevoked": "플랫폼 관리자가 WhatsApp® 액세스를 취소했습니다. 복구될 때까지 메시지를 보내거나 받을 수 없습니다."
     },
     "conversationList": {
       "searchPlaceholder": "대화 검색...",

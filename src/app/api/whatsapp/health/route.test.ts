@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 let storedConfig: Record<string, unknown> | null = null
+let storedAccess: Record<string, unknown> | null = null
 const getPhoneNumberHealth = vi.fn()
 
 vi.mock('@/lib/auth/account', async () => {
@@ -13,11 +14,14 @@ vi.mock('@/lib/auth/account', async () => {
       role: 'viewer',
       account: { id: 'acct-1', name: 'Acme' },
       supabase: {
-        from: () => {
+        from: (table: string) => {
           const b: Record<string, unknown> = {}
           b.select = () => b
           b.eq = () => b
-          b.maybeSingle = async () => ({ data: storedConfig, error: null })
+          b.maybeSingle = async () => ({
+            data: table === 'account_access' ? storedAccess : storedConfig,
+            error: null,
+          })
           return b
         },
       },
@@ -34,10 +38,22 @@ import { GET } from './route'
 
 beforeEach(() => {
   storedConfig = null
+  storedAccess = { whatsapp_access: 'granted' }
   getPhoneNumberHealth.mockReset()
 })
 
 describe('GET /api/whatsapp/health', () => {
+  it('reports revoked, without asking Meta, when platform access is revoked', async () => {
+    storedAccess = { whatsapp_access: 'revoked' }
+    storedConfig = { phone_number_id: 'pn-1', access_token: 'enc', status: 'connected' }
+
+    const res = await GET()
+
+    expect(await res.json()).toMatchObject({ state: 'revoked' })
+    expect(res.headers.get('Cache-Control')).toBe('no-store')
+    expect(getPhoneNumberHealth).not.toHaveBeenCalled()
+  })
+
   it('reports disconnected without calling Meta when no number is connected', async () => {
     const res = await GET()
     expect(await res.json()).toMatchObject({ state: 'disconnected', quality: 'UNKNOWN', limit: null })

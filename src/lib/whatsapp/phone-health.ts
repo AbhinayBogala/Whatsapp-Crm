@@ -5,7 +5,8 @@ export type MessagingLimit =
   | { kind: 'unlimited' }
 
 export interface PhoneHealth {
-  state: 'connected' | 'disconnected' | 'unavailable'
+  /** 'revoked' — the platform admin switched this account's WhatsApp off. */
+  state: 'connected' | 'disconnected' | 'unavailable' | 'revoked'
   displayPhoneNumber: string | null
   quality: QualityRating
   limit: MessagingLimit | null

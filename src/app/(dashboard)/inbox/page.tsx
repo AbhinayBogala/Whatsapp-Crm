@@ -15,7 +15,7 @@ import { parseInboxFilter } from "@/lib/inbox/inbox-filters";
 import { MessageThread } from "@/components/inbox/message-thread";
 import { ContactSidebar } from "@/components/inbox/contact-sidebar";
 import { toast } from "sonner";
-import { WifiOff } from "lucide-react";
+import { Ban, CheckCircle2, WifiOff } from "lucide-react";
 import { cn } from "@/lib/utils";
 import {
   applyMessageUpdate,
@@ -58,6 +58,9 @@ function InboxPageInner() {
   const [whatsappConnected, setWhatsappConnected] = useState<boolean | null>(
     null
   );
+  // Platform admin revoked this account's WhatsApp access: the number
+  // stays linked but nothing is sent or received.
+  const [whatsappRevoked, setWhatsappRevoked] = useState(false);
   /**
    * Bumped whenever we want children (ConversationList, MessageThread)
    * to refetch from the DB — used as a safety net against missed
@@ -214,6 +217,15 @@ function InboxPageInner() {
         .maybeSingle();
 
       setWhatsappConnected(data?.status === "connected");
+
+      // Members can read their own account's access row. A missing
+      // table (older install) or a failed read simply means "not revoked".
+      const { data: access } = await supabase
+        .from("account_access")
+        .select("whatsapp_access")
+        .eq("account_id", accountId)
+        .maybeSingle();
+      setWhatsappRevoked(access?.whatsapp_access === "revoked");
     };
 
     checkConnection();
@@ -595,14 +607,28 @@ function InboxPageInner() {
     <div className="-m-4 flex h-[calc(100vh-3.5rem)] flex-col overflow-hidden sm:-m-6">
       {/* WhatsApp connection banner — in the flex column, not absolute,
           so it pushes the panels down instead of overlapping them. */}
-      {whatsappConnected === false && (
+      {whatsappRevoked ? (
+        <div className="flex shrink-0 items-center justify-center gap-2 border-b border-red-500/20 bg-red-500/10 px-4 py-2">
+          <Ban className="h-4 w-4 shrink-0 text-red-500" />
+          <p className="text-xs font-medium text-red-500">
+            {t("whatsappRevoked")}
+          </p>
+        </div>
+      ) : whatsappConnected === false ? (
         <div className="flex shrink-0 items-center justify-center gap-2 border-b border-amber-500/20 bg-amber-500/10 px-4 py-2">
           <WifiOff className="h-4 w-4 text-amber-400" />
           <p className="text-xs text-amber-400">
             {t("whatsappNotConnected")}
           </p>
         </div>
-      )}
+      ) : whatsappConnected ? (
+        <div className="flex shrink-0 items-center justify-center gap-1.5 border-b border-emerald-500/15 bg-emerald-500/5 px-4 py-1">
+          <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-500" />
+          <p className="text-[11px] text-emerald-600 dark:text-emerald-400">
+            {t("whatsappConnected")}
+          </p>
+        </div>
+      ) : null}
 
       <div className="flex flex-1 overflow-hidden">
         {/* Left panel: Conversation list.

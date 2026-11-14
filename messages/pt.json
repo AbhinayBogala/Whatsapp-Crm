@@ -151,7 +151,10 @@
         "perDay": "{count}/dia",
         "unlimited": "Sem limite diário",
         "disconnected": "WhatsApp não conectado",
-        "unavailable": "Não foi possível verificar seu número"
+        "unavailable": "Não foi possível verificar seu número",
+        "connected": "Conectado",
+        "revoked": "Acesso ao WhatsApp revogado",
+        "revokedTitle": "O administrador da plataforma revogou o acesso ao WhatsApp. Não é possível enviar nem receber mensagens."
       },
       "attention": {
         "waiting": "Aguardando resposta",
@@ -336,7 +339,9 @@
   },
   "Inbox": {
     "page": {
-      "whatsappNotConnected": "O WhatsApp® não está conectado. Vá em Configurações para conectar sua conta."
+      "whatsappNotConnected": "O WhatsApp® não está conectado. Vá em Configurações para conectar sua conta.",
+      "whatsappConnected": "WhatsApp® conectado",
+      "whatsappRevoked": "O administrador da plataforma revogou o acesso ao WhatsApp®. Você não pode enviar nem receber mensagens até que ele seja restaurado."
     },
     "conversationList": {
       "searchPlaceholder": "Buscar conversas...",
