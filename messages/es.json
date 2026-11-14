@@ -340,7 +340,6 @@
   "Inbox": {
     "page": {
       "whatsappNotConnected": "WhatsApp® no está conectado. Ve a Configuración para conectar tu cuenta.",
-      "whatsappConnected": "WhatsApp® conectado",
       "whatsappRevoked": "El administrador de la plataforma ha revocado el acceso a WhatsApp®. No puedes enviar ni recibir mensajes hasta que se restaure."
     },
     "conversationList": {

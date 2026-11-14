@@ -15,7 +15,7 @@ import { parseInboxFilter } from "@/lib/inbox/inbox-filters";
 import { MessageThread } from "@/components/inbox/message-thread";
 import { ContactSidebar } from "@/components/inbox/contact-sidebar";
 import { toast } from "sonner";
-import { Ban, CheckCircle2, WifiOff } from "lucide-react";
+import { Ban, WifiOff } from "lucide-react";
 import { cn } from "@/lib/utils";
 import {
   applyMessageUpdate,
@@ -210,25 +210,38 @@ function InboxPageInner() {
         return;
       }
 
-      const { data } = await supabase
-        .from("whatsapp_config")
-        .select("status")
-        .eq("account_id", accountId)
-        .maybeSingle();
+      // Both at once, so the banner settles in one step. Members can
+      // read their own account's access row; a missing table (older
+      // install) or a failed read simply means "not revoked".
+      const [{ data }, { data: access }] = await Promise.all([
+        supabase
+          .from("whatsapp_config")
+          .select("status")
+          .eq("account_id", accountId)
+          .maybeSingle(),
+        supabase
+          .from("account_access")
+          .select("whatsapp_access")
+          .eq("account_id", accountId)
+          .maybeSingle(),
+      ]);
 
       setWhatsappConnected(data?.status === "connected");
-
-      // Members can read their own account's access row. A missing
-      // table (older install) or a failed read simply means "not revoked".
-      const { data: access } = await supabase
-        .from("account_access")
-        .select("whatsapp_access")
-        .eq("account_id", accountId)
-        .maybeSingle();
       setWhatsappRevoked(access?.whatsapp_access === "revoked");
     };
 
     checkConnection();
+    // Re-check when the tab is looked at again, so a revoke or grant
+    // made meanwhile shows without a reload.
+    const onVisible = () => {
+      if (document.visibilityState === "visible") checkConnection();
+    };
+    window.addEventListener("focus", checkConnection);
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      window.removeEventListener("focus", checkConnection);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
   }, []);
 
   // Handle realtime message events
@@ -619,13 +632,6 @@ function InboxPageInner() {
           <WifiOff className="h-4 w-4 text-amber-400" />
           <p className="text-xs text-amber-400">
             {t("whatsappNotConnected")}
-          </p>
-        </div>
-      ) : whatsappConnected ? (
-        <div className="flex shrink-0 items-center justify-center gap-1.5 border-b border-emerald-500/15 bg-emerald-500/5 px-4 py-1">
-          <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-500" />
-          <p className="text-[11px] text-emerald-600 dark:text-emerald-400">
-            {t("whatsappConnected")}
           </p>
         </div>
       ) : null}
