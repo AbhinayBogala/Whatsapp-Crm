@@ -123,6 +123,13 @@ export function WhatsAppEmbeddedSignup({
   const sessionRef = useRef<SessionInfo | null>(null);
   const codeRef = useRef<string | null>(null);
   const submittedRef = useRef(false);
+  // The addresses Meta's dialog was opened with — the code is bound to
+  // one of them, and the server has to send the same one back.
+  const dialogRef = useRef<{
+    pageUrl: string;
+    redirectUri: string | null;
+    fallbackRedirectUri: string | null;
+  } | null>(null);
   const waitTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pinRef = useRef('');
   useEffect(() => {
@@ -192,6 +199,10 @@ export function WhatsAppEmbeddedSignup({
           // The app id FB.init used, so the server can confirm it
           // redeems the code as the same app.
           app_id: APP_ID,
+          page_url: dialogRef.current?.pageUrl,
+          dialog_redirect_uri: dialogRef.current?.redirectUri ?? undefined,
+          dialog_fallback_redirect_uri:
+            dialogRef.current?.fallbackRedirectUri ?? undefined,
           code,
           waba_id: session?.wabaId ?? undefined,
           phone_number_id: session?.phoneNumberId ?? undefined,
@@ -212,6 +223,11 @@ export function WhatsAppEmbeddedSignup({
           sent_params?: string[] | null;
           client_id?: string | null;
           browser_app_id?: string | null;
+          redirect_uri?: string | null;
+          redirect_uri_reason?: string | null;
+          session_info?: string | null;
+          dialog_redirect_uri?: string | null;
+          dialog_fallback_redirect_uri?: string | null;
         } | null;
       } | null;
 
@@ -232,6 +248,16 @@ export function WhatsAppEmbeddedSignup({
                 : null,
               meta.client_id ? `server client_id: ${meta.client_id}` : null,
               `browser app id: ${meta.browser_app_id ?? APP_ID}`,
+              meta.redirect_uri_reason
+                ? `redirect_uri sent: ${meta.redirect_uri === null || meta.redirect_uri === undefined ? '(none)' : meta.redirect_uri === '' ? '(empty)' : meta.redirect_uri} [${meta.redirect_uri_reason}]`
+                : null,
+              meta.session_info ? `session info: ${meta.session_info}` : null,
+              meta.session_info
+                ? `dialog redirect_uri: ${meta.dialog_redirect_uri ?? '(not captured)'}`
+                : null,
+              meta.session_info
+                ? `dialog fallback_redirect_uri: ${meta.dialog_fallback_redirect_uri ?? '(not captured)'}`
+                : null,
             ]
               .filter(Boolean)
               .join(' · ')
@@ -335,6 +361,41 @@ export function WhatsAppEmbeddedSignup({
     setGeneratedPin(null);
     setPhase('popup');
 
+    // Record the addresses the SDK opens Meta's dialog with. The code
+    // comes back bound to one of them (normally none; the page URL when
+    // the popup has to fall back to a redirect), and only the dialog
+    // URL says exactly what they were. window.open is wrapped just for
+    // the duration of the FB.login call, which opens the popup
+    // synchronously, and is always put back.
+    dialogRef.current = {
+      pageUrl: window.location.href,
+      redirectUri: null,
+      fallbackRedirectUri: null,
+    };
+    const originalOpen = window.open;
+    window.open = function (...args: Parameters<typeof window.open>) {
+      try {
+        const target = args[0];
+        const href = target ? String(target) : '';
+        if (dialogRef.current && /facebook\.com\/.*dialog\/oauth/.test(href)) {
+          const params = new URL(href).searchParams;
+          dialogRef.current.redirectUri = params.get('redirect_uri');
+          dialogRef.current.fallbackRedirectUri = params.get('fallback_redirect_uri');
+        }
+      } catch {
+        // Diagnostics only — never get in the way of the popup.
+      }
+      return originalOpen.apply(window, args);
+    } as typeof window.open;
+
+    try {
+      launchLogin(FB);
+    } finally {
+      window.open = originalOpen;
+    }
+  };
+
+  const launchLogin = (FB: FacebookSdk) => {
     // 3b. The callback must be a plain (non-async) function — the SDK
     // rejects async callbacks.
     FB.login(

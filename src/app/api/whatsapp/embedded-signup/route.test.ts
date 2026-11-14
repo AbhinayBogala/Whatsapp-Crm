@@ -185,8 +185,8 @@ describe('POST /api/whatsapp/embedded-signup', () => {
       code: 'fb-code',
       appId: '1379125850776717',
       appSecrets: ['app-secret'],
-      // Default: an empty redirect_uri.
-      redirectUri: '',
+      // The popup's session info arrived, so no redirect_uri is sent.
+      redirectUri: null,
     })
     expect(meta.subscribeWabaToApp).toHaveBeenCalledWith({
       wabaId: '444555666',
@@ -539,5 +539,39 @@ describe('POST /api/whatsapp/embedded-signup — one code, one app', () => {
       client_id: '1379125850776717',
     })
     expect(signup.exchangeCodeForToken).not.toHaveBeenCalled()
+  })
+})
+
+describe('POST /api/whatsapp/embedded-signup — redirect_uri', () => {
+  it('sends the page URL when the popup returned no session info', async () => {
+    signup.listGrantedWabaIds.mockResolvedValue(['444555666'])
+
+    await finishSignup({
+      waba_id: undefined,
+      phone_number_id: undefined,
+      event: undefined,
+      page_url: 'http://localhost/settings?tab=whatsapp',
+      dialog_fallback_redirect_uri: 'http://localhost/settings?tab=whatsapp',
+    })
+
+    expect(signup.exchangeCodeForToken).toHaveBeenCalledTimes(1)
+    expect(signup.exchangeCodeForToken).toHaveBeenCalledWith(
+      expect.objectContaining({ redirectUri: 'http://localhost/settings?tab=whatsapp' }),
+    )
+  })
+
+  it('ignores a page URL that is not on this site', async () => {
+    signup.listGrantedWabaIds.mockResolvedValue(['444555666'])
+
+    await finishSignup({
+      waba_id: undefined,
+      phone_number_id: undefined,
+      event: undefined,
+      page_url: 'https://evil.example.net/settings',
+    })
+
+    expect(signup.exchangeCodeForToken).toHaveBeenCalledWith(
+      expect.objectContaining({ redirectUri: null }),
+    )
   })
 })

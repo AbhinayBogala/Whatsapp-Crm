@@ -11,7 +11,7 @@ import {
   shouldRegisterNumber,
   __resetSignupCodeClaimsForTests,
   claimSignupCode,
-  exchangeRedirectUri,
+  chooseExchangeRedirectUri,
 } from './embedded-signup'
 
 function jsonResponse(body: unknown, status = 200) {
@@ -55,19 +55,76 @@ describe('embeddedSignupCredentials', () => {
   })
 })
 
-describe('exchangeRedirectUri', () => {
-  it('defaults to an empty redirect_uri', () => {
-    expect(exchangeRedirectUri({})).toBe('')
-  })
+describe('chooseExchangeRedirectUri', () => {
+  const site = ['https://app.example.com']
+  const page = 'https://app.example.com/settings?tab=whatsapp'
 
-  it('"omit" leaves the parameter out', () => {
-    expect(exchangeRedirectUri({ META_OAUTH_REDIRECT_URI: ' OMIT ' })).toBeNull()
-  })
-
-  it('passes an explicit URL through unchanged', () => {
+  it('omits redirect_uri when the popup handed its session info to the page', () => {
     expect(
-      exchangeRedirectUri({ META_OAUTH_REDIRECT_URI: 'https://app.example.com/settings?tab=whatsapp' }),
-    ).toBe('https://app.example.com/settings?tab=whatsapp')
+      chooseExchangeRedirectUri({
+        sessionInfoReceived: true,
+        pageUrl: page,
+        allowedOrigins: site,
+        env: {},
+      }),
+    ).toEqual({ redirectUri: null, reason: 'session_info_received' })
+  })
+
+  it('sends the page URL when no session info arrived (the popup fell back to a redirect)', () => {
+    expect(
+      chooseExchangeRedirectUri({
+        sessionInfoReceived: false,
+        pageUrl: page,
+        allowedOrigins: site,
+        env: {},
+      }),
+    ).toEqual({ redirectUri: page, reason: 'no_session_info_page_url' })
+  })
+
+  it("prefers the dialog's own fallback_redirect_uri over the address bar", () => {
+    expect(
+      chooseExchangeRedirectUri({
+        sessionInfoReceived: false,
+        dialogFallbackRedirectUri: 'https://app.example.com/settings?tab=whatsapp&x=1',
+        pageUrl: page,
+        allowedOrigins: site,
+        env: {},
+      }).redirectUri,
+    ).toBe('https://app.example.com/settings?tab=whatsapp&x=1')
+  })
+
+  it('never sends a URL from another site', () => {
+    expect(
+      chooseExchangeRedirectUri({
+        sessionInfoReceived: false,
+        dialogFallbackRedirectUri: 'https://evil.example.net/x',
+        pageUrl: 'https://evil.example.net/y',
+        allowedOrigins: site,
+        env: {},
+      }),
+    ).toEqual({ redirectUri: null, reason: 'no_session_info_no_page_url' })
+  })
+
+  it('obeys META_OAUTH_REDIRECT_URI', () => {
+    const base = { sessionInfoReceived: true, pageUrl: page, allowedOrigins: site }
+    expect(
+      chooseExchangeRedirectUri({ ...base, env: { META_OAUTH_REDIRECT_URI: ' OMIT ' } }),
+    ).toEqual({ redirectUri: null, reason: 'env_omit' })
+    expect(
+      chooseExchangeRedirectUri({ ...base, env: { META_OAUTH_REDIRECT_URI: 'empty' } }),
+    ).toEqual({ redirectUri: '', reason: 'env_empty' })
+    expect(
+      chooseExchangeRedirectUri({ ...base, env: { META_OAUTH_REDIRECT_URI: 'page' } }),
+    ).toEqual({ redirectUri: page, reason: 'env_page' })
+    expect(
+      chooseExchangeRedirectUri({
+        ...base,
+        env: { META_OAUTH_REDIRECT_URI: 'https://other.example.org/cb' },
+      }),
+    ).toEqual({ redirectUri: 'https://other.example.org/cb', reason: 'env_value' })
+    expect(
+      chooseExchangeRedirectUri({ ...base, env: { META_OAUTH_REDIRECT_URI: 'auto' } }).reason,
+    ).toBe('session_info_received')
   })
 })
 

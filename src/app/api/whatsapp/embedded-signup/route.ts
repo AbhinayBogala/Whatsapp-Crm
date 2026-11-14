@@ -63,8 +63,8 @@ import {
 import {
   CodeExchangeError,
   claimSignupCode,
+  chooseExchangeRedirectUri,
   embeddedSignupCredentials,
-  exchangeRedirectUri,
   exchangeCodeForToken,
   generateRegistrationPin,
   isEmbeddedSignupFinishEvent,
@@ -135,6 +135,9 @@ export async function POST(request: Request) {
 
     const body = (await request.json().catch(() => null)) as {
       app_id?: unknown
+      page_url?: unknown
+      dialog_redirect_uri?: unknown
+      dialog_fallback_redirect_uri?: unknown
       code?: unknown
       waba_id?: unknown
       phone_number_id?: unknown
@@ -225,6 +228,50 @@ export async function POST(request: Request) {
       )
     }
 
+    // Which redirect_uri the code is bound to depends on how the popup
+    // finished — see chooseExchangeRedirectUri. Decided once, up front:
+    // the code is sent in a single request.
+    const text = (value: unknown) =>
+      typeof value === 'string' && value.length <= 2048 ? value : null
+    const dialogRedirectUri = text(body?.dialog_redirect_uri)
+    const dialogFallbackRedirectUri = text(body?.dialog_fallback_redirect_uri)
+    const pageUrl = text(body?.page_url)
+    const sessionInfoReceived = event !== null
+
+    const allowedOrigins = [
+      request.headers.get('origin'),
+      (() => {
+        try {
+          return new URL(request.url).origin
+        } catch {
+          return null
+        }
+      })(),
+      (() => {
+        try {
+          return new URL(process.env.NEXT_PUBLIC_SITE_URL ?? '').origin
+        } catch {
+          return null
+        }
+      })(),
+    ].filter((o): o is string => !!o && o !== 'null')
+
+    const redirectChoice = chooseExchangeRedirectUri({
+      sessionInfoReceived,
+      dialogFallbackRedirectUri,
+      pageUrl,
+      allowedOrigins,
+    })
+    const exchangeDiagnostics = {
+      redirect_uri: redirectChoice.redirectUri,
+      redirect_uri_reason: redirectChoice.reason,
+      session_info: sessionInfoReceived ? 'received' : 'missing',
+      dialog_redirect_uri: dialogRedirectUri,
+      dialog_fallback_redirect_uri: dialogFallbackRedirectUri,
+      page_url: pageUrl,
+    }
+    console.log('[whatsapp/embedded-signup] redirect_uri choice', exchangeDiagnostics)
+
     // Step 1 — exchange the code. First, because the code expires in
     // about 30 seconds and can be redeemed only once.
     let accessToken: string
@@ -233,7 +280,7 @@ export async function POST(request: Request) {
       const exchanged = await exchangeCodeForToken({
         code,
         ...credentials,
-        redirectUri: exchangeRedirectUri(),
+        redirectUri: redirectChoice.redirectUri,
       })
       accessToken = exchanged.accessToken
       expiresIn = exchanged.expiresIn
@@ -262,6 +309,7 @@ export async function POST(request: Request) {
             sent_params: sent?.sentParams ?? null,
             client_id: sent?.clientId ?? null,
             browser_app_id: browserAppId || null,
+            ...exchangeDiagnostics,
           },
         },
         { status: 400 },

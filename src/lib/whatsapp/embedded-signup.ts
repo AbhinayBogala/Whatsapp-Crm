@@ -108,39 +108,106 @@ interface TokenResponse {
 export class CodeExchangeError extends MetaApiError {
   readonly sentParams: string[]
   readonly clientId: string
+  /** The redirect_uri value sent; null when the parameter was left out. */
+  readonly redirectUri: string | null
   constructor(
     message: string,
     fields: ConstructorParameters<typeof MetaApiError>[1],
-    sent: { params: string[]; clientId: string },
+    sent: { params: string[]; clientId: string; redirectUri: string | null },
   ) {
     super(message, fields)
     this.name = 'MetaApiError'
     this.sentParams = sent.params
     this.clientId = sent.clientId
+    this.redirectUri = sent.redirectUri
   }
 }
 
 /**
- * What to send as `redirect_uri` in the code exchange, from
- * `META_OAUTH_REDIRECT_URI`:
+ * Which `redirect_uri` the code exchange must send.
  *
- *   (unset)   → an EMPTY redirect_uri (`redirect_uri=`)
- *   "omit"    → no redirect_uri parameter at all
- *   any URL   → that exact value
+ * Meta ties a code to the redirect_uri of the dialog that issued it,
+ * and the JavaScript SDK popup can finish in two ways:
  *
- * Meta ties a code to the redirect_uri of the dialog that issued it and
- * does not say which one the JavaScript SDK popup used, so this is a
- * setting rather than a constant: it can be changed on the host
- * without a code change. Returns null for "leave the parameter out".
+ *   - Normal: the popup hands the code straight back to the page that
+ *     opened it. The code is bound to no page URL and the exchange
+ *     sends NO redirect_uri. The popup's WA_EMBEDDED_SIGNUP message
+ *     travels the same way, so its arrival marks this path.
+ *   - Fallback: the popup cannot reach its opener (typical after a
+ *     Facebook sign-in inside the popup), so Meta redirects it to the
+ *     dialog's `fallback_redirect_uri` — the page that called FB.login
+ *     — and binds the code to THAT URL. The exchange must then send it
+ *     exactly, or Meta answers error 100 / 36008 "redirect_uri is
+ *     identical". No session-info message arrives on this path.
+ *
+ * So: session info received → omit; not received → the page URL.
+ *
+ * `META_OAUTH_REDIRECT_URI` overrides the choice without a code change:
+ *   "auto" / unset → as above
+ *   "omit"         → no redirect_uri parameter
+ *   "empty"        → `redirect_uri=`
+ *   "page"         → always the page URL the browser reported
+ *   any URL        → that exact value
+ *
+ * The page URL comes from the browser, so it is only used when it is on
+ * one of `allowedOrigins` (this site).
  */
-export function exchangeRedirectUri(
-  env: Record<string, string | undefined> = process.env,
-): string | null {
-  const raw = env.META_OAUTH_REDIRECT_URI
-  if (raw === undefined) return ''
-  const value = raw.trim()
-  if (value.toLowerCase() === 'omit') return null
-  return value
+export interface ExchangeRedirectChoice {
+  /** null = leave the parameter out. */
+  redirectUri: string | null
+  /** Why — logged and shown with any exchange error. */
+  reason:
+    | 'session_info_received'
+    | 'no_session_info_page_url'
+    | 'no_session_info_no_page_url'
+    | 'env_omit'
+    | 'env_empty'
+    | 'env_page'
+    | 'env_page_unavailable'
+    | 'env_value'
+}
+
+export function chooseExchangeRedirectUri(args: {
+  sessionInfoReceived: boolean
+  /** `fallback_redirect_uri` read from the dialog URL the SDK opened. */
+  dialogFallbackRedirectUri?: string | null
+  /** `window.location.href` when FB.login was called. */
+  pageUrl?: string | null
+  allowedOrigins: readonly string[]
+  env?: Record<string, string | undefined>
+}): ExchangeRedirectChoice {
+  const env = args.env ?? process.env
+
+  const onThisSite = (value: string | null | undefined): string | null => {
+    if (!value) return null
+    try {
+      return args.allowedOrigins.includes(new URL(value).origin) ? value : null
+    } catch {
+      return null
+    }
+  }
+  // What the SDK actually put in the dialog wins over our own reading
+  // of the address bar — it is the string Meta compares against.
+  const page = onThisSite(args.dialogFallbackRedirectUri) ?? onThisSite(args.pageUrl)
+
+  const setting = (env.META_OAUTH_REDIRECT_URI ?? '').trim()
+  const mode = setting.toLowerCase()
+
+  if (mode === 'omit') return { redirectUri: null, reason: 'env_omit' }
+  if (mode === 'empty') return { redirectUri: '', reason: 'env_empty' }
+  if (mode === 'page') {
+    return page
+      ? { redirectUri: page, reason: 'env_page' }
+      : { redirectUri: null, reason: 'env_page_unavailable' }
+  }
+  if (setting && mode !== 'auto') return { redirectUri: setting, reason: 'env_value' }
+
+  if (args.sessionInfoReceived) {
+    return { redirectUri: null, reason: 'session_info_received' }
+  }
+  return page
+    ? { redirectUri: page, reason: 'no_session_info_page_url' }
+    : { redirectUri: null, reason: 'no_session_info_no_page_url' }
 }
 
 // ------------------------------------------------------------
@@ -178,7 +245,7 @@ export function __resetSignupCodeClaimsForTests(): void {
  * GET /oauth/access_token with client_id, client_secret and code, plus
  * `redirect_uri` when the caller passes one — an empty string sends
  * `redirect_uri=`, null/undefined leaves the parameter out (see
- * `exchangeRedirectUri`).
+ * `chooseExchangeRedirectUri`).
  *
  * The code lives for about 30 seconds and is single-use, so it is sent
  * ONCE. Nothing here retries it: not on a redirect_uri complaint, not
@@ -246,7 +313,11 @@ export async function exchangeCodeForToken(args: {
         fbtraceId: body.error?.fbtrace_id ?? null,
         httpStatus: response.status,
       },
-      { params: sentParams, clientId: appId },
+      {
+        params: sentParams,
+        clientId: appId,
+        redirectUri: url.searchParams.get('redirect_uri'),
+      },
     )
 
     // Only a wrong client_secret (code 1 / 101 "Error validating client

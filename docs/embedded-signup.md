@@ -20,9 +20,11 @@ The manual credentials form stays available next to it.
    callback with a `code` that is valid for about 30 seconds.
 3. The browser posts both to `POST /api/whatsapp/embedded-signup`.
 4. The server, in order:
-   - exchanges the code for the customer's business token — one request
-     with `client_id`, `client_secret` and `code`, no `redirect_uri`, never
-     retried. The parameter names sent are logged and shown with any error;
+   - exchanges the code for the customer's business token in one request,
+     never retried. `redirect_uri` is left out when the popup handed its
+     session info to the page; when it did not, the popup fell back to a
+     redirect and the code is bound to the page that opened it, so that
+     page URL is sent. What was sent is logged and shown with any error;
    - checks the token can read that phone number and that the number is
      under that WABA;
    - subscribes your app to the customer's WABA (`subscribed_apps`);
@@ -90,7 +92,7 @@ in Master control (`/admin`).
 | `NEXT_PUBLIC_META_CONFIG_ID` | build time, public | Embedded Signup configuration ID |
 | `META_APP_SECRET` | server only | App Secret for the code exchange (and webhook signatures) |
 | `META_APP_ID` | server only, optional | Only used for the code exchange when `NEXT_PUBLIC_META_APP_ID` is not set. The exchange normally uses `NEXT_PUBLIC_META_APP_ID`, the same value the browser gives `FB.init` |
-| `META_OAUTH_REDIRECT_URI` | server only, optional | `redirect_uri` for the code exchange. Unset: an empty `redirect_uri`. `omit`: no `redirect_uri` parameter. Any URL: that exact value |
+| `META_OAUTH_REDIRECT_URI` | server only, optional | Overrides the `redirect_uri` of the code exchange. Unset or `auto`: none when the popup returned its session info, otherwise the page that opened the popup. `omit`: never send one. `empty`: send an empty one. `page`: always the page URL. Any URL: that exact value |
 
 The button is hidden until both `NEXT_PUBLIC_…` values are set. They are
 read at build time, so redeploy after changing them.
