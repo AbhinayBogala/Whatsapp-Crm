@@ -37,6 +37,10 @@ import {
 import { decrypt, encrypt, isLegacyFormat } from '@/lib/whatsapp/encryption';
 import { supabaseAdmin } from '@/lib/flows/admin-client';
 import {
+  WHATSAPP_SUSPENDED_MESSAGE,
+  isWhatsappMessagingSuspended,
+} from '@/lib/platform/access';
+import {
   phoneVariants,
   isRecipientNotAllowedError,
 } from '@/lib/whatsapp/phone-utils';
@@ -270,6 +274,15 @@ export async function sendMessageToConversation(
       'whatsapp_not_configured',
       'WhatsApp not configured. Please set up your WhatsApp integration first.',
       400
+    );
+  }
+
+  // Platform suspension — access revoked in Master control.
+  if (await isWhatsappMessagingSuspended(db, accountId)) {
+    throw new SendMessageError(
+      'whatsapp_access_revoked',
+      WHATSAPP_SUSPENDED_MESSAGE,
+      403
     );
   }
 

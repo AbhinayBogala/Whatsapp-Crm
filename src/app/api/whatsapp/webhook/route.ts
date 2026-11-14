@@ -32,6 +32,7 @@ import {
   isTemplateWebhookField,
 } from '@/lib/whatsapp/template-webhook'
 import { applyMessageStatus } from '@/lib/whatsapp/message-status-sync'
+import { isWhatsappMessagingSuspended } from '@/lib/platform/access'
 
 // The `after()` callback in POST runs within this route's max duration.
 // Inbound processing can fan out to per-media Meta verification calls, so
@@ -382,6 +383,16 @@ async function processWebhook(body: { entry?: WhatsAppWebhookEntry[] }) {
       }
 
       const config = configRows[0]
+
+      // Platform suspension — access revoked in Master control. The
+      // number stays linked, but nothing is stored, no automation, flow
+      // or AI reply runs, until access is granted again.
+      if (await isWhatsappMessagingSuspended(supabaseAdmin(), config.account_id)) {
+        console.warn(
+          `[webhook] inbound message dropped — WhatsApp access is revoked for account ${config.account_id}`
+        )
+        continue
+      }
 
       const decryptedAccessToken = decrypt(config.access_token)
 

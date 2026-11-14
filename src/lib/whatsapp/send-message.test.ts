@@ -530,3 +530,47 @@ describe('sendMessageToConversation — statuses that beat the insert', () => {
     );
   });
 });
+
+describe('sendMessageToConversation — platform suspension', () => {
+  it('refuses to send, before calling Meta, when WhatsApp access is revoked', async () => {
+    const fetchSpy = vi.fn();
+    vi.stubGlobal('fetch', fetchSpy);
+
+    const rows: Record<string, unknown> = {
+      conversations: {
+        id: 'cv-1',
+        account_id: 'acct-1',
+        contact: { id: 'ct-1', phone: '+14155550123' },
+      },
+      whatsapp_config: { id: 'cfg-1', phone_number_id: 'pn-1', access_token: 'enc' },
+      account_access: { whatsapp_access: 'revoked' },
+    };
+    const db = {
+      from(table: string) {
+        const result = Promise.resolve({ data: rows[table] ?? null, error: null });
+        const chain: Record<string, unknown> = {
+          select: () => chain,
+          eq: () => chain,
+          single: () => result,
+          maybeSingle: () => result,
+        };
+        return chain;
+      },
+    } as unknown as SupabaseClient;
+
+    try {
+      const error = await sendMessageToConversation(db, 'acct-1', {
+        conversationId: 'cv-1',
+        messageType: 'text',
+        contentText: 'hello',
+      }).catch((e: unknown) => e);
+
+      expect(error).toBeInstanceOf(SendMessageError);
+      expect((error as SendMessageError).code).toBe('whatsapp_access_revoked');
+      expect((error as SendMessageError).status).toBe(403);
+      expect(fetchSpy).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+});

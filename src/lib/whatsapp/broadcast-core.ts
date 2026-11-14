@@ -28,6 +28,10 @@ import {
 import { resolveTemplateRow } from '@/lib/whatsapp/template-body';
 import type { MessageTemplate } from '@/types';
 import { findOrCreateContact } from '@/lib/api/v1/contacts';
+import {
+  WHATSAPP_SUSPENDED_MESSAGE,
+  isWhatsappMessagingSuspended,
+} from '@/lib/platform/access';
 
 /** Thrown by createBroadcast on a caller-visible failure; route maps it. */
 export class BroadcastError extends Error {
@@ -123,6 +127,13 @@ export async function createBroadcast(
       'whatsapp_not_configured',
       'WhatsApp not configured. Please set up your WhatsApp integration first.',
       400
+    );
+  }
+  if (await isWhatsappMessagingSuspended(db, accountId)) {
+    throw new BroadcastError(
+      'whatsapp_access_revoked',
+      WHATSAPP_SUSPENDED_MESSAGE,
+      403
     );
   }
   const accessToken = decrypt(config.access_token);

@@ -24,6 +24,10 @@ import { findExistingContact, isUniqueViolation } from '@/lib/contacts/dedupe';
 import { parseInternationalPhone } from '@/lib/whatsapp/phone-utils';
 import { SendMessageError } from '@/lib/whatsapp/send-message';
 import { resolveAuditUserId, ContactError } from '@/lib/api/v1/contacts';
+import {
+  WHATSAPP_SUSPENDED_MESSAGE,
+  isWhatsappMessagingSuspended,
+} from '@/lib/platform/access';
 
 export interface ResolvedConversation {
   conversationId: string;
@@ -69,6 +73,13 @@ export async function resolveConversationByPhone(
       'whatsapp_not_configured',
       'WhatsApp not configured. Please set up your WhatsApp integration first.',
       400
+    );
+  }
+  if (await isWhatsappMessagingSuspended(db, accountId)) {
+    throw new SendMessageError(
+      'whatsapp_access_revoked',
+      WHATSAPP_SUSPENDED_MESSAGE,
+      403
     );
   }
 

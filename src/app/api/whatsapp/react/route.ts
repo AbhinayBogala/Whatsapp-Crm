@@ -10,6 +10,10 @@ import {
 } from '@/lib/rate-limit';
 import { getT } from '@/lib/i18n/translate';
 import {
+  WHATSAPP_SUSPENDED_MESSAGE,
+  isWhatsappMessagingSuspended,
+} from '@/lib/platform/access';
+import {
   removeBusinessReaction,
   setBusinessReaction,
 } from '@/lib/inbox/business-reaction';
@@ -109,6 +113,14 @@ export async function POST(request: Request) {
       return NextResponse.json(
         { error: t('common.whatsappNotConfiguredDot') },
         { status: 400 },
+      );
+    }
+
+    // Platform suspension — access revoked in Master control.
+    if (await isWhatsappMessagingSuspended(supabase, accountId)) {
+      return NextResponse.json(
+        { error: WHATSAPP_SUSPENDED_MESSAGE },
+        { status: 403 },
       );
     }
 

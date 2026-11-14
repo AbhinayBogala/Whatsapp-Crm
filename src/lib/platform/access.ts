@@ -45,3 +45,31 @@ export async function getWhatsappLinkAccess(
   if (value === 'revoked') return 'revoked'
   return 'pending'
 }
+
+/** Shown to whoever tries to send while the account is suspended. */
+export const WHATSAPP_SUSPENDED_MESSAGE =
+  'WhatsApp access for this account has been revoked by the platform admin. Messages cannot be sent or received until access is restored.'
+
+/**
+ * Is messaging switched off for this account?
+ *
+ * Revoking access in Master control suspends an already-linked number:
+ * nothing is sent and inbound messages are dropped, but the connection
+ * row is kept, so granting access again restores it without the
+ * customer reconnecting.
+ *
+ * True only for an explicit 'revoked'. 'pending' cannot have a linked
+ * number in the first place (the link gate refuses it), and a missing
+ * row or a failed lookup must not make a healthy account drop its
+ * customers' messages.
+ *
+ * Works with any client — members can read their own account's row,
+ * and the service role reads all of them.
+ */
+export async function isWhatsappMessagingSuspended(
+  db: SupabaseClient,
+  accountId: string,
+): Promise<boolean> {
+  const access = await getWhatsappLinkAccess(db, accountId)
+  return access === 'revoked'
+}

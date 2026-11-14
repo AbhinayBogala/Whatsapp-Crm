@@ -16,6 +16,10 @@ import {
 import { resolveContactSendTarget } from '@/lib/whatsapp/wa-identity'
 import { assertConversationInAccount } from '@/lib/whatsapp/conversation-scope'
 import { supabaseAdmin } from './admin-client'
+import {
+  WHATSAPP_SUSPENDED_MESSAGE,
+  isWhatsappMessagingSuspended,
+} from '@/lib/platform/access'
 import { getT } from '@/lib/i18n/translate'
 
 const t = getT('LibErrors')
@@ -52,6 +56,11 @@ export async function loadAccountMetaCredentials(
     .single()
   if (configErr || !config) {
     throw new Error(t('send.notConfigured'))
+  }
+  // Platform suspension — access revoked in Master control. Covers
+  // every flow send and the AI auto-reply, which all come through here.
+  if (await isWhatsappMessagingSuspended(db, accountId)) {
+    throw new Error(WHATSAPP_SUSPENDED_MESSAGE)
   }
   return {
     phoneNumberId: config.phone_number_id,

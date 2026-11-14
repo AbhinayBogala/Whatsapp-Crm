@@ -24,6 +24,8 @@ const h = vi.hoisted(() => ({
     automationCompleted: 0,
     /** whatsapp_config.mirror_inbound_media for the matched row (#466). */
     mirrorInboundMedia: true as boolean | undefined,
+    /** account_access.whatsapp_access for the matched account. */
+    whatsappAccess: 'granted' as 'granted' | 'revoked' | 'pending',
     /** Objects the inbound-media mirror pushed into chat-media. */
     storageUploads: [] as {
       bucket: string
@@ -76,6 +78,19 @@ vi.mock('@supabase/supabase-js', () => ({
                   error: null,
                 })
               },
+            }),
+          }
+        case 'account_access':
+          // isWhatsappMessagingSuspended: select().eq().maybeSingle()
+          return {
+            select: () => ({
+              eq: () => ({
+                maybeSingle: () =>
+                  Promise.resolve({
+                    data: { whatsapp_access: h.state.whatsappAccess },
+                    error: null,
+                  }),
+              }),
             }),
           }
         case 'conversations':
@@ -373,6 +388,7 @@ beforeEach(() => {
   h.state.automationStarted = 0
   h.state.automationCompleted = 0
   h.state.mirrorInboundMedia = true
+  h.state.whatsappAccess = 'granted'
   h.state.storageUploads = []
   h.state.storageUploadError = null
   h.state.contactByWaUserId = null
@@ -408,6 +424,20 @@ beforeEach(() => {
         resolve()
       }, 0)
     })
+  })
+})
+
+describe('inbound webhook: platform suspension', () => {
+  it('drops inbound messages while WhatsApp access is revoked', async () => {
+    h.state.whatsappAccess = 'revoked'
+
+    await runWebhook()
+
+    // Nothing is stored and nothing fans out.
+    expect(h.state.upsertCalls).toHaveLength(0)
+    expect(h.state.rpcCalls).toHaveLength(0)
+    expect(h.dispatchInboundToFlows).not.toHaveBeenCalled()
+    expect(h.dispatchWebhookEvent).not.toHaveBeenCalled()
   })
 })
 

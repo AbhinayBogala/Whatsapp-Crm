@@ -17,6 +17,10 @@ import {
   templateHeaderMediaUrl,
 } from '@/lib/whatsapp/template-body'
 import { supabaseAdmin } from './admin-client'
+import {
+  WHATSAPP_SUSPENDED_MESSAGE,
+  isWhatsappMessagingSuspended,
+} from '@/lib/platform/access'
 import { getT } from '@/lib/i18n/translate'
 
 const t = getT('LibErrors')
@@ -155,6 +159,10 @@ async function sendViaMeta(input: SendInput): Promise<{ whatsapp_message_id: str
     .single()
   if (configErr || !config) {
     throw new Error(t('send.notConfigured'))
+  }
+  // Platform suspension — access revoked in Master control.
+  if (await isWhatsappMessagingSuspended(db, input.accountId)) {
+    throw new Error(WHATSAPP_SUSPENDED_MESSAGE)
   }
 
   const accessToken = decrypt(config.access_token)

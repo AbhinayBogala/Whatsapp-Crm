@@ -81,6 +81,20 @@ function makeDb(rpcResult: { data: unknown; error: unknown }) {
         };
         return chain;
       }
+      if (table === 'account_access') {
+        // Platform gate: this account has WhatsApp access.
+        return {
+          select: () => ({
+            eq: () => ({
+              maybeSingle: () =>
+                Promise.resolve({
+                  data: { whatsapp_access: 'granted' },
+                  error: null,
+                }),
+            }),
+          }),
+        };
+      }
       if (table === 'broadcasts' || table === 'broadcast_recipients') {
         calls.usedDirectInsert++;
         return {

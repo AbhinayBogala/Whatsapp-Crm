@@ -16,6 +16,10 @@ import {
   RATE_LIMITS,
 } from '@/lib/rate-limit'
 import { getT } from '@/lib/i18n/translate'
+import {
+  WHATSAPP_SUSPENDED_MESSAGE,
+  isWhatsappMessagingSuspended,
+} from '@/lib/platform/access'
 
 const t = getT('Api')
 
@@ -136,6 +140,14 @@ export async function POST(request: Request) {
             t('common.whatsappNotConfiguredSetup'),
         },
         { status: 400 }
+      )
+    }
+
+    // Platform suspension — access revoked in Master control.
+    if (await isWhatsappMessagingSuspended(supabase, accountId)) {
+      return NextResponse.json(
+        { error: WHATSAPP_SUSPENDED_MESSAGE },
+        { status: 403 }
       )
     }
 

@@ -24,6 +24,10 @@ import { chunk } from '@/lib/supabase/paged-query';
 import { decrypt } from '@/lib/whatsapp/encryption';
 import { resolveTemplateRow } from '@/lib/whatsapp/template-body';
 import { sanitizePhoneForMeta, isValidE164 } from '@/lib/whatsapp/phone-utils';
+import {
+  WHATSAPP_SUSPENDED_MESSAGE,
+  isWhatsappMessagingSuspended,
+} from '@/lib/platform/access';
 
 /** Which recipients a resume pass picks up. */
 export type ResumeScope = 'pending' | 'failed' | 'all';
@@ -235,6 +239,13 @@ export async function planBroadcastResume(
       'whatsapp_not_configured',
       'WhatsApp not configured. Please set up your WhatsApp integration first.',
       400
+    );
+  }
+  if (await isWhatsappMessagingSuspended(db, accountId)) {
+    throw new BroadcastError(
+      'whatsapp_access_revoked',
+      WHATSAPP_SUSPENDED_MESSAGE,
+      403
     );
   }
 
