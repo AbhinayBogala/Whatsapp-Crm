@@ -74,8 +74,11 @@ const FB_INIT_PARAMS = {
  *                                   signs the user in and closes.
  *   response_type 'code'            + override_default_response_type true
  *   extras.setup {}                 no prefilled business data
- *   extras.featureType ''           default onboarding flow
- *   extras.sessionInfoVersion '3'   WA_EMBEDDED_SIGNUP messages with ids
+ *
+ * `extras` holds ONLY `setup`, as in the current (v4) guide. The older
+ * `featureType` and `sessionInfoVersion: '3'` keys belong to Embedded
+ * Signup v2/v3, which Meta retired on 15 October 2026; v4 posts the
+ * WA_EMBEDDED_SIGNUP session info without being asked.
  *
  * There is deliberately NO `scope`: with a config_id the permissions
  * come from the configuration, and a scope would turn this into a
@@ -87,8 +90,6 @@ const FB_LOGIN_OPTIONS = {
   override_default_response_type: true,
   extras: {
     setup: {},
-    featureType: '',
-    sessionInfoVersion: '3',
   },
 } as const;
 
