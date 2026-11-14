@@ -110,6 +110,7 @@ vi.mock('@/lib/whatsapp/embedded-signup', async (importOriginal) => ({
 }))
 
 import { POST } from './route'
+import { __resetSignupCodeClaimsForTests } from '@/lib/whatsapp/embedded-signup'
 import { MetaApiError } from '@/lib/whatsapp/meta-api'
 import { __resetRateLimitForTests } from '@/lib/rate-limit'
 
@@ -131,6 +132,8 @@ function finishSignup(overrides: Record<string, unknown> = {}) {
 
 beforeEach(() => {
   __resetRateLimitForTests()
+  __resetSignupCodeClaimsForTests()
+  vi.stubEnv('NEXT_PUBLIC_META_APP_ID', '1379125850776717')
   vi.stubEnv('META_APP_ID', '1379125850776717')
   vi.stubEnv('META_APP_SECRET', 'app-secret')
   callerRole = 'admin'
@@ -182,6 +185,8 @@ describe('POST /api/whatsapp/embedded-signup', () => {
       code: 'fb-code',
       appId: '1379125850776717',
       appSecrets: ['app-secret'],
+      // Default: an empty redirect_uri.
+      redirectUri: '',
     })
     expect(meta.subscribeWabaToApp).toHaveBeenCalledWith({
       wabaId: '444555666',
@@ -508,5 +513,31 @@ describe('POST /api/whatsapp/embedded-signup', () => {
     expect(res.status).toBeGreaterThanOrEqual(400)
     expect(meta.registerPhoneNumber).not.toHaveBeenCalled()
     expect(configInserts).toHaveLength(0)
+  })
+})
+
+describe('POST /api/whatsapp/embedded-signup — one code, one app', () => {
+  it('refuses a repeated request for the same code without calling Meta again', async () => {
+    const first = await finishSignup()
+    expect(first.status).toBe(200)
+
+    const second = await finishSignup()
+
+    expect(second.status).toBe(409)
+    expect((await second.json()).reason).toBe('duplicate_code')
+    expect(signup.exchangeCodeForToken).toHaveBeenCalledTimes(1)
+  })
+
+  it('stops before the exchange when the browser app id differs from the server client_id', async () => {
+    const res = await finishSignup({ app_id: '999' })
+    const body = await res.json()
+
+    expect(res.status).toBe(400)
+    expect(body.meta).toMatchObject({
+      step: 'app_id_check',
+      browser_app_id: '999',
+      client_id: '1379125850776717',
+    })
+    expect(signup.exchangeCodeForToken).not.toHaveBeenCalled()
   })
 })

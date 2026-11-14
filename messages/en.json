@@ -3079,6 +3079,8 @@
       "embeddedIncomplete": "The WhatsApp sign-up did not finish. Start the connection again.",
       "embeddedNoPhoneNumber": "The sign-up finished without a phone number. Start again and add or choose a phone number.",
       "embeddedExchangeFailed": "Meta did not accept the sign-up code — it expires after about 30 seconds. Start the connection again.",
+      "embeddedAppIdMismatch": "The page and the server are using different Meta App IDs (page: {browser}, server: {server}). Set NEXT_PUBLIC_META_APP_ID once and redeploy.",
+      "embeddedCodeAlreadySent": "This sign-up code was already sent. Start the connection again.",
       "embeddedLookupFailed": "Could not read the account details from Meta. Start the connection again.",
       "embeddedNoAccountFound": "Meta did not say which WhatsApp Business Account was shared, and it could not be read from the sign-up. Start the connection again and select the account in the popup, or enter the IDs in the form below.",
       "embeddedSeveralNumbers": "Several phone numbers were found and Meta did not say which one to connect: {numbers}. Start again and choose the number in the popup, or enter its Phone Number ID in the form below."

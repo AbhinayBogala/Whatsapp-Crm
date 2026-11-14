@@ -87,6 +87,14 @@ interface SessionInfo {
 
 type Phase = 'idle' | 'popup' | 'saving';
 
+/**
+ * Codes already posted to the server, for the life of the page. A code
+ * is single-use, so it must go out exactly once — this holds even if
+ * the component remounts or both of Meta's callbacks fire together,
+ * which a per-instance ref alone would not guarantee.
+ */
+const postedCodes = new Set<string>();
+
 export function isEmbeddedSignupConfigured(): boolean {
   return APP_ID !== '' && CONFIG_ID !== '';
 }
@@ -170,8 +178,9 @@ export function WhatsAppEmbeddedSignup({
     // the WABA and phone number up from the token instead.
     const session = sessionRef.current;
     const code = codeRef.current;
-    if (!code || submittedRef.current) return;
+    if (!code || submittedRef.current || postedCodes.has(code)) return;
     submittedRef.current = true;
+    postedCodes.add(code);
     clearWaitTimer();
 
     setPhase('saving');
@@ -180,6 +189,9 @@ export function WhatsAppEmbeddedSignup({
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
+          // The app id FB.init used, so the server can confirm it
+          // redeems the code as the same app.
+          app_id: APP_ID,
           code,
           waba_id: session?.wabaId ?? undefined,
           phone_number_id: session?.phoneNumberId ?? undefined,
@@ -199,6 +211,7 @@ export function WhatsAppEmbeddedSignup({
           message?: string | null;
           sent_params?: string[] | null;
           client_id?: string | null;
+          browser_app_id?: string | null;
         } | null;
       } | null;
 
@@ -217,7 +230,8 @@ export function WhatsAppEmbeddedSignup({
               meta.sent_params?.length
                 ? `params: ${meta.sent_params.join(', ')}`
                 : null,
-              meta.client_id ? `client_id: ${meta.client_id}` : null,
+              meta.client_id ? `server client_id: ${meta.client_id}` : null,
+              `browser app id: ${meta.browser_app_id ?? APP_ID}`,
             ]
               .filter(Boolean)
               .join(' · ')

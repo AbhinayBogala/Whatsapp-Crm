@@ -62,7 +62,9 @@ import {
 } from '@/lib/whatsapp/waba-pairing'
 import {
   CodeExchangeError,
+  claimSignupCode,
   embeddedSignupCredentials,
+  exchangeRedirectUri,
   exchangeCodeForToken,
   generateRegistrationPin,
   isEmbeddedSignupFinishEvent,
@@ -132,6 +134,7 @@ export async function POST(request: Request) {
     }
 
     const body = (await request.json().catch(() => null)) as {
+      app_id?: unknown
       code?: unknown
       waba_id?: unknown
       phone_number_id?: unknown
@@ -180,12 +183,58 @@ export async function POST(request: Request) {
       )
     }
 
+    // The app that issued the code (FB.init in the browser) must be the
+    // app that redeems it. Both read NEXT_PUBLIC_META_APP_ID, but the
+    // browser's copy is fixed at build time — a stale build would show
+    // up here, before the single-use code is spent on a doomed exchange.
+    const browserAppId = typeof body?.app_id === 'string' ? body.app_id.trim() : ''
+    console.log('[whatsapp/embedded-signup] app id check', {
+      browser_app_id: browserAppId || null,
+      server_client_id: credentials.appId,
+      match: browserAppId ? browserAppId === credentials.appId : null,
+    })
+    if (browserAppId && browserAppId !== credentials.appId) {
+      return NextResponse.json(
+        {
+          error: t('whatsappConfig.embeddedAppIdMismatch', {
+            browser: browserAppId,
+            server: credentials.appId,
+          }),
+          meta: {
+            code: null,
+            subcode: null,
+            fbtrace_id: null,
+            step: 'app_id_check',
+            field: null,
+            message: 'Browser FB.init app id differs from the server client_id',
+            browser_app_id: browserAppId,
+            client_id: credentials.appId,
+          },
+        },
+        { status: 400 },
+      )
+    }
+
+    // One code, one exchange — a repeated POST of the same code is
+    // refused here and never reaches Meta.
+    if (!claimSignupCode(code)) {
+      console.warn('[whatsapp/embedded-signup] duplicate request for a code already being exchanged — refused')
+      return NextResponse.json(
+        { error: t('whatsappConfig.embeddedCodeAlreadySent'), reason: 'duplicate_code' },
+        { status: 409 },
+      )
+    }
+
     // Step 1 — exchange the code. First, because the code expires in
     // about 30 seconds and can be redeemed only once.
     let accessToken: string
     let expiresIn: number | null
     try {
-      const exchanged = await exchangeCodeForToken({ code, ...credentials })
+      const exchanged = await exchangeCodeForToken({
+        code,
+        ...credentials,
+        redirectUri: exchangeRedirectUri(),
+      })
       accessToken = exchanged.accessToken
       expiresIn = exchanged.expiresIn
     } catch (err) {
@@ -212,6 +261,7 @@ export async function POST(request: Request) {
             // public — so the request can be checked against Meta's error.
             sent_params: sent?.sentParams ?? null,
             client_id: sent?.clientId ?? null,
+            browser_app_id: browserAppId || null,
           },
         },
         { status: 400 },

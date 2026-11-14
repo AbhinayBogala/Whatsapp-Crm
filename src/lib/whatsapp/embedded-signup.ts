@@ -17,7 +17,7 @@
  * https://developers.facebook.com/docs/whatsapp/embedded-signup/implementation
  */
 
-import { randomInt } from 'node:crypto'
+import { createHash, randomInt } from 'node:crypto'
 
 import { MetaApiError } from './meta-api'
 
@@ -59,14 +59,20 @@ export function shouldRegisterNumber(event: string): boolean {
 /**
  * App credentials for the code exchange.
  *
+ * The app id comes from `NEXT_PUBLIC_META_APP_ID` — the SAME variable
+ * the browser hands to FB.init. A code is only redeemable by the app
+ * that issued it, so the two must not be able to drift apart;
+ * `META_APP_ID` is only a fallback for installs that never set the
+ * public one.
+ *
  * `META_APP_SECRET` may list several secrets (docs/multi-waba.md), and
- * nothing says which one belongs to `META_APP_ID`, so every listed
- * secret is returned and the exchange tries them in order.
+ * nothing says which one belongs to the app id, so every listed secret
+ * is returned and the exchange tries them in order.
  */
 export function embeddedSignupCredentials(
   env: Record<string, string | undefined> = process.env,
 ): { appId: string; appSecrets: string[] } | null {
-  const appId = (env.META_APP_ID || env.NEXT_PUBLIC_META_APP_ID || '').trim()
+  const appId = (env.NEXT_PUBLIC_META_APP_ID || env.META_APP_ID || '').trim()
   const appSecrets = (env.META_APP_SECRET || '')
     .split(',')
     .map((s) => s.trim())
@@ -115,12 +121,64 @@ export class CodeExchangeError extends MetaApiError {
 }
 
 /**
+ * What to send as `redirect_uri` in the code exchange, from
+ * `META_OAUTH_REDIRECT_URI`:
+ *
+ *   (unset)   → an EMPTY redirect_uri (`redirect_uri=`)
+ *   "omit"    → no redirect_uri parameter at all
+ *   any URL   → that exact value
+ *
+ * Meta ties a code to the redirect_uri of the dialog that issued it and
+ * does not say which one the JavaScript SDK popup used, so this is a
+ * setting rather than a constant: it can be changed on the host
+ * without a code change. Returns null for "leave the parameter out".
+ */
+export function exchangeRedirectUri(
+  env: Record<string, string | undefined> = process.env,
+): string | null {
+  const raw = env.META_OAUTH_REDIRECT_URI
+  if (raw === undefined) return ''
+  const value = raw.trim()
+  if (value.toLowerCase() === 'omit') return null
+  return value
+}
+
+// ------------------------------------------------------------
+// One code, one exchange.
+//
+// A code is single-use: a second exchange of the same code can only
+// fail, and may be what makes the first one look refused. The browser
+// already posts each code once; this is the server-side backstop for a
+// duplicated request (double click, a proxy or the browser replaying
+// the POST). In-memory and per process — enough to stop a repeat that
+// arrives while or just after the first is handled.
+// ------------------------------------------------------------
+const CLAIM_TTL_MS = 5 * 60 * 1000
+const claimedCodes = new Map<string, number>()
+
+/** True the first time a code is seen; false for every repeat. */
+export function claimSignupCode(code: string, now: number = Date.now()): boolean {
+  for (const [key, at] of claimedCodes) {
+    if (now - at > CLAIM_TTL_MS) claimedCodes.delete(key)
+  }
+  // Hashed: the code itself is never kept.
+  const key = createHash('sha256').update(code).digest('hex')
+  if (claimedCodes.has(key)) return false
+  claimedCodes.set(key, now)
+  return true
+}
+
+export function __resetSignupCodeClaimsForTests(): void {
+  claimedCodes.clear()
+}
+
+/**
  * Exchange the FB.login `code` for the customer's business token.
  *
- * GET /oauth/access_token with exactly three parameters — client_id,
- * client_secret and code. There is NO redirect_uri parameter, not even
- * an empty one: a code issued through the JavaScript SDK popup is not
- * bound to a page URL.
+ * GET /oauth/access_token with client_id, client_secret and code, plus
+ * `redirect_uri` when the caller passes one — an empty string sends
+ * `redirect_uri=`, null/undefined leaves the parameter out (see
+ * `exchangeRedirectUri`).
  *
  * The code lives for about 30 seconds and is single-use, so it is sent
  * ONCE. Nothing here retries it: not on a redirect_uri complaint, not
@@ -134,8 +192,10 @@ export async function exchangeCodeForToken(args: {
   code: string
   appId: string
   appSecrets: readonly string[]
+  /** '' sends an empty redirect_uri; null/undefined omits the parameter. */
+  redirectUri?: string | null
 }): Promise<ExchangedToken> {
-  const { code, appId, appSecrets } = args
+  const { code, appId, appSecrets, redirectUri } = args
   let lastError: CodeExchangeError | null = null
 
   for (const secret of appSecrets) {
@@ -143,14 +203,19 @@ export async function exchangeCodeForToken(args: {
     url.searchParams.set('client_id', appId)
     url.searchParams.set('client_secret', secret)
     url.searchParams.set('code', code)
+    if (redirectUri !== undefined && redirectUri !== null) {
+      url.searchParams.set('redirect_uri', redirectUri)
+    }
 
-    // Names only — the secret and the code never reach the log.
+    // Names only — the secret and the code never reach the log. The
+    // redirect_uri is not a secret, so its value is shown.
     const sentParams = [...url.searchParams.keys()]
     console.log('[embedded-signup] code exchange request', {
       endpoint: url.origin + url.pathname,
       method: 'GET',
       params: sentParams,
       has_redirect_uri: url.searchParams.has('redirect_uri'),
+      redirect_uri: url.searchParams.get('redirect_uri'),
       client_id: appId,
     })
 

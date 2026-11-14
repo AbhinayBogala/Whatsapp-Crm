@@ -3079,6 +3079,8 @@
       "embeddedIncomplete": "El registro de WhatsApp no terminó. Inicia la conexión de nuevo.",
       "embeddedNoPhoneNumber": "El registro terminó sin un número de teléfono. Empieza de nuevo y añade o elige un número.",
       "embeddedExchangeFailed": "Meta no aceptó el código de registro; caduca a los 30 segundos aproximadamente. Inicia la conexión de nuevo.",
+      "embeddedAppIdMismatch": "La página y el servidor usan ID de aplicación de Meta distintos (página: {browser}, servidor: {server}). Define NEXT_PUBLIC_META_APP_ID una sola vez y vuelve a desplegar.",
+      "embeddedCodeAlreadySent": "Este código de registro ya se envió. Inicia la conexión de nuevo.",
       "embeddedLookupFailed": "No se pudieron leer los datos de la cuenta desde Meta. Inicia la conexión de nuevo.",
       "embeddedNoAccountFound": "Meta no indicó qué cuenta de WhatsApp Business se compartió y no se pudo leer del registro. Inicia la conexión de nuevo y selecciona la cuenta en la ventana emergente, o introduce los ID en el formulario de abajo.",
       "embeddedSeveralNumbers": "Se encontraron varios números de teléfono y Meta no indicó cuál conectar: {numbers}. Empieza de nuevo y elige el número en la ventana emergente, o introduce su ID de número de teléfono en el formulario de abajo."

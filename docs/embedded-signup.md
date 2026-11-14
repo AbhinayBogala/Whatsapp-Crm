@@ -89,7 +89,8 @@ in Master control (`/admin`).
 | `NEXT_PUBLIC_META_APP_ID` | build time, public | App ID used by the JavaScript SDK |
 | `NEXT_PUBLIC_META_CONFIG_ID` | build time, public | Embedded Signup configuration ID |
 | `META_APP_SECRET` | server only | App Secret for the code exchange (and webhook signatures) |
-| `META_APP_ID` | server only, optional | App ID for the code exchange; falls back to `NEXT_PUBLIC_META_APP_ID` |
+| `META_APP_ID` | server only, optional | Only used for the code exchange when `NEXT_PUBLIC_META_APP_ID` is not set. The exchange normally uses `NEXT_PUBLIC_META_APP_ID`, the same value the browser gives `FB.init` |
+| `META_OAUTH_REDIRECT_URI` | server only, optional | `redirect_uri` for the code exchange. Unset: an empty `redirect_uri`. `omit`: no `redirect_uri` parameter. Any URL: that exact value |
 
 The button is hidden until both `NEXT_PUBLIC_…` values are set. They are
 read at build time, so redeploy after changing them.

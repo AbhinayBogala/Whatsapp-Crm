@@ -9,6 +9,9 @@ import {
   listGrantedWabaIds,
   pickSignupPhoneNumber,
   shouldRegisterNumber,
+  __resetSignupCodeClaimsForTests,
+  claimSignupCode,
+  exchangeRedirectUri,
 } from './embedded-signup'
 
 function jsonResponse(body: unknown, status = 200) {
@@ -38,14 +41,42 @@ describe('embeddedSignupCredentials', () => {
     ).toEqual({ appId: '123', appSecrets: ['one', 'two'] })
   })
 
-  it('prefers the server-side app id', () => {
+  it('uses the same app id variable as the browser, with META_APP_ID only as a fallback', () => {
     expect(
       embeddedSignupCredentials({
         META_APP_ID: 'server',
         NEXT_PUBLIC_META_APP_ID: 'public',
         META_APP_SECRET: 's',
       })?.appId,
+    ).toBe('public')
+    expect(
+      embeddedSignupCredentials({ META_APP_ID: 'server', META_APP_SECRET: 's' })?.appId,
     ).toBe('server')
+  })
+})
+
+describe('exchangeRedirectUri', () => {
+  it('defaults to an empty redirect_uri', () => {
+    expect(exchangeRedirectUri({})).toBe('')
+  })
+
+  it('"omit" leaves the parameter out', () => {
+    expect(exchangeRedirectUri({ META_OAUTH_REDIRECT_URI: ' OMIT ' })).toBeNull()
+  })
+
+  it('passes an explicit URL through unchanged', () => {
+    expect(
+      exchangeRedirectUri({ META_OAUTH_REDIRECT_URI: 'https://app.example.com/settings?tab=whatsapp' }),
+    ).toBe('https://app.example.com/settings?tab=whatsapp')
+  })
+})
+
+describe('claimSignupCode', () => {
+  it('lets a code through once and refuses every repeat', () => {
+    __resetSignupCodeClaimsForTests()
+    expect(claimSignupCode('code-a', 1000)).toBe(true)
+    expect(claimSignupCode('code-a', 2000)).toBe(false)
+    expect(claimSignupCode('code-b', 2000)).toBe(true)
   })
 })
 
@@ -74,6 +105,23 @@ describe('exchangeCodeForToken', () => {
       client_secret: 'secret',
       code: 'the-code',
     })
+  })
+
+  it('sends an empty redirect_uri when asked to, in a single request', async () => {
+    const fetchMock = vi.fn(async () => jsonResponse({ access_token: 'biz-token' }))
+    vi.stubGlobal('fetch', fetchMock)
+
+    await exchangeCodeForToken({ code: 'c', appId: '1', appSecrets: ['s'], redirectUri: '' })
+
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    const [url] = fetchMock.mock.calls[0] as unknown as [URL]
+    expect([...url.searchParams.keys()]).toEqual([
+      'client_id',
+      'client_secret',
+      'code',
+      'redirect_uri',
+    ])
+    expect(url.searchParams.get('redirect_uri')).toBe('')
   })
 
   it('reports a token with no expiry as null', async () => {
