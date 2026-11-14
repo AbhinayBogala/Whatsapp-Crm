@@ -147,6 +147,7 @@ export class CodeExchangeError extends MetaApiError {
  *   "omit"         → no redirect_uri parameter
  *   "empty"        → `redirect_uri=`
  *   "page"         → always the page URL the browser reported
+ *   "dialog"       → the redirect_uri the SDK opened the dialog with
  *   any URL        → that exact value
  *
  * The page URL comes from the browser, so it is only used when it is on
@@ -164,11 +165,15 @@ export interface ExchangeRedirectChoice {
     | 'env_empty'
     | 'env_page'
     | 'env_page_unavailable'
+    | 'env_dialog'
+    | 'env_dialog_unavailable'
     | 'env_value'
 }
 
 export function chooseExchangeRedirectUri(args: {
   sessionInfoReceived: boolean
+  /** `redirect_uri` read from the dialog URL the SDK opened. */
+  dialogRedirectUri?: string | null
   /** `fallback_redirect_uri` read from the dialog URL the SDK opened. */
   dialogFallbackRedirectUri?: string | null
   /** `window.location.href` when FB.login was called. */
@@ -199,6 +204,12 @@ export function chooseExchangeRedirectUri(args: {
     return page
       ? { redirectUri: page, reason: 'env_page' }
       : { redirectUri: null, reason: 'env_page_unavailable' }
+  }
+  if (mode === 'dialog') {
+    // Meta's own relay URL, exactly as the SDK put it in the dialog.
+    return args.dialogRedirectUri
+      ? { redirectUri: args.dialogRedirectUri, reason: 'env_dialog' }
+      : { redirectUri: null, reason: 'env_dialog_unavailable' }
   }
   if (setting && mode !== 'auto') return { redirectUri: setting, reason: 'env_value' }
 

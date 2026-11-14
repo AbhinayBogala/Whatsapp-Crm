@@ -258,6 +258,7 @@ export async function POST(request: Request) {
 
     const redirectChoice = chooseExchangeRedirectUri({
       sessionInfoReceived,
+      dialogRedirectUri,
       dialogFallbackRedirectUri,
       pageUrl,
       allowedOrigins,

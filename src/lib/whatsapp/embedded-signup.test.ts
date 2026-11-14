@@ -123,6 +123,16 @@ describe('chooseExchangeRedirectUri', () => {
       }),
     ).toEqual({ redirectUri: 'https://other.example.org/cb', reason: 'env_value' })
     expect(
+      chooseExchangeRedirectUri({
+        ...base,
+        dialogRedirectUri: 'https://staticxx.facebook.com/x/connect/xd_arbiter/?version=46#cb=f1',
+        env: { META_OAUTH_REDIRECT_URI: 'dialog' },
+      }),
+    ).toEqual({
+      redirectUri: 'https://staticxx.facebook.com/x/connect/xd_arbiter/?version=46#cb=f1',
+      reason: 'env_dialog',
+    })
+    expect(
       chooseExchangeRedirectUri({ ...base, env: { META_OAUTH_REDIRECT_URI: 'auto' } }).reason,
     ).toBe('session_info_received')
   })

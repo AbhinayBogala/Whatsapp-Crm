@@ -92,7 +92,7 @@ in Master control (`/admin`).
 | `NEXT_PUBLIC_META_CONFIG_ID` | build time, public | Embedded Signup configuration ID |
 | `META_APP_SECRET` | server only | App Secret for the code exchange (and webhook signatures) |
 | `META_APP_ID` | server only, optional | Only used for the code exchange when `NEXT_PUBLIC_META_APP_ID` is not set. The exchange normally uses `NEXT_PUBLIC_META_APP_ID`, the same value the browser gives `FB.init` |
-| `META_OAUTH_REDIRECT_URI` | server only, optional | Overrides the `redirect_uri` of the code exchange. Unset or `auto`: none when the popup returned its session info, otherwise the page that opened the popup. `omit`: never send one. `empty`: send an empty one. `page`: always the page URL. Any URL: that exact value |
+| `META_OAUTH_REDIRECT_URI` | server only, optional | Overrides the `redirect_uri` of the code exchange. Unset or `auto`: none when the popup returned its session info, otherwise the page that opened the popup. `omit`: never send one. `empty`: send an empty one. `page`: always the page URL. `dialog`: the `redirect_uri` the SDK opened the popup with. Any URL: that exact value |
 
 The button is hidden until both `NEXT_PUBLIC_…` values are set. They are
 read at build time, so redeploy after changing them.
