@@ -53,6 +53,57 @@ const SDK_GRAPH_VERSION = 'v27.0';
 const SDK_SRC = 'https://connect.facebook.net/en_US/sdk.js';
 const SDK_SCRIPT_ID = 'facebook-jssdk';
 
+/**
+ * FB.init parameters — Meta's Embedded Signup guide, verbatim.
+ */
+const FB_INIT_PARAMS = {
+  appId: APP_ID,
+  autoLogAppEvents: true,
+  xfbml: true,
+  version: SDK_GRAPH_VERSION,
+} as const;
+
+/**
+ * FB.login options — Meta's Embedded Signup guide, verbatim:
+ *
+ *   config_id                       the Facebook Login for Business
+ *                                   configuration (NEXT_PUBLIC_META_CONFIG_ID).
+ *                                   It must be a configuration whose login
+ *                                   variation is "WhatsApp Embedded Signup" —
+ *                                   with any other variation the popup only
+ *                                   signs the user in and closes.
+ *   response_type 'code'            + override_default_response_type true
+ *   extras.setup {}                 no prefilled business data
+ *   extras.featureType ''           default onboarding flow
+ *   extras.sessionInfoVersion '3'   WA_EMBEDDED_SIGNUP messages with ids
+ *
+ * There is deliberately NO `scope`: with a config_id the permissions
+ * come from the configuration, and a scope would turn this into a
+ * plain Facebook Login.
+ */
+const FB_LOGIN_OPTIONS = {
+  config_id: CONFIG_ID,
+  response_type: 'code',
+  override_default_response_type: true,
+  extras: {
+    setup: {},
+    featureType: '',
+    sessionInfoVersion: '3',
+  },
+} as const;
+
+/** Dialog parameters worth showing — what the SDK really sent to Meta. */
+const DIALOG_PARAMS_SHOWN = [
+  'app_id',
+  'client_id',
+  'config_id',
+  'response_type',
+  'override_default_response_type',
+  'extras',
+  'scope',
+  'display',
+] as const;
+
 /** How long to wait for the session-info message once the code has arrived. */
 const SESSION_INFO_WAIT_MS = 2500;
 
@@ -129,7 +180,13 @@ export function WhatsAppEmbeddedSignup({
     pageUrl: string;
     redirectUri: string | null;
     fallbackRedirectUri: string | null;
+    /** Selected query parameters of the dialog URL, plus its version. */
+    params: Record<string, string>;
   } | null>(null);
+  // Same thing as state, for the "Technical details" panel.
+  const [dialogParams, setDialogParams] = useState<Record<string, string> | null>(null);
+  // Did any WA_EMBEDDED_SIGNUP message arrive during the last attempt?
+  const [sessionSeen, setSessionSeen] = useState<boolean | null>(null);
   const waitTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pinRef = useRef('');
   useEffect(() => {
@@ -145,12 +202,8 @@ export function WhatsAppEmbeddedSignup({
     if (!isEmbeddedSignupConfigured()) return;
 
     const init = () => {
-      window.FB?.init({
-        appId: APP_ID,
-        autoLogAppEvents: true,
-        xfbml: true,
-        version: SDK_GRAPH_VERSION,
-      });
+      window.FB?.init({ ...FB_INIT_PARAMS });
+      console.info('[embedded-signup] FB.init', FB_INIT_PARAMS);
       setSdkReady(true);
     };
 
@@ -203,6 +256,7 @@ export function WhatsAppEmbeddedSignup({
           dialog_redirect_uri: dialogRef.current?.redirectUri ?? undefined,
           dialog_fallback_redirect_uri:
             dialogRef.current?.fallbackRedirectUri ?? undefined,
+          dialog_params: dialogRef.current?.params,
           code,
           waba_id: session?.wabaId ?? undefined,
           phone_number_id: session?.phoneNumberId ?? undefined,
@@ -228,6 +282,7 @@ export function WhatsAppEmbeddedSignup({
           session_info?: string | null;
           dialog_redirect_uri?: string | null;
           dialog_fallback_redirect_uri?: string | null;
+          dialog_params?: Record<string, string> | null;
         } | null;
       } | null;
 
@@ -257,6 +312,11 @@ export function WhatsAppEmbeddedSignup({
                 : null,
               meta.session_info
                 ? `dialog fallback_redirect_uri: ${meta.dialog_fallback_redirect_uri ?? '(not captured)'}`
+                : null,
+              meta.dialog_params && Object.keys(meta.dialog_params).length
+                ? `dialog params: ${Object.entries(meta.dialog_params)
+                    .map(([k, v]) => `${k}=${v}`)
+                    .join(', ')}`
                 : null,
             ]
               .filter(Boolean)
@@ -313,6 +373,8 @@ export function WhatsAppEmbeddedSignup({
         return;
       }
       if (!data || data.type !== 'WA_EMBEDDED_SIGNUP') return;
+      // Any message of this type proves Meta's Embedded Signup flow ran.
+      setSessionSeen(true);
 
       if (data.event === 'CANCEL') {
         // Abandoned part-way. The FB.login callback also fires (with
@@ -371,16 +433,31 @@ export function WhatsAppEmbeddedSignup({
       pageUrl: window.location.href,
       redirectUri: null,
       fallbackRedirectUri: null,
+      params: {},
     };
+    setDialogParams(null);
+    setSessionSeen(false);
     const originalOpen = window.open;
     window.open = function (...args: Parameters<typeof window.open>) {
       try {
         const target = args[0];
         const href = target ? String(target) : '';
         if (dialogRef.current && /facebook\.com\/.*dialog\/oauth/.test(href)) {
-          const params = new URL(href).searchParams;
+          const url = new URL(href);
+          const params = url.searchParams;
           dialogRef.current.redirectUri = params.get('redirect_uri');
           dialogRef.current.fallbackRedirectUri = params.get('fallback_redirect_uri');
+          // What the SDK actually asked Meta for. A missing config_id
+          // here means Embedded Signup was never requested.
+          const shown: Record<string, string> = {
+            version: /\/(v\d+\.\d+)\//.exec(url.pathname)?.[1] ?? '(none)',
+          };
+          for (const key of DIALOG_PARAMS_SHOWN) {
+            shown[key] = params.get(key) ?? '(absent)';
+          }
+          dialogRef.current.params = shown;
+          setDialogParams(shown);
+          console.info('[embedded-signup] dialog opened with', shown);
         }
       } catch {
         // Diagnostics only — never get in the way of the popup.
@@ -419,16 +496,10 @@ export function WhatsAppEmbeddedSignup({
           void submit();
         }, SESSION_INFO_WAIT_MS);
       },
-      {
-        config_id: CONFIG_ID,
-        response_type: 'code',
-        override_default_response_type: true,
-        extras: {
-          setup: {},
-          sessionInfoVersion: '3',
-        },
-      },
+      // A fresh copy: the SDK may add to the object it is given.
+      { ...FB_LOGIN_OPTIONS, extras: { ...FB_LOGIN_OPTIONS.extras, setup: {} } },
     );
+    console.info('[embedded-signup] FB.login options', FB_LOGIN_OPTIONS);
   };
 
   if (!isEmbeddedSignupConfigured()) return null;
@@ -507,6 +578,29 @@ export function WhatsAppEmbeddedSignup({
                 ? t('embeddedReconnect')
                 : t('embeddedConnect')}
         </Button>
+
+        {/* Exactly what this build passes to Meta's SDK, and — after an
+            attempt — what the SDK then put in the dialog URL. */}
+        <details className="rounded-lg border border-border bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
+          <summary className="cursor-pointer select-none">
+            {t('embeddedTechDetails')}
+          </summary>
+          <pre className="mt-2 overflow-x-auto whitespace-pre-wrap break-all font-mono text-[11px] leading-relaxed text-foreground">
+            {[
+              `FB.init(${JSON.stringify(FB_INIT_PARAMS, null, 2)})`,
+              `FB.login(callback, ${JSON.stringify(FB_LOGIN_OPTIONS, null, 2)})`,
+              `scope: (not sent)`,
+              dialogParams
+                ? `Last dialog URL parameters:\n${JSON.stringify(dialogParams, null, 2)}`
+                : 'Last dialog URL parameters: (click Connect WhatsApp first)',
+              sessionSeen === null
+                ? null
+                : `WA_EMBEDDED_SIGNUP message received: ${sessionSeen ? 'yes' : 'no'}`,
+            ]
+              .filter(Boolean)
+              .join('\n\n')}
+          </pre>
+        </details>
       </CardContent>
     </Card>
   );

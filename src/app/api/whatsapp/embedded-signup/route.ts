@@ -138,6 +138,7 @@ export async function POST(request: Request) {
       page_url?: unknown
       dialog_redirect_uri?: unknown
       dialog_fallback_redirect_uri?: unknown
+      dialog_params?: unknown
       code?: unknown
       waba_id?: unknown
       phone_number_id?: unknown
@@ -235,6 +236,17 @@ export async function POST(request: Request) {
       typeof value === 'string' && value.length <= 2048 ? value : null
     const dialogRedirectUri = text(body?.dialog_redirect_uri)
     const dialogFallbackRedirectUri = text(body?.dialog_fallback_redirect_uri)
+    // Diagnostics only — a handful of short strings, echoed back as sent.
+    const dialogParams: Record<string, string> = {}
+    if (body?.dialog_params && typeof body.dialog_params === 'object') {
+      for (const [key, value] of Object.entries(
+        body.dialog_params as Record<string, unknown>,
+      ).slice(0, 12)) {
+        if (typeof value === 'string' && key.length <= 40) {
+          dialogParams[key] = value.slice(0, 300)
+        }
+      }
+    }
     const pageUrl = text(body?.page_url)
     const sessionInfoReceived = event !== null
 
@@ -269,6 +281,7 @@ export async function POST(request: Request) {
       session_info: sessionInfoReceived ? 'received' : 'missing',
       dialog_redirect_uri: dialogRedirectUri,
       dialog_fallback_redirect_uri: dialogFallbackRedirectUri,
+      dialog_params: dialogParams,
       page_url: pageUrl,
     }
     console.log('[whatsapp/embedded-signup] redirect_uri choice', exchangeDiagnostics)
