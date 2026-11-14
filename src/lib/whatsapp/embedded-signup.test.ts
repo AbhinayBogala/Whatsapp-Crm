@@ -106,6 +106,45 @@ describe('exchangeCodeForToken', () => {
     expect(fetchMock).toHaveBeenCalledTimes(2)
   })
 
+  it('retries once with an empty redirect_uri when Meta reports a redirect_uri mismatch', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(
+        jsonResponse(
+          { error: { message: 'Error validating verification code. Please make sure your redirect_uri is identical to the one you used in the OAuth dialog request', code: 100, error_subcode: 36008 } },
+          400,
+        ),
+      )
+      .mockResolvedValueOnce(jsonResponse({ access_token: 'biz-token' }))
+    vi.stubGlobal('fetch', fetchMock)
+
+    const result = await exchangeCodeForToken({ code: 'c', appId: '1', appSecrets: ['s'] })
+
+    expect(result.accessToken).toBe('biz-token')
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+    const [first] = fetchMock.mock.calls[0] as unknown as [URL]
+    const [second] = fetchMock.mock.calls[1] as unknown as [URL]
+    expect(first.searchParams.has('redirect_uri')).toBe(false)
+    expect(second.searchParams.get('redirect_uri')).toBe('')
+    expect(second.searchParams.get('code')).toBe('c')
+  })
+
+  it('stops after the empty redirect_uri attempt when Meta still refuses', async () => {
+    const fetchMock = vi.fn(async () =>
+      jsonResponse(
+        { error: { message: 'Error validating verification code. Please make sure your redirect_uri is identical to the one you used in the OAuth dialog request', code: 100, error_subcode: 36008, fbtrace_id: 'T' } },
+        400,
+      ),
+    )
+    vi.stubGlobal('fetch', fetchMock)
+
+    await expect(
+      exchangeCodeForToken({ code: 'c', appId: '1', appSecrets: ['a', 'b'] }),
+    ).rejects.toMatchObject({ name: 'MetaApiError', code: 100, subcode: 36008 })
+    // No redirect_uri, then empty redirect_uri — and never the second secret.
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+  })
+
   it('does not burn the remaining secrets on an expired code', async () => {
     const fetchMock = vi.fn(async () =>
       jsonResponse(

@@ -94,13 +94,30 @@ interface TokenResponse {
 }
 
 /**
+ * Meta's "Error validating verification code. Please make sure your
+ * redirect_uri is identical to the one you used in the OAuth dialog
+ * request." — code 100, subcode 36008.
+ */
+function isRedirectUriMismatch(error: MetaApiError): boolean {
+  return error.subcode === 36008 || /redirect_uri/i.test(error.message)
+}
+
+/**
  * Exchange the FB.login `code` for the customer's business token.
  *
  * GET /oauth/access_token with client_id, client_secret and code — and
- * deliberately NO redirect_uri: codes issued through the JavaScript SDK
- * popup are not bound to one, and sending it makes Meta reject the
- * exchange. The code lives for about 30 seconds, so callers must get
- * here without delay.
+ * NO redirect_uri parameter: a code issued through the JavaScript SDK
+ * popup is not bound to a page URL.
+ *
+ * Some popups do bind the code to an EMPTY redirect_uri, and then Meta
+ * refuses the request above with a redirect_uri mismatch. Only in that
+ * case the exchange is sent once more with `redirect_uri=` (empty). A
+ * mismatch is refused before the code is redeemed, so this is not a
+ * second use of it.
+ *
+ * The code lives for about 30 seconds and is single-use, so callers
+ * must get here without delay and must not call this twice for one
+ * code.
  */
 export async function exchangeCodeForToken(args: {
   code: string
@@ -108,13 +125,17 @@ export async function exchangeCodeForToken(args: {
   appSecrets: readonly string[]
 }): Promise<ExchangedToken> {
   const { code, appId, appSecrets } = args
-  let lastError: MetaApiError | null = null
 
-  for (const secret of appSecrets) {
+  /** One request. `redirectUri` undefined = the parameter is left out. */
+  const request = async (
+    secret: string,
+    redirectUri?: string,
+  ): Promise<ExchangedToken | MetaApiError> => {
     const url = new URL(`https://graph.facebook.com/${GRAPH_VERSION}/oauth/access_token`)
     url.searchParams.set('client_id', appId)
     url.searchParams.set('client_secret', secret)
     url.searchParams.set('code', code)
+    if (redirectUri !== undefined) url.searchParams.set('redirect_uri', redirectUri)
 
     const response = await fetch(url, { method: 'GET', cache: 'no-store' })
     let body: TokenResponse = {}
@@ -131,7 +152,7 @@ export async function exchangeCodeForToken(args: {
       }
     }
 
-    lastError = new MetaApiError(
+    return new MetaApiError(
       body.error?.message || `Meta API error: ${response.status}`,
       {
         code: typeof body.error?.code === 'number' ? body.error.code : null,
@@ -144,6 +165,26 @@ export async function exchangeCodeForToken(args: {
         httpStatus: response.status,
       },
     )
+  }
+
+  let lastError: MetaApiError | null = null
+
+  for (const secret of appSecrets) {
+    let result = await request(secret)
+
+    if (result instanceof MetaApiError && isRedirectUriMismatch(result)) {
+      console.warn(
+        '[embedded-signup] code exchange without redirect_uri was refused as a mismatch; retrying once with an empty redirect_uri',
+        { fbtrace_id: result.fbtraceId },
+      )
+      result = await request(secret, '')
+      if (!(result instanceof MetaApiError)) {
+        console.warn('[embedded-signup] code exchange succeeded with an empty redirect_uri')
+      }
+    }
+
+    if (!(result instanceof MetaApiError)) return result
+    lastError = result
 
     // Only a wrong client_secret (code 1 / 101 "Error validating client
     // secret") is worth retrying with the next secret. Anything else —
