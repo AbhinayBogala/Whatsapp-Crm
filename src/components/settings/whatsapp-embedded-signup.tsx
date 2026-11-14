@@ -34,7 +34,7 @@ import { toast } from 'sonner';
 import { CheckCircle2, Loader2, MessageCircle } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import { NoAutofillInput } from '@/components/settings/no-autofill-input';
 import { Label } from '@/components/ui/label';
 import {
   Card,
@@ -120,6 +120,10 @@ export function WhatsAppEmbeddedSignup({
   useEffect(() => {
     pinRef.current = pin;
   }, [pin]);
+  // True only once the user has typed or pasted into the PIN field
+  // themselves. A PIN the browser autofilled must never be sent: it
+  // would become the number's two-step verification PIN.
+  const pinTypedRef = useRef(false);
 
   // ---- 1. Load + init the SDK --------------------------------
   useEffect(() => {
@@ -180,7 +184,7 @@ export function WhatsAppEmbeddedSignup({
           waba_id: session?.wabaId ?? undefined,
           phone_number_id: session?.phoneNumberId ?? undefined,
           event: session?.event,
-          pin: pinRef.current || undefined,
+          pin: (pinTypedRef.current && pinRef.current) || undefined,
         }),
       });
       const payload = (await res.json().catch(() => null)) as {
@@ -193,6 +197,8 @@ export function WhatsAppEmbeddedSignup({
           step?: string | null;
           fbtrace_id?: string | null;
           message?: string | null;
+          sent_params?: string[] | null;
+          client_id?: string | null;
         } | null;
       } | null;
 
@@ -206,6 +212,12 @@ export function WhatsAppEmbeddedSignup({
               meta.step ? `${t('metaErrorStep')}: ${meta.step}` : null,
               meta.code != null ? `${t('metaErrorCode')}: ${meta.code}` : null,
               meta.fbtrace_id ? `${t('metaErrorTrace')}: ${meta.fbtrace_id}` : null,
+              // Exactly which parameters the code exchange sent (names
+              // only) and for which app — to check against Meta's error.
+              meta.sent_params?.length
+                ? `params: ${meta.sent_params.join(', ')}`
+                : null,
+              meta.client_id ? `client_id: ${meta.client_id}` : null,
             ]
               .filter(Boolean)
               .join(' · ')
@@ -297,7 +309,7 @@ export function WhatsAppEmbeddedSignup({
   const launch = () => {
     const FB = window.FB;
     if (!FB) return;
-    if (pin && !/^\d{6}$/.test(pin)) {
+    if (pinTypedRef.current && pin && !/^\d{6}$/.test(pin)) {
       toast.error(t('embeddedPinInvalid'));
       return;
     }
@@ -380,11 +392,19 @@ export function WhatsAppEmbeddedSignup({
           <Label htmlFor="embedded-signup-pin" className="text-foreground">
             {t('embeddedPinLabel')}
           </Label>
-          <Input
+          <NoAutofillInput
+            secret
             id="embedded-signup-pin"
+            name="wa-embedded-signup-registration-pin"
+            type="text"
             inputMode="numeric"
-            autoComplete="off"
             maxLength={6}
+            onKeyDown={() => {
+              pinTypedRef.current = true;
+            }}
+            onPaste={() => {
+              pinTypedRef.current = true;
+            }}
             placeholder="••••••"
             value={pin}
             disabled={disabled || busy}

@@ -20,9 +20,9 @@ The manual credentials form stays available next to it.
    callback with a `code` that is valid for about 30 seconds.
 3. The browser posts both to `POST /api/whatsapp/embedded-signup`.
 4. The server, in order:
-   - exchanges the code for the customer's business token (App ID + App
-     Secret, no `redirect_uri`; if Meta answers with a `redirect_uri`
-     mismatch, once more with an empty `redirect_uri`);
+   - exchanges the code for the customer's business token — one request
+     with `client_id`, `client_secret` and `code`, no `redirect_uri`, never
+     retried. The parameter names sent are logged and shown with any error;
    - checks the token can read that phone number and that the number is
      under that WABA;
    - subscribes your app to the customer's WABA (`subscribed_apps`);

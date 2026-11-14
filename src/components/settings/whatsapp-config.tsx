@@ -19,6 +19,7 @@ import { useAuth } from '@/hooks/use-auth';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { NoAutofillInput } from '@/components/settings/no-autofill-input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -818,7 +819,8 @@ export function WhatsAppConfig() {
           <CardContent className="space-y-4">
             <div className="space-y-2">
               <Label className="text-muted-foreground">{t('phoneNumberId')}</Label>
-              <Input
+              <NoAutofillInput
+                name="wa-phone-number-id"
                 placeholder={t('phoneNumberIdPlaceholder')}
                 value={phoneNumberId}
                 onChange={(e) => setPhoneNumberId(e.target.value)}
@@ -828,7 +830,8 @@ export function WhatsAppConfig() {
 
             <div className="space-y-2">
               <Label className="text-muted-foreground">{t('wabaId')}</Label>
-              <Input
+              <NoAutofillInput
+                name="wa-business-account-id"
                 placeholder={t('wabaIdPlaceholder')}
                 value={wabaId}
                 onChange={(e) => setWabaId(e.target.value)}
@@ -839,7 +842,9 @@ export function WhatsAppConfig() {
             <div className="space-y-2">
               <Label className="text-muted-foreground">{t('accessToken')}</Label>
               <div className="relative">
-                <Input
+                <NoAutofillInput
+                  secret
+                  name="wa-cloud-api-token"
                   type={showToken ? 'text' : 'password'}
                   placeholder={t('accessTokenPlaceholder')}
                   value={accessToken}
@@ -872,7 +877,8 @@ export function WhatsAppConfig() {
 
             <div className="space-y-2">
               <Label className="text-muted-foreground">{t('webhookVerifyToken')}</Label>
-              <Input
+              <NoAutofillInput
+                name="wa-webhook-verify-token"
                 placeholder={t('webhookVerifyTokenPlaceholder')}
                 value={verifyToken}
                 onChange={(e) => {
@@ -899,7 +905,9 @@ export function WhatsAppConfig() {
                 {t('twoStepPin')}
                 <span className="ml-1 text-muted-foreground">{t('optional')}</span>
               </Label>
-              <Input
+              <NoAutofillInput
+                secret
+                name="wa-two-step-registration-pin"
                 type="text"
                 inputMode="numeric"
                 maxLength={6}

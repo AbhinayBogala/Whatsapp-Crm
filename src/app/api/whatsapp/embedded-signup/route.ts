@@ -61,6 +61,7 @@ import {
   phoneNumberBelongsToWaba,
 } from '@/lib/whatsapp/waba-pairing'
 import {
+  CodeExchangeError,
   embeddedSignupCredentials,
   exchangeCodeForToken,
   generateRegistrationPin,
@@ -189,9 +190,13 @@ export async function POST(request: Request) {
       expiresIn = exchanged.expiresIn
     } catch (err) {
       const meta = err instanceof MetaApiError ? err : null
+      const sent = err instanceof CodeExchangeError ? err : null
       console.error('[whatsapp/embedded-signup] code exchange failed:', meta?.message ?? err, {
         code: meta?.code ?? null,
+        subcode: meta?.subcode ?? null,
         fbtrace_id: meta?.fbtraceId ?? null,
+        sent_params: sent?.sentParams ?? null,
+        client_id: sent?.clientId ?? null,
       })
       return NextResponse.json(
         {
@@ -203,6 +208,10 @@ export async function POST(request: Request) {
             step: 'exchange_code',
             field: null,
             message: meta?.message ?? 'Code exchange failed',
+            // Parameter names the exchange sent, and the app id — both
+            // public — so the request can be checked against Meta's error.
+            sent_params: sent?.sentParams ?? null,
+            client_id: sent?.clientId ?? null,
           },
         },
         { status: 400 },

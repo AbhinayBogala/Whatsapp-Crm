@@ -106,30 +106,7 @@ describe('exchangeCodeForToken', () => {
     expect(fetchMock).toHaveBeenCalledTimes(2)
   })
 
-  it('retries once with an empty redirect_uri when Meta reports a redirect_uri mismatch', async () => {
-    const fetchMock = vi
-      .fn()
-      .mockResolvedValueOnce(
-        jsonResponse(
-          { error: { message: 'Error validating verification code. Please make sure your redirect_uri is identical to the one you used in the OAuth dialog request', code: 100, error_subcode: 36008 } },
-          400,
-        ),
-      )
-      .mockResolvedValueOnce(jsonResponse({ access_token: 'biz-token' }))
-    vi.stubGlobal('fetch', fetchMock)
-
-    const result = await exchangeCodeForToken({ code: 'c', appId: '1', appSecrets: ['s'] })
-
-    expect(result.accessToken).toBe('biz-token')
-    expect(fetchMock).toHaveBeenCalledTimes(2)
-    const [first] = fetchMock.mock.calls[0] as unknown as [URL]
-    const [second] = fetchMock.mock.calls[1] as unknown as [URL]
-    expect(first.searchParams.has('redirect_uri')).toBe(false)
-    expect(second.searchParams.get('redirect_uri')).toBe('')
-    expect(second.searchParams.get('code')).toBe('c')
-  })
-
-  it('stops after the empty redirect_uri attempt when Meta still refuses', async () => {
+  it('sends the code once, with no redirect_uri, even when Meta reports a redirect_uri mismatch', async () => {
     const fetchMock = vi.fn(async () =>
       jsonResponse(
         { error: { message: 'Error validating verification code. Please make sure your redirect_uri is identical to the one you used in the OAuth dialog request', code: 100, error_subcode: 36008, fbtrace_id: 'T' } },
@@ -137,12 +114,36 @@ describe('exchangeCodeForToken', () => {
       ),
     )
     vi.stubGlobal('fetch', fetchMock)
+    const log = vi.spyOn(console, 'log').mockImplementation(() => {})
 
-    await expect(
-      exchangeCodeForToken({ code: 'c', appId: '1', appSecrets: ['a', 'b'] }),
-    ).rejects.toMatchObject({ name: 'MetaApiError', code: 100, subcode: 36008 })
-    // No redirect_uri, then empty redirect_uri — and never the second secret.
-    expect(fetchMock).toHaveBeenCalledTimes(2)
+    const error = await exchangeCodeForToken({
+      code: 'the-code',
+      appId: '123',
+      appSecrets: ['secret-a', 'secret-b'],
+    }).catch((e: unknown) => e)
+
+    // One request: no retry, no empty redirect_uri, no second secret.
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    const [url] = fetchMock.mock.calls[0] as unknown as [URL]
+    expect([...url.searchParams.keys()]).toEqual(['client_id', 'client_secret', 'code'])
+    expect(url.searchParams.has('redirect_uri')).toBe(false)
+
+    // The error says what was sent — names only.
+    expect(error).toMatchObject({
+      name: 'MetaApiError',
+      code: 100,
+      subcode: 36008,
+      sentParams: ['client_id', 'client_secret', 'code'],
+      clientId: '123',
+    })
+
+    // The log names the parameters and never carries the secret or code.
+    const logged = JSON.stringify(log.mock.calls)
+    expect(logged).toContain('"params":["client_id","client_secret","code"]')
+    expect(logged).toContain('"has_redirect_uri":false')
+    expect(logged).not.toContain('secret-a')
+    expect(logged).not.toContain('the-code')
+    log.mockRestore()
   })
 
   it('does not burn the remaining secrets on an expired code', async () => {
