@@ -4,7 +4,7 @@ import { LEGAL } from "../legal";
 export const metadata: Metadata = { title: "Privacy Policy" };
 
 export default function PrivacyPage() {
-  const { product, business, contactEmail, updated } = LEGAL;
+  const { product, business, contactEmail, address, phone, udyam, updated } = LEGAL;
   return (
     <>
       <h1>Privacy Policy</h1>
@@ -66,6 +66,13 @@ export default function PrivacyPage() {
       <p>
         Questions about this policy:{" "}
         <a className="underline" href={`mailto:${contactEmail}`}>{contactEmail}</a>
+      </p>
+      <p>
+        {business} (Udyam {udyam})
+        <br />
+        {address}
+        <br />
+        Phone: {phone}
       </p>
     </>
   );

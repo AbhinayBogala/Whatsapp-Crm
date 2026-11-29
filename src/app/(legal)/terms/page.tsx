@@ -4,7 +4,7 @@ import { LEGAL } from "../legal";
 export const metadata: Metadata = { title: "Terms of Service" };
 
 export default function TermsPage() {
-  const { product, business, contactEmail, updated } = LEGAL;
+  const { product, business, contactEmail, address, phone, updated } = LEGAL;
   return (
     <>
       <h1>Terms of Service</h1>
@@ -51,6 +51,11 @@ export default function TermsPage() {
 
       <h2>Contact</h2>
       <p>
+        {business}
+        <br />
+        {address}
+        <br />
+        Phone: {phone} ·{" "}
         <a className="underline" href={`mailto:${contactEmail}`}>{contactEmail}</a>
       </p>
     </>
