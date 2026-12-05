@@ -3560,19 +3560,24 @@
     "cancelled": "Mensagem agendada cancelada",
     "cancel": "Cancelar",
     "title": "Enviar depois",
-    "description": "A mensagem é enviada automaticamente no horário escolhido.",
+    "description": "A mensagem é enviada automaticamente no horário escolhido, até 24 horas à frente.",
     "bodyPlaceholder": "Digite a mensagem…",
     "preset": {
       "1h": "Em 1 hora",
       "3h": "Em 3 horas",
-      "tomorrow": "Amanhã",
-      "next_week": "Próxima semana"
+      "8h": "Em 8 horas",
+      "24h": "Em 24 horas"
     },
     "when": "Enviar às",
     "windowNote": "O WhatsApp só permite mensagens livres até 24 horas após a última mensagem do cliente. Se essa janela tiver fechado, a mensagem não é enviada e você é avisado.",
     "close": "Fechar",
     "schedule": "Agendar",
     "timeNow": "Hora atual: {time} ({zone})",
-    "willSend": "Será enviada: {time}"
+    "willSend": "Será enviada: {time}",
+    "problem": {
+      "invalid": "Escolha uma data e hora válidas.",
+      "past": "Escolha um horário pelo menos 2 minutos a partir de agora.",
+      "tooFar": "Enviar depois funciona até 24 horas à frente."
+    }
   }
 }

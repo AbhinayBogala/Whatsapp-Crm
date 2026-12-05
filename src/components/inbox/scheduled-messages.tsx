@@ -17,12 +17,16 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { createClient } from "@/lib/supabase/client";
-import { snoozePresetUntil, validateSnoozeUntil } from "@/lib/conversations/snooze";
+import {
+  SEND_LATER_MAX_MS,
+  SEND_LATER_PRESETS,
+  sendLaterPresetAt,
+  validateSendLaterAt,
+} from "@/lib/conversations/send-later";
 import { dispatchDueScheduled } from "@/lib/conversations/scheduled-client";
 import { cn } from "@/lib/utils";
 import type { ScheduledMessage } from "@/types";
 
-const PRESETS = ["1h", "3h", "tomorrow", "next_week"] as const;
 const BODY_MAX = 4096;
 
 /**
@@ -99,7 +103,7 @@ export function ScheduledMessages({
   useEffect(() => {
     if (!draft) return;
     setBody(draft.text);
-    setWhen(format(snoozePresetUntil("1h"), "yyyy-MM-dd'T'HH:mm"));
+    setWhen(format(sendLaterPresetAt("1h"), "yyyy-MM-dd'T'HH:mm"));
   }, [draft]);
 
   async function save() {
@@ -109,9 +113,9 @@ export function ScheduledMessages({
       return;
     }
     const sendAt = new Date(when);
-    const problem = validateSnoozeUntil(sendAt);
+    const problem = validateSendLaterAt(sendAt);
     if (problem) {
-      toast.error(problem);
+      toast.error(t(`problem.${problem}`));
       return;
     }
     if (!accountId || !userId) return;
@@ -209,8 +213,8 @@ export function ScheduledMessages({
           />
 
           <div className="flex flex-wrap gap-1.5">
-            {PRESETS.map((p) => {
-              const at = snoozePresetUntil(p);
+            {SEND_LATER_PRESETS.map((p) => {
+              const at = sendLaterPresetAt(p);
               const value = format(at, "yyyy-MM-dd'T'HH:mm");
               return (
                 <button
@@ -233,6 +237,7 @@ export function ScheduledMessages({
             type="datetime-local"
             value={when}
             min={format(new Date(), "yyyy-MM-dd'T'HH:mm")}
+            max={format(new Date(Date.now() + SEND_LATER_MAX_MS), "yyyy-MM-dd'T'HH:mm")}
             onChange={(e) => setWhen(e.target.value)}
             aria-label={t("when")}
           />

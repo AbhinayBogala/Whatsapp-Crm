@@ -3560,19 +3560,24 @@
     "cancelled": "Mensaje programado cancelado",
     "cancel": "Cancelar",
     "title": "Enviar más tarde",
-    "description": "El mensaje se envía automáticamente a la hora que elijas.",
+    "description": "El mensaje se envía automáticamente a la hora que elijas, hasta 24 horas después.",
     "bodyPlaceholder": "Escribe el mensaje…",
     "preset": {
       "1h": "En 1 hora",
       "3h": "En 3 horas",
-      "tomorrow": "Mañana",
-      "next_week": "La próxima semana"
+      "8h": "En 8 horas",
+      "24h": "En 24 horas"
     },
     "when": "Enviar a las",
     "windowNote": "WhatsApp solo permite mensajes libres dentro de las 24 horas posteriores al último mensaje del cliente. Si esa ventana se ha cerrado, el mensaje no se envía y se te avisa.",
     "close": "Cerrar",
     "schedule": "Programar",
     "timeNow": "Hora actual: {time} ({zone})",
-    "willSend": "Se enviará: {time}"
+    "willSend": "Se enviará: {time}",
+    "problem": {
+      "invalid": "Elige una fecha y hora válidas.",
+      "past": "Elige una hora al menos 2 minutos después de ahora.",
+      "tooFar": "Enviar más tarde funciona hasta 24 horas antes."
+    }
   }
 }

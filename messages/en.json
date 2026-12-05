@@ -3560,19 +3560,24 @@
     "cancelled": "Scheduled message cancelled",
     "cancel": "Cancel",
     "title": "Send later",
-    "description": "The message is sent automatically at the time you pick.",
+    "description": "The message is sent automatically at the time you pick, up to 24 hours ahead.",
     "bodyPlaceholder": "Type the message…",
     "preset": {
       "1h": "In 1 hour",
       "3h": "In 3 hours",
-      "tomorrow": "Tomorrow",
-      "next_week": "Next week"
+      "8h": "In 8 hours",
+      "24h": "In 24 hours"
     },
     "when": "Send at",
-    "windowNote": "WhatsApp only allows free-form messages within 24 hours of the customer's last message. If that window has closed by then, the message is not sent and you are notified.",
+    "windowNote": "WhatsApp only allows free-form messages within 24 hours of the customer's last message. If that window has closed by the time you pick, the message is not sent and you are notified.",
     "close": "Close",
     "schedule": "Schedule",
     "timeNow": "Time now: {time} ({zone})",
-    "willSend": "Will be sent: {time}"
+    "willSend": "Will be sent: {time}",
+    "problem": {
+      "invalid": "Pick a valid date and time.",
+      "past": "Pick a time at least 2 minutes from now.",
+      "tooFar": "Send later works up to 24 hours ahead."
+    }
   }
 }
