@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState, type ReactNode } from "react";
-import { CornerUpLeft, Copy, SmilePlus } from "lucide-react";
+import { CornerUpLeft, Copy, FileAudio, Languages, SmilePlus, Star } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { shouldOpenTouchToolbar } from "@/lib/inbox/context-menu";
@@ -25,6 +25,15 @@ interface MessageActionsProps {
   message: Message;
   onReply: () => void;
   onReact: (emoji: string) => void;
+  /** Star / unstar for this teammate (migration 066). */
+  starred?: boolean;
+  onToggleStar?: () => void;
+  /** Customer text: translate into the agent's language. */
+  onTranslate?: () => void;
+  /** Voice note: turn into text. */
+  onTranscribe?: () => void;
+  /** Shown under the bubble: a translation or a transcript. */
+  footer?: ReactNode;
   children: ReactNode;
 }
 
@@ -37,6 +46,11 @@ export function MessageActions({
   message,
   onReply,
   onReact,
+  starred = false,
+  onToggleStar,
+  onTranslate,
+  onTranscribe,
+  footer,
   children,
 }: MessageActionsProps) {
   const t = useTranslations("Inbox.actions");
@@ -125,13 +139,19 @@ export function MessageActions({
     setTouchOpen(false);
   };
 
+  const runAndClose = (fn?: () => void) => () => {
+    fn?.();
+    setTouchOpen(false);
+  };
+
   // Row alignment lives here (not in MessageBubble) so the `group/actions`
   // hover region matches the bubble's content width — hovering empty space
   // in the row no longer reveals the toolbar.
   return (
     <div
+      id={`msg-${message.id}`}
       className={cn(
-        "flex w-full",
+        "flex w-full scroll-mt-20",
         isAgent ? "justify-end" : "justify-start",
       )}
       onPointerDown={(e) => {
@@ -173,6 +193,16 @@ export function MessageActions({
           </span>
         )}
         {children}
+        {starred && (
+          <Star
+            aria-label={t("starred")}
+            className={cn(
+              "absolute -bottom-1 h-3.5 w-3.5 fill-amber-400 text-amber-400 drop-shadow",
+              isAgent ? "-left-1.5" : "-right-1.5",
+            )}
+          />
+        )}
+        {footer}
       <div
         data-touch-open={touchOpen || pickerOpen ? "true" : undefined}
         className={cn(
@@ -222,6 +252,39 @@ export function MessageActions({
         >
           <Copy className="h-3.5 w-3.5" />
         </button>
+        {onToggleStar && (
+          <button
+            type="button"
+            onClick={runAndClose(onToggleStar)}
+            className="flex h-5 w-5 items-center justify-center rounded-full text-popover-foreground hover:bg-muted hover:text-foreground"
+            aria-label={starred ? t("unstar") : t("star")}
+            title={starred ? t("unstar") : t("star")}
+          >
+            <Star className={cn("h-3.5 w-3.5", starred && "fill-amber-400 text-amber-400")} />
+          </button>
+        )}
+        {onTranslate && (
+          <button
+            type="button"
+            onClick={runAndClose(onTranslate)}
+            className="flex h-5 w-5 items-center justify-center rounded-full text-popover-foreground hover:bg-muted hover:text-foreground"
+            aria-label={t("translate")}
+            title={t("translate")}
+          >
+            <Languages className="h-3.5 w-3.5" />
+          </button>
+        )}
+        {onTranscribe && (
+          <button
+            type="button"
+            onClick={runAndClose(onTranscribe)}
+            className="flex h-5 w-5 items-center justify-center rounded-full text-popover-foreground hover:bg-muted hover:text-foreground"
+            aria-label={t("transcribe")}
+            title={t("transcribe")}
+          >
+            <FileAudio className="h-3.5 w-3.5" />
+          </button>
+        )}
       </div>
       </div>
     </div>

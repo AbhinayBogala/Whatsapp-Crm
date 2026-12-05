@@ -10,6 +10,7 @@ import {
 import type { AutomationContext } from '@/lib/automations/engine'
 import { dispatchDueScheduledBroadcasts } from '@/lib/whatsapp/broadcast-schedule'
 import { wakeDueSnoozes } from '@/lib/conversations/snooze-server'
+import { dispatchDueScheduledMessages } from '@/lib/conversations/scheduled-server'
 
 // Scheduled broadcasts are sent in after() below and can take a couple
 // of minutes, so allow the longer run time.
@@ -67,6 +68,13 @@ export async function GET(request: Request) {
       if (woke > 0) console.info('[cron] snoozes ended:', woke)
     } catch (err) {
       console.error('[cron] snooze wake failed:', err instanceof Error ? err.message : err)
+    }
+    // Messages agents scheduled to send later (migration 066).
+    try {
+      const result = await dispatchDueScheduledMessages(supabaseAdmin())
+      if (result.sent + result.failed > 0) console.info('[cron] scheduled messages:', result)
+    } catch (err) {
+      console.error('[cron] scheduled messages failed:', err instanceof Error ? err.message : err)
     }
   })
 

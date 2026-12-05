@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useLayoutEffect, useCallback, useRef, useMemo } from "react";
+import { useState, useEffect, useLayoutEffect, useCallback, useRef, useMemo, type ReactNode } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { usePresence } from "@/hooks/use-presence";
@@ -19,9 +19,10 @@ import type {
   ConversationNote,
   ProductMessagePayload,
 } from "@/types";
-import { SnoozeMenu } from "./snooze-menu";
 import { HeaderSlot } from "@/components/layout/header-slot";
 import { NoteBubble } from "./note-composer";
+import { ScheduledMessages } from "./scheduled-messages";
+import { StarredDialog } from "./starred-dialog";
 import { commercePreviewText } from "@/lib/commerce/catalog";
 import { isSnoozed } from "@/lib/conversations/snooze";
 import {
@@ -36,6 +37,9 @@ import {
   PanelRightClose,
   Trash2,
   AlarmClock,
+  Star,
+  Loader2 as LoaderIcon,
+  X as CloseIcon,
 } from "lucide-react";
 import {
   Dialog,
@@ -46,7 +50,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { format, isToday, isYesterday, differenceInHours } from "date-fns";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { Badge } from "@/components/ui/badge";
 import {
   DropdownMenu,
@@ -235,12 +239,13 @@ export function MessageThread({
   const tTimer = useTranslations("Inbox.sessionTimer");
   const tQuote = useTranslations("Inbox.replyQuote");
 
-  const { user, isOwner } = useAuth();
+  const { user, isOwner, accountId } = useAuth();
   const { getPresence, getRow, now } = usePresence();
   const [loading, setLoading] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
+  const scrollContentRef = useRef<HTMLDivElement>(null);
   const scrollAnchorRef = useRef<{ scrollHeight: number; scrollTop: number } | null>(null);
   // Is the reader at (or within a few lines of) the newest message?
   // True → the view follows new messages and layout changes. False →
@@ -389,6 +394,208 @@ export function MessageThread({
       void supabase.removeChannel(channel);
     };
   }, [conversationIdForNotes, resyncToken]);
+
+  // ---- Stars, translations, voice-to-text, send later (migration 066) ----
+  const locale = useLocale();
+  const tX = useTranslations("ChatExtras");
+  const [starredIds, setStarredIds] = useState<Set<string>>(() => new Set());
+  const [starredOpen, setStarredOpen] = useState(false);
+  const [extras, setExtras] = useState<Record<string, MessageExtra>>({});
+  const [scheduleDraft, setScheduleDraft] = useState<{ text: string; clear: () => void } | null>(null);
+
+  useEffect(() => {
+    if (!conversationIdForNotes || !user?.id) return;
+    let cancelled = false;
+    createClient()
+      .from("starred_messages")
+      .select("message_id")
+      .eq("conversation_id", conversationIdForNotes)
+      .then(({ data, error }) => {
+        if (cancelled || error) return;
+        setStarredIds(new Set((data ?? []).map((r: { message_id: string }) => r.message_id)));
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [conversationIdForNotes, user?.id, resyncToken]);
+
+  const dropExtra = useCallback((id: string) => {
+    setExtras((prev) => {
+      const next = { ...prev };
+      delete next[id];
+      return next;
+    });
+  }, []);
+
+  const handleToggleStar = useCallback(
+    async (msg: Message) => {
+      if (!user?.id || !accountId || !conversationIdForNotes) return;
+      const wasStarred = starredIds.has(msg.id);
+      const flip = (prev: Set<string>, on: boolean) => {
+        const next = new Set(prev);
+        if (on) next.add(msg.id);
+        else next.delete(msg.id);
+        return next;
+      };
+      setStarredIds((prev) => flip(prev, !wasStarred));
+      const supabase = createClient();
+      const { error } = wasStarred
+        ? await supabase.from("starred_messages").delete().eq("message_id", msg.id).eq("user_id", user.id)
+        : await supabase.from("starred_messages").insert({
+            message_id: msg.id,
+            user_id: user.id,
+            account_id: accountId,
+            conversation_id: conversationIdForNotes,
+          });
+      if (error) {
+        setStarredIds((prev) => flip(prev, wasStarred));
+        toast.error(tX("starFailed"));
+      }
+    },
+    [user?.id, accountId, conversationIdForNotes, starredIds, tX],
+  );
+
+  const aiError = useCallback(
+    (data: { code?: string; error?: string }, fallback: string) => {
+      toast.error(data.code === "ai_not_configured" ? tX("aiNotConfigured") : data.error || fallback);
+    },
+    [tX],
+  );
+
+  const handleTranslate = useCallback(
+    async (msg: Message) => {
+      const text = msg.content_text?.trim();
+      if (!text) return;
+      setExtras((prev) => ({ ...prev, [msg.id]: { kind: "translation", loading: true } }));
+      try {
+        const res = await fetch("/api/ai/translate", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ text, to: "agent", language: locale }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          aiError(data, tX("translateFailed"));
+          dropExtra(msg.id);
+          return;
+        }
+        setExtras((prev) => ({ ...prev, [msg.id]: { kind: "translation", text: String(data.translation ?? "") } }));
+      } catch {
+        toast.error(tX("aiUnreachable"));
+        dropExtra(msg.id);
+      }
+    },
+    [locale, aiError, dropExtra, tX],
+  );
+
+  const handleTranscribe = useCallback(
+    async (msg: Message) => {
+      setExtras((prev) => ({ ...prev, [msg.id]: { kind: "transcript", loading: true } }));
+      try {
+        const res = await fetch("/api/ai/transcribe", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ message_id: msg.id }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          aiError(data, tX("transcribeFailed"));
+          dropExtra(msg.id);
+          return;
+        }
+        const transcript = String(data.transcript ?? "").trim();
+        if (!transcript) {
+          toast.error(tX("transcribeEmpty"));
+          dropExtra(msg.id);
+          return;
+        }
+        dropExtra(msg.id);
+        onUpdateMessage(msg.id, { transcript });
+      } catch {
+        toast.error(tX("aiUnreachable"));
+        dropExtra(msg.id);
+      }
+    },
+    [aiError, dropExtra, onUpdateMessage, tX],
+  );
+
+  // The agent's typed reply, into the customer's language.
+  const handleTranslateDraft = useCallback(
+    async (text: string): Promise<string | null> => {
+      if (!conversationIdForNotes) return null;
+      try {
+        const res = await fetch("/api/ai/translate", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ text, to: "customer", conversation_id: conversationIdForNotes }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          aiError(data, tX("translateFailed"));
+          return null;
+        }
+        return String(data.translation ?? "").trim() || null;
+      } catch {
+        toast.error(tX("aiUnreachable"));
+        return null;
+      }
+    },
+    [conversationIdForNotes, aiError, tX],
+  );
+
+  // Starred list → scroll to that message and flash it.
+  const jumpToMessage = useCallback(
+    (messageId: string) => {
+      const el = document.getElementById(`msg-${messageId}`);
+      if (!el) {
+        toast.info(tX("notLoaded"));
+        return;
+      }
+      el.scrollIntoView({ behavior: "smooth", block: "center" });
+      el.classList.add("animate-pulse");
+      window.setTimeout(() => el.classList.remove("animate-pulse"), 1600);
+    },
+    [tX],
+  );
+
+  const footerFor = (msg: Message, isAgentMsg: boolean) => {
+    const extra = extras[msg.id];
+    const blocks: ReactNode[] = [];
+    if (msg.content_type === "audio" && !isTempMessage(msg)) {
+      if (msg.transcript) {
+        blocks.push(<ExtraBox key="t" label={tX("transcriptLabel")} text={msg.transcript} />);
+      } else if (extra?.kind === "transcript") {
+        blocks.push(<ExtraBox key="t" label={tX("transcribing")} loading />);
+      } else {
+        blocks.push(
+          <button
+            key="t"
+            type="button"
+            onClick={() => void handleTranscribe(msg)}
+            className="text-[11px] font-medium text-primary hover:underline"
+          >
+            {tX("voiceToText")}
+          </button>,
+        );
+      }
+    }
+    if (extra?.kind === "translation") {
+      blocks.push(
+        <ExtraBox
+          key="tr"
+          label={extra.loading ? tX("translating") : tX("translationLabel")}
+          text={extra.text}
+          loading={extra.loading}
+          onClose={() => dropExtra(msg.id)}
+          closeLabel={tX("hide")}
+        />,
+      );
+    }
+    if (blocks.length === 0) return null;
+    return (
+      <div className={cn("mt-1 flex flex-col gap-1", isAgentMsg ? "items-end" : "items-start")}>{blocks}</div>
+    );
+  };
 
   // 24-hour session timer
   const sessionInfo = useMemo(() => {
@@ -679,6 +886,7 @@ export function MessageThread({
     const last = messages[messages.length - 1];
     const previous = lastThreadRef.current;
     const switchedThread = previous.conversationId !== conversationId;
+    if (switchedThread) stickToBottomRef.current = true;
     const newestChanged = (last?.id ?? null) !== previous.lastMessageId;
     lastThreadRef.current = {
       conversationId,
@@ -702,7 +910,7 @@ export function MessageThread({
       el.scrollTop = el.scrollHeight;
       stickToBottomRef.current = true;
     }
-  }, [messages, conversationId]);
+  }, [messages, conversationId, loading, notes.length]);
 
   // The message area shares its column with the AI banner and the
   // composer. When either appears or grows (the "AI assistant is paused
@@ -719,6 +927,9 @@ export function MessageThread({
       }
     });
     observer.observe(el);
+    // Also watch the content: it grows when the chat replaces the
+    // loading spinner, when notes arrive, and when images finish loading.
+    if (scrollContentRef.current) observer.observe(scrollContentRef.current);
     return () => observer.disconnect();
   }, [conversationId]);
 
@@ -1309,14 +1520,7 @@ export function MessageThread({
     <div className={cn("flex min-w-0 flex-1 flex-col", DOODLE_BG_CLASSES)}>
       {/* Header — solid card surface sits on top of the doodle so the
           name/avatar/dropdowns stay legible. */}
-      {/* Phones/tablets: the 24-hour timer and snooze sit in the top bar. */}
-      <HeaderSlot>
-        <SnoozeMenu
-          snoozedUntil={conversation.snoozed_until}
-          onSnooze={handleSnooze}
-          className="order-2 h-9 w-9 px-0"
-        />
-      </HeaderSlot>
+      {/* Phones/tablets: the 24-hour timer sits in the top bar. */}
       {sessionInfo.remaining && (
         <HeaderSlot>
           <Badge
@@ -1423,12 +1627,17 @@ export function MessageThread({
             </button>
           )}
 
-          {/* Snooze — hide the chat until a time (migration 065). */}
-          <SnoozeMenu
-            snoozedUntil={conversation.snoozed_until}
-            onSnooze={handleSnooze}
-            className="hidden lg:inline-flex"
-          />
+
+          {/* This teammate's starred messages in the chat. */}
+          <button
+            type="button"
+            onClick={() => setStarredOpen(true)}
+            aria-label={tX("starredTitle")}
+            title={tX("starredTitle")}
+            className="inline-flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+          >
+            <Star className="h-3.5 w-3.5" />
+          </button>
 
           {/* Status dropdown */}
           <DropdownMenu>
@@ -1589,8 +1798,13 @@ export function MessageThread({
       <div
         ref={scrollRef}
         onScroll={handleThreadScroll}
-        className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-4 py-4"
+        className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-y-contain px-4 py-4"
       >
+        {/* Wrapper so the content's own height can be watched (see the
+            ResizeObserver above): the chat renders after the spinner,
+            notes and images load late, and each can push the newest
+            message out of view. */}
+        <div ref={scrollContentRef}>
         {loading ? (
           <div className="flex items-center justify-center py-12">
             <div className="h-5 w-5 animate-spin rounded-full border-2 border-primary border-t-transparent" />
@@ -1682,6 +1896,19 @@ export function MessageThread({
                         onReact={(emoji) => {
                           if (emoji) void postReaction(msg.id, emoji);
                         }}
+                        starred={starredIds.has(msg.id)}
+                        onToggleStar={isTempMessage(msg) ? undefined : () => void handleToggleStar(msg)}
+                        onTranslate={
+                          msg.sender_type === "customer" && msg.content_text?.trim()
+                            ? () => void handleTranslate(msg)
+                            : undefined
+                        }
+                        onTranscribe={
+                          msg.content_type === "audio" && !msg.transcript && !isTempMessage(msg)
+                            ? () => void handleTranscribe(msg)
+                            : undefined
+                        }
+                        footer={footerFor(msg, msg.sender_type === "agent" || msg.sender_type === "bot")}
                       >
                         <MessageBubble
                           message={msg}
@@ -1704,6 +1931,7 @@ export function MessageThread({
             ))}
           </div>
         )}
+        </div>
       </div>
 
       {/* AI auto-reply banner — take over an active bot, or resume it
@@ -1722,8 +1950,22 @@ export function MessageThread({
         }}
       />
 
+      {/* Messages waiting to be sent later, and the "send later" dialog. */}
+      <ScheduledMessages
+        conversationId={conversation.id}
+        accountId={accountId}
+        userId={user?.id ?? null}
+        resyncToken={resyncToken}
+        draft={scheduleDraft}
+        onDraftHandled={() => setScheduleDraft(null)}
+      />
+
       {/* Composer */}
       <MessageComposer
+        onScheduleMessage={(text, clear) => setScheduleDraft({ text, clear })}
+        onTranslateDraft={handleTranslateDraft}
+        snoozedUntil={conversation.snoozed_until}
+        onSnooze={handleSnooze}
         conversationId={conversation.id}
         sessionExpired={sessionInfo.expired}
         onSend={handleSend}
@@ -1737,6 +1979,14 @@ export function MessageThread({
         onOpenTemplates={handleOpenTemplates}
         replyTo={replyTo}
         onClearReply={() => setReplyTo(null)}
+      />
+
+      <StarredDialog
+        conversationId={conversation.id}
+        open={starredOpen}
+        onOpenChange={setStarredOpen}
+        onJump={jumpToMessage}
+        contactLabel={contactDisplayName}
       />
 
       <TemplatePicker
@@ -1753,6 +2003,47 @@ export function MessageThread({
         onActiveIdChange={handleMediaChange}
         contactLabel={contactDisplayName}
       />
+    </div>
+  );
+}
+
+interface MessageExtra {
+  kind: "translation" | "transcript";
+  text?: string;
+  loading?: boolean;
+}
+
+/** A translation or transcript shown under a message bubble. */
+function ExtraBox({
+  label,
+  text,
+  loading,
+  onClose,
+  closeLabel,
+}: {
+  label: string;
+  text?: string;
+  loading?: boolean;
+  onClose?: () => void;
+  closeLabel?: string;
+}) {
+  return (
+    <div className="max-w-full rounded-lg border border-border bg-card/95 px-2.5 py-1.5 text-xs shadow-sm">
+      <div className="mb-0.5 flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+        {loading && <LoaderIcon className="h-3 w-3 animate-spin" />}
+        <span>{label}</span>
+        {onClose && !loading && (
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label={closeLabel}
+            className="ml-auto rounded p-0.5 hover:bg-muted hover:text-foreground"
+          >
+            <CloseIcon className="h-3 w-3" />
+          </button>
+        )}
+      </div>
+      {text && <p className="whitespace-pre-wrap break-words text-foreground">{text}</p>}
     </div>
   );
 }

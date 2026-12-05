@@ -214,9 +214,36 @@ export interface Conversation {
   snoozed_by?: string | null;
   /** The WhatsApp link / QR code this chat came in through (migration 065). */
   source_link_id?: string | null;
+  /** Archived for the whole team (migration 066); a new customer message unarchives. */
+  archived_at?: string | null;
 }
 
 /** Private team note on a conversation (migration 065). */
+/** One teammate's own pin / mute for a chat (migration 066). */
+export interface ConversationUserPrefs {
+  conversation_id: string;
+  user_id: string;
+  account_id: string;
+  pinned_at: string | null;
+  /** No alerts until then; "infinity" means until unmuted. */
+  muted_until: string | null;
+}
+
+export type ScheduledMessageStatus = 'pending' | 'sending' | 'sent' | 'failed' | 'cancelled';
+
+/** A message to send later (migration 066). */
+export interface ScheduledMessage {
+  id: string;
+  account_id: string;
+  conversation_id: string;
+  created_by: string | null;
+  body: string;
+  send_at: string;
+  status: ScheduledMessageStatus;
+  error: string | null;
+  created_at: string;
+}
+
 export interface ConversationNote {
   id: string;
   account_id: string;
@@ -267,7 +294,11 @@ export interface Order {
 // Notifications (migration 027)
 // ============================================================
 
-export type NotificationType = 'conversation_assigned' | 'mention' | 'snooze_ended';
+export type NotificationType =
+  | 'conversation_assigned'
+  | 'mention'
+  | 'snooze_ended'
+  | 'scheduled_failed';
 
 export interface Notification {
   id: string;
@@ -344,6 +375,8 @@ export interface Message {
   ai_generated?: boolean;
   /** Product message sent or order received (migration 065). */
   commerce_payload?: CommercePayload | null;
+  /** Voice note as text, filled on request (migration 066). */
+  transcript?: string | null;
   /**
    * Meta's reason for a failed send, from the `failed` status webhook's
    * `errors[0]` (code / title / error_data.details). Only set when

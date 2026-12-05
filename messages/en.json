@@ -369,7 +369,9 @@
       "noConversations": "No conversations found",
       "noMessagesYet": "No messages yet",
       "unknown": "Unknown",
-      "filterSnoozed": "Snoozed"
+      "filterSnoozed": "Snoozed",
+      "mutedLabel": "Muted",
+      "pinnedLabel": "Pinned"
     },
     "messageThread": {
       "backToConversations": "Back to conversations",
@@ -514,7 +516,12 @@
       "reactWith": "React with {emoji}",
       "nothingToCopy": "Nothing to copy",
       "copied": "Copied",
-      "copyFailed": "Copy failed"
+      "copyFailed": "Copy failed",
+      "star": "Star",
+      "unstar": "Unstar",
+      "starred": "Starred",
+      "translate": "Translate",
+      "transcribe": "Voice to text"
     },
     "replyQuote": {
       "photo": "[Photo]",
@@ -3471,5 +3478,99 @@
     "saved": "Link saved",
     "copied": "Link copied",
     "copyFailed": "Could not copy the link"
+  },
+  "ChatActions": {
+    "cancelSelection": "Cancel selection",
+    "selectedCount": "{count, plural, one {# selected} other {# selected}}",
+    "pin": "Pin",
+    "unpin": "Unpin",
+    "mute": "Mute",
+    "unmute": "Unmute",
+    "muteFor": "Mute notifications for",
+    "muteOption": {
+      "8h": "8 hours",
+      "1w": "1 week",
+      "always": "Always"
+    },
+    "archive": "Archive",
+    "unarchive": "Unarchive",
+    "more": "More actions",
+    "selectAll": "Select all",
+    "selectNone": "Select none",
+    "markRead": "Mark as read",
+    "assignTo": "Assign to",
+    "unassign": "Unassigned",
+    "teammate": "Teammate",
+    "status": "Status",
+    "statusOption": {
+      "open": "Open",
+      "pending": "Pending",
+      "closed": "Closed"
+    },
+    "addTag": "Add tag",
+    "delete": "Delete",
+    "tab": {
+      "all": "All",
+      "unread": "Unread",
+      "archived": "Archived"
+    },
+    "moreFilters": "More filters",
+    "failed": "Something went wrong: {error}",
+    "archivedToast": "{count, plural, one {Chat archived} other {# chats archived}}",
+    "unarchivedToast": "{count, plural, one {Chat unarchived} other {# chats unarchived}}",
+    "mutedToast": "{count, plural, one {Chat muted} other {# chats muted}}",
+    "unmutedToast": "{count, plural, one {Chat unmuted} other {# chats unmuted}}",
+    "deletedToast": "{count, plural, one {Chat deleted} other {# chats deleted}}",
+    "assignedToast": "{count, plural, one {Chat assigned} other {# chats assigned}}",
+    "statusToast": "{count, plural, one {Status updated} other {Status updated for # chats}}",
+    "taggedToast": "{count, plural, one {Tag added} other {Tag added to # chats}}",
+    "snoozedToast": "{count, plural, one {Chat snoozed} other {# chats snoozed}}",
+    "notSignedIn": "You are not signed in.",
+    "deleteTitle": "{count, plural, one {Delete this chat?} other {Delete # chats?}}",
+    "deleteDesc": "All messages, notes and media in these chats are deleted for the whole team. This cannot be undone.",
+    "cancel": "Cancel"
+  },
+  "ChatExtras": {
+    "starredTitle": "Starred messages",
+    "starredDesc": "Messages you starred in this chat. Only you see your stars.",
+    "starredEmpty": "No starred messages yet. Long-press or hover a message and tap the star.",
+    "you": "You",
+    "mediaMessage": "Media message",
+    "starFailed": "Could not update the star.",
+    "aiNotConfigured": "Set up AI in Settings → AI first.",
+    "translateFailed": "Could not translate.",
+    "aiUnreachable": "Could not reach the AI service.",
+    "transcribeFailed": "Could not turn the voice note into text.",
+    "transcribeEmpty": "No speech was found in this voice note.",
+    "notLoaded": "That message is further up. Scroll up to load older messages.",
+    "transcriptLabel": "Voice note text",
+    "transcribing": "Turning into text…",
+    "voiceToText": "Show as text",
+    "translating": "Translating…",
+    "translationLabel": "Translation",
+    "hide": "Hide",
+    "sendLater": "Send later",
+    "translateToCustomer": "Translate to customer's language"
+  },
+  "ScheduledMessages": {
+    "emptyBody": "Write the message first.",
+    "saveFailed": "Could not schedule: {error}",
+    "saved": "Scheduled for {time}",
+    "cancelFailed": "Could not cancel. It may have been sent already.",
+    "cancelled": "Scheduled message cancelled",
+    "cancel": "Cancel",
+    "title": "Send later",
+    "description": "The message is sent automatically at the time you pick.",
+    "bodyPlaceholder": "Type the message…",
+    "preset": {
+      "1h": "In 1 hour",
+      "3h": "In 3 hours",
+      "tomorrow": "Tomorrow",
+      "next_week": "Next week"
+    },
+    "when": "Send at",
+    "windowNote": "WhatsApp only allows free-form messages within 24 hours of the customer's last message. If that window has closed by then, the message is not sent and you are notified.",
+    "close": "Close",
+    "schedule": "Schedule"
   }
 }

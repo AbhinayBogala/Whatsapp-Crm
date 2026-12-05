@@ -54,8 +54,19 @@ export async function resolvePushRecipients(
     (members ?? []).map((m: { user_id: string }) => m.user_id).filter(Boolean),
   );
   const assigned = (conv as { assigned_agent_id?: string | null } | null)?.assigned_agent_id;
-  if (assigned) return memberIds.has(assigned) ? [assigned] : [];
-  return [...memberIds];
+  const candidates = assigned ? (memberIds.has(assigned) ? [assigned] : []) : [...memberIds];
+  if (candidates.length === 0) return [];
+
+  // Teammates who muted this chat get no alert (migration 066). If the
+  // lookup fails (migration not applied yet) nobody is treated as muted.
+  const { data: muted, error: muteError } = await db
+    .from('conversation_user_prefs')
+    .select('user_id')
+    .eq('conversation_id', conversationId)
+    .gt('muted_until', new Date().toISOString());
+  if (muteError) return candidates;
+  const mutedIds = new Set((muted ?? []).map((m: { user_id: string }) => m.user_id));
+  return candidates.filter((id) => !mutedIds.has(id));
 }
 
 /**

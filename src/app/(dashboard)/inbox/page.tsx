@@ -303,6 +303,16 @@ function InboxPageInner() {
   // Drop a deleted conversation from the list and, if it's the one on
   // screen, close the thread. Shared by the owner's own delete action
   // and the realtime DELETE event other sessions receive.
+  // Changes made from the list (archive, status, snooze… — migration 066).
+  const patchConversations = useCallback(
+    (ids: string[], patch: Partial<Conversation>) => {
+      const set = new Set(ids);
+      setConversations((prev) => prev.map((c) => (set.has(c.id) ? { ...c, ...patch } : c)));
+      setActiveConversation((prev) => (prev && set.has(prev.id) ? { ...prev, ...patch } : prev));
+    },
+    [],
+  );
+
   const removeConversation = useCallback(
     (conversationId: string) => {
       setConversations((prev) => prev.filter((c) => c.id !== conversationId));
@@ -640,7 +650,7 @@ function InboxPageInner() {
   const hasActiveConv = !!activeConversation;
 
   return (
-    <div className="-m-4 flex h-[calc(100vh-3.5rem)] flex-col overflow-hidden sm:-m-6">
+    <div className="-m-4 flex h-[calc(100dvh-3.5rem)] flex-col overflow-hidden sm:-m-6">
       <HeaderSlot>
         <button
           type="button"
@@ -689,6 +699,8 @@ function InboxPageInner() {
             resyncToken={resyncToken}
             onRefresh={handleManualRefresh}
             initialFilter={parseInboxFilter(searchParams.get("filter"))}
+            onPatchConversations={patchConversations}
+            onRemoveConversations={(ids) => ids.forEach(removeConversation)}
           />
         </div>
 

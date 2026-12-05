@@ -23,6 +23,8 @@ import {
   MessageSquareDashed,
   Zap,
   ShoppingBag,
+  CalendarClock,
+  Languages,
   StickyNote,
   MessageCircle,
 } from "lucide-react";
@@ -60,6 +62,7 @@ import type { InteractiveMessagePayload, QuickReply } from "@/types";
 import { QuickReplyPicker } from "./quick-reply-picker";
 import { ProductPicker } from "./product-picker";
 import { NoteComposer } from "./note-composer";
+import { SnoozeMenu } from "./snooze-menu";
 import type { MentionableMember } from "@/lib/notes/mentions";
 import type { ProductMessagePayload } from "@/lib/commerce/catalog";
 
@@ -131,6 +134,13 @@ interface MessageComposerProps {
   onSaveNote?: (body: string) => Promise<boolean>;
   /** Teammates who can be @mentioned in a note. */
   noteMembers?: MentionableMember[];
+  /** "Send later": opens the schedule dialog with this text; `clear` empties the box once scheduled. */
+  onScheduleMessage?: (text: string, clear: () => void) => void;
+  /** Rewrites the typed reply in the customer's language; null on failure. */
+  onTranslateDraft?: (text: string) => Promise<string | null>;
+  /** Snooze button beside ✨ (migration 065). */
+  snoozedUntil?: string | null;
+  onSnooze?: (until: Date | null) => Promise<void>;
 }
 
 function formatDuration(seconds: number): string {
@@ -156,10 +166,16 @@ export function MessageComposer({
   onSendProduct,
   onSaveNote,
   noteMembers = [],
+  onScheduleMessage,
+  onTranslateDraft,
+  snoozedUntil,
+  onSnooze,
 }: MessageComposerProps) {
   const t = useTranslations("Inbox.composer");
   const tNotes = useTranslations("Notes");
   const tCommerce = useTranslations("Commerce");
+  const tX = useTranslations("ChatExtras");
+  const [translating, setTranslating] = useState(false);
   // "reply" writes to the customer; "note" is a private team note.
   const [mode, setMode] = useState<"reply" | "note">("reply");
   const [productPickerOpen, setProductPickerOpen] = useState(false);
@@ -796,6 +812,44 @@ export function MessageComposer({
                   {tCommerce("sendProducts")}
                 </DropdownMenuItem>
               )}
+              {onScheduleMessage && (
+                <DropdownMenuItem
+                  onClick={() =>
+                    onScheduleMessage(text, () => {
+                      setText("");
+                      requestAnimationFrame(adjustHeight);
+                    })
+                  }
+                >
+                  <CalendarClock className="mr-2 h-4 w-4" />
+                  {tX("sendLater")}
+                </DropdownMenuItem>
+              )}
+              {onTranslateDraft && (
+                <DropdownMenuItem
+                  disabled={!text.trim() || translating}
+                  onClick={async () => {
+                    const original = text.trim();
+                    if (!original) return;
+                    setTranslating(true);
+                    try {
+                      const translated = await onTranslateDraft(original);
+                      if (translated) {
+                        setText(translated);
+                        requestAnimationFrame(() => {
+                          adjustHeight();
+                          textareaRef.current?.focus();
+                        });
+                      }
+                    } finally {
+                      setTranslating(false);
+                    }
+                  }}
+                >
+                  <Languages className="mr-2 h-4 w-4" />
+                  {translating ? tX("translating") : tX("translateToCustomer")}
+                </DropdownMenuItem>
+              )}
             </DropdownMenuContent>
           </DropdownMenu>
 
@@ -827,6 +881,16 @@ export function MessageComposer({
               <Sparkles className="h-4 w-4" />
             )}
           </GatedButton>
+
+          {/* Snooze the chat, right next to the AI button. */}
+          {onSnooze && (
+            <SnoozeMenu
+              snoozedUntil={snoozedUntil}
+              disabled={readOnly}
+              onSnooze={onSnooze}
+              className="h-9 w-9 shrink-0 px-0"
+            />
+          )}
           </div>
 
           <textarea

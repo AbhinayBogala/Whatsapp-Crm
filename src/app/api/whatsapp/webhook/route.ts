@@ -8,7 +8,7 @@ import {
   type OrderPayload,
   type WebhookOrder,
 } from '@/lib/commerce/catalog'
-import { clearSnoozeOnInbound } from '@/lib/conversations/snooze-server'
+import { clearSnoozeOnInbound, unarchiveOnInbound } from '@/lib/conversations/snooze-server'
 import { attributeInboundToLink } from '@/lib/wa-links/attribute'
 import { mirrorInboundMedia } from '@/lib/whatsapp/mirror-inbound-media'
 import { normalizePhone } from '@/lib/whatsapp/phone-utils'
@@ -815,6 +815,8 @@ async function processMessage(
 
   // A snoozed chat comes back as soon as the customer writes (migration 065).
   await clearSnoozeOnInbound(supabaseAdmin(), conversation)
+  // ...and so does an archived one (migration 066).
+  await unarchiveOnInbound(supabaseAdmin(), conversation)
 
   // Chat opened from a WhatsApp link / QR code: credit the link and tag
   // the contact. Only a new chat's first message can carry the credit.

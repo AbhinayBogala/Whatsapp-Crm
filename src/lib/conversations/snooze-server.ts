@@ -19,6 +19,24 @@ export async function clearSnoozeOnInbound(
   if (error) console.error('[snooze] clear on inbound failed:', error.message);
 }
 
+/**
+ * The customer wrote again: an archived chat comes back to the inbox,
+ * like WhatsApp (migration 066). Gated in SQL on it still being
+ * archived. Best-effort.
+ */
+export async function unarchiveOnInbound(
+  db: SupabaseClient,
+  conversation: { id: string; archived_at?: string | null },
+): Promise<void> {
+  if (!conversation.archived_at) return;
+  const { error } = await db
+    .from('conversations')
+    .update({ archived_at: null })
+    .eq('id', conversation.id)
+    .not('archived_at', 'is', null);
+  if (error) console.error('[archive] unarchive on inbound failed:', error.message);
+}
+
 interface DueSnoozeRow {
   id: string;
   account_id: string;

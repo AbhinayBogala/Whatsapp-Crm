@@ -1,5 +1,6 @@
 import type { Conversation, ConversationStatus } from "@/types";
 import { isSnoozed } from "@/lib/conversations/snooze";
+import { isArchived } from "@/lib/conversations/prefs";
 
 export const INBOX_FILTERS = [
   "all",
@@ -11,6 +12,7 @@ export const INBOX_FILTERS = [
   "pending",
   "closed",
   "snoozed",
+  "archived",
 ] as const;
 
 export type InboxFilter = (typeof INBOX_FILTERS)[number];
@@ -45,6 +47,12 @@ export function applyInboxFilter(
   filter: InboxFilter,
   now: number,
 ): Conversation[] {
+  // Archived chats only show under "Archived" (migration 066).
+  if (filter === "archived") return conversations.filter(isArchived);
+  if (conversations.some(isArchived)) {
+    conversations = conversations.filter((c) => !isArchived(c));
+  }
+
   // Snoozed chats only show under "Snoozed" until their time is up.
   if (filter === "snoozed") {
     return conversations

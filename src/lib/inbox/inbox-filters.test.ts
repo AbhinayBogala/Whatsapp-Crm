@@ -119,3 +119,24 @@ describe("snoozed filter", () => {
     expect(parseInboxFilter("snoozed")).toBe("snoozed");
   });
 });
+
+describe("archived filter", () => {
+  const list = [
+    conv("live"),
+    conv("archived", { archived_at: ago(10) }),
+    conv("archivedUnread", { archived_at: ago(10), unread_count: 2 }),
+  ];
+
+  it("shows only archived chats under Archived", () => {
+    expect(applyInboxFilter(list, "archived", NOW).map((c) => c.id)).toEqual(["archived", "archivedUnread"]);
+  });
+
+  it("keeps archived chats out of every other filter", () => {
+    expect(applyInboxFilter(list, "all", NOW).map((c) => c.id)).toEqual(["live"]);
+    expect(applyInboxFilter(list, "unread", NOW).map((c) => c.id)).toEqual([]);
+  });
+
+  it("is a known filter", () => {
+    expect(parseInboxFilter("archived")).toBe("archived");
+  });
+});

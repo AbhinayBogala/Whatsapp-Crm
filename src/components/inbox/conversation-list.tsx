@@ -10,8 +10,44 @@ import {
 import { applyInboxFilter, type InboxFilter } from "@/lib/inbox/inbox-filters";
 import { cn } from "@/lib/utils";
 import type { Conversation, ConversationStatus, Tag } from "@/types";
-import { Search, ChevronDown, X, RefreshCw, AlarmClock } from "lucide-react";
+import {
+  Search,
+  ChevronDown,
+  X,
+  RefreshCw,
+  AlarmClock,
+  Archive,
+  ArchiveRestore,
+  Bell,
+  BellOff,
+  Check,
+  Pin,
+  Trash2,
+} from "lucide-react";
+import { toast } from "sonner";
 import { isSnoozed } from "@/lib/conversations/snooze";
+import {
+  isArchived,
+  isMuted,
+  isPinned,
+  muteUntil,
+  sortPinnedFirst,
+  type MuteOption,
+  type PrefsMap,
+} from "@/lib/conversations/prefs";
+import * as chatActions from "@/lib/inbox/chat-actions";
+import { useAuth } from "@/hooks/use-auth";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { SwipeActions, type SwipeAction } from "./swipe-actions";
+import { SelectionBar } from "./selection-bar";
 import { useLocale, useTranslations } from "next-intl";
 import { formatListTime } from "@/lib/inbox/format-time";
 import { Input } from "@/components/ui/input";
@@ -40,7 +76,14 @@ interface ConversationListProps {
   /** Manual refresh — the parent bumps `resyncToken`, which refetches
    *  this list and the open thread. */
   onRefresh?: () => void;
+  /** Apply a change made from the list (archive, status…) to the parent's copy. */
+  onPatchConversations?: (ids: string[], patch: Partial<Conversation>) => void;
+  /** Drop deleted chats from the parent's copy. */
+  onRemoveConversations?: (ids: string[]) => void;
 }
+
+/** Tabs under the search box; the rest of the filters live in "More". */
+const TAB_FILTERS: InboxFilter[] = ["all", "unread", "archived"];
 
 const STATUS_COLORS: Record<ConversationStatus, string> = {
   open: "bg-primary",
@@ -57,8 +100,13 @@ export function ConversationList({
   resyncToken = 0,
   initialFilter = "all",
   onRefresh,
+  onPatchConversations,
+  onRemoveConversations,
 }: ConversationListProps) {
   const t = useTranslations("Inbox.conversationList");
+  const tA = useTranslations("ChatActions");
+  const { user, isOwner, accountId } = useAuth();
+  const userId = user?.id ?? null;
   
   const FILTER_OPTIONS: { label: string; value: InboxFilter }[] = useMemo(() => [
     { label: t("filterAll"), value: "all" },
@@ -90,6 +138,16 @@ export function ConversationList({
   const [tags, setTags] = useState<Tag[]>([]);
   const [selectedTagIds, setSelectedTagIds] = useState<string[]>([]);
   const [selectedCompany, setSelectedCompany] = useState<string | null>(null);
+
+  // This teammate's own pins and mutes (migration 066).
+  const [prefs, setPrefs] = useState<PrefsMap>(() => new Map());
+  // Long-press selection, the one swiped-open row, and the delete prompt.
+  const [selected, setSelected] = useState<Set<string>>(() => new Set());
+  const [swipeOpenId, setSwipeOpenId] = useState<string | null>(null);
+  const [deleteIds, setDeleteIds] = useState<string[] | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [teammates, setTeammates] = useState<{ user_id: string; full_name: string | null }[]>([]);
+  const selectionMode = selected.size > 0;
 
   // Keep the latest callback in a ref so the fetch effect below can
   // have a stable, empty-dep identity. Previously the fetch useCallback
@@ -160,6 +218,58 @@ export function ConversationList({
     };
   }, []);
 
+  // Pins and mutes are per teammate; refetched with the list.
+  useEffect(() => {
+    if (!userId) return;
+    const supabase = createClient();
+    let cancelled = false;
+    (async () => {
+      const { data, error } = await supabase
+        .from("conversation_user_prefs")
+        .select("conversation_id, pinned_at, muted_until")
+        .eq("user_id", userId);
+      if (cancelled || error) return;
+      const map: PrefsMap = new Map();
+      for (const row of (data ?? []) as {
+        conversation_id: string;
+        pinned_at: string | null;
+        muted_until: string | null;
+      }[]) {
+        map.set(row.conversation_id, { pinned_at: row.pinned_at, muted_until: row.muted_until });
+      }
+      setPrefs(map);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [userId, resyncToken]);
+
+  // Teammates for "Assign to" in the selection menu.
+  useEffect(() => {
+    const supabase = createClient();
+    let cancelled = false;
+    supabase
+      .from("profiles")
+      .select("user_id, full_name")
+      .order("full_name")
+      .then(({ data }) => {
+        if (!cancelled && data) setTeammates(data as { user_id: string; full_name: string | null }[]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  // Esc leaves selection.
+  useEffect(() => {
+    if (!selectionMode) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setSelected(new Set());
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [selectionMode]);
+
   // Company options are derived from the loaded conversations — there's no
   // separate companies table, and only companies with a live conversation
   // are worth offering as an inbox filter.
@@ -201,8 +311,17 @@ export function ConversationList({
       });
     }
 
-    return result;
-  }, [conversations, filter, now, search, selectedTagIds, selectedCompany]);
+    // Pinned chats on top, except in the archive.
+    return filter === "archived" ? result : sortPinnedFirst(result, prefs);
+  }, [conversations, filter, now, search, selectedTagIds, selectedCompany, prefs]);
+
+  const tabCounts = useMemo(
+    () => ({
+      unread: applyInboxFilter(conversations, "unread", now).length,
+      archived: conversations.filter(isArchived).length,
+    }),
+    [conversations, now],
+  );
 
   const toggleTag = useCallback((id: string) => {
     setSelectedTagIds((prev) =>
@@ -231,7 +350,138 @@ export function ConversationList({
     [onSelect]
   );
 
-  const activeFilter = FILTER_OPTIONS.find((o) => o.value === filter);
+  const moreFilterOptions = FILTER_OPTIONS.filter((o) => !TAB_FILTERS.includes(o.value));
+  const activeMoreFilter = moreFilterOptions.find((o) => o.value === filter);
+
+  // ---- Actions on one chat (swipe) or the selection ----------------
+  const byId = useMemo(() => new Map(conversations.map((c) => [c.id, c])), [conversations]);
+
+  const patchPrefs = useCallback(
+    (ids: string[], patch: { pinned_at?: string | null; muted_until?: string | null }) => {
+      setPrefs((prev) => {
+        const next = new Map(prev);
+        for (const id of ids) {
+          const cur = next.get(id) ?? { pinned_at: null, muted_until: null };
+          next.set(id, { ...cur, ...patch });
+        }
+        return next;
+      });
+    },
+    [],
+  );
+
+  const run = useCallback(
+    async (
+      work: () => Promise<{ ok: boolean; error?: string }>,
+      opts: { success?: string; clearSelection?: boolean } = {},
+    ) => {
+      setBusy(true);
+      try {
+        const res = await work();
+        if (!res.ok) {
+          toast.error(tA("failed", { error: res.error ?? "" }));
+          return false;
+        }
+        if (opts.success) toast.success(opts.success);
+        if (opts.clearSelection !== false) setSelected(new Set());
+        return true;
+      } finally {
+        setBusy(false);
+      }
+    },
+    [tA],
+  );
+
+  const archiveChats = useCallback(
+    (ids: string[], archived: boolean) =>
+      run(async () => {
+        const supabase = createClient();
+        const res = await chatActions.setArchived(supabase, ids, archived);
+        if (res.ok) {
+          onPatchConversations?.(ids, { archived_at: archived ? new Date().toISOString() : null });
+        }
+        return res;
+      }, { success: archived ? tA("archivedToast", { count: ids.length }) : tA("unarchivedToast", { count: ids.length }) }),
+    [run, onPatchConversations, tA],
+  );
+
+  const pinChats = useCallback(
+    (ids: string[], pinned: boolean) =>
+      run(async () => {
+        if (!userId || !accountId) return { ok: false, error: tA("notSignedIn") };
+        const res = await chatActions.setPinned(createClient(), { ids, pinned, userId, accountId });
+        if (res.ok) patchPrefs(ids, { pinned_at: pinned ? new Date().toISOString() : null });
+        return res;
+      }),
+    [run, userId, accountId, patchPrefs, tA],
+  );
+
+  const muteChats = useCallback(
+    (ids: string[], option: MuteOption | null) =>
+      run(async () => {
+        if (!userId || !accountId) return { ok: false, error: tA("notSignedIn") };
+        const until = option ? muteUntil(option) : null;
+        const res = await chatActions.setMuted(createClient(), { ids, until, userId, accountId });
+        if (res.ok) patchPrefs(ids, { muted_until: until });
+        return res;
+      }, { success: option ? tA("mutedToast", { count: ids.length }) : tA("unmutedToast", { count: ids.length }) }),
+    [run, userId, accountId, patchPrefs, tA],
+  );
+
+  const confirmDelete = useCallback(async () => {
+    const ids = deleteIds;
+    if (!ids) return;
+    await run(async () => {
+      const res = await chatActions.deleteChats(createClient(), ids);
+      if (!res.ok) return res;
+      onRemoveConversations?.(res.deleted);
+      return { ok: true };
+    }, { success: tA("deletedToast", { count: ids.length }) });
+    setDeleteIds(null);
+  }, [deleteIds, run, onRemoveConversations, tA]);
+
+  const selectedIds = useMemo(() => [...selected], [selected]);
+
+  const toggleSelected = useCallback((id: string) => {
+    setSelected((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }, []);
+
+  const swipeActionsFor = (conv: Conversation): SwipeAction[] => {
+    const muted = isMuted(prefs.get(conv.id), now);
+    const archived = isArchived(conv);
+    const list: SwipeAction[] = [
+      {
+        key: "mute",
+        label: muted ? tA("unmute") : tA("mute"),
+        icon: muted ? <Bell className="h-5 w-5" /> : <BellOff className="h-5 w-5" />,
+        className: "bg-slate-500",
+        // A swipe mutes until unmuted, like WhatsApp's "Always".
+        onClick: () => void muteChats([conv.id], muted ? null : "always"),
+      },
+      {
+        key: "archive",
+        label: archived ? tA("unarchive") : tA("archive"),
+        icon: archived ? <ArchiveRestore className="h-5 w-5" /> : <Archive className="h-5 w-5" />,
+        className: "bg-sky-600",
+        onClick: () => void archiveChats([conv.id], !archived),
+      },
+    ];
+    if (isOwner) {
+      list.push({
+        key: "delete",
+        label: tA("delete"),
+        icon: <Trash2 className="h-5 w-5" />,
+        className: "bg-red-600",
+        onClick: () => setDeleteIds([conv.id]),
+      });
+    }
+    return list;
+  };
 
   const handleRefresh = useCallback(() => {
     if (refreshing || !onRefresh) return;
@@ -246,6 +496,74 @@ export function ConversationList({
     <div className="flex h-full w-full flex-col border-r border-border bg-card lg:w-80">
       {/* Search + Filter */}
       <div className="space-y-2 border-b border-border p-3">
+        {selectionMode ? (
+          <SelectionBar
+            count={selected.size}
+            allSelected={filtered.length > 0 && filtered.every((c) => selected.has(c.id))}
+            allPinned={selectedIds.every((id) => isPinned(prefs.get(id)))}
+            allMuted={selectedIds.every((id) => isMuted(prefs.get(id), now))}
+            allArchived={selectedIds.every((id) => !!byId.get(id)?.archived_at)}
+            busy={busy}
+            isOwner={isOwner}
+            teammates={teammates}
+            tags={tags}
+            onCancel={() => setSelected(new Set())}
+            onSelectAll={() =>
+              setSelected((prev) =>
+                filtered.every((c) => prev.has(c.id)) ? new Set() : new Set(filtered.map((c) => c.id)),
+              )
+            }
+            onPin={(pinned) => void pinChats(selectedIds, pinned)}
+            onMute={(option) => void muteChats(selectedIds, option)}
+            onArchive={(archived) => void archiveChats(selectedIds, archived)}
+            onMarkRead={() =>
+              void run(async () => {
+                const res = await chatActions.markRead(createClient(), selectedIds);
+                if (res.ok) onPatchConversations?.(selectedIds, { unread_count: 0 });
+                return res;
+              })
+            }
+            onAssign={(agentId) =>
+              void run(async () => {
+                const res = await chatActions.assignTo(createClient(), selectedIds, agentId);
+                if (res.ok) onPatchConversations?.(selectedIds, { assigned_agent_id: agentId ?? undefined });
+                return res;
+              }, { success: tA("assignedToast", { count: selectedIds.length }) })
+            }
+            onStatus={(status) =>
+              void run(async () => {
+                const res = await chatActions.setStatus(createClient(), selectedIds, status);
+                if (res.ok) onPatchConversations?.(selectedIds, { status });
+                return res;
+              }, { success: tA("statusToast", { count: selectedIds.length }) })
+            }
+            onTag={(tagId) =>
+              void run(
+                () =>
+                  chatActions.addTag(
+                    createClient(),
+                    [...new Set(selectedIds.map((id) => byId.get(id)?.contact_id).filter(Boolean) as string[])],
+                    tagId,
+                  ),
+                { success: tA("taggedToast", { count: selectedIds.length }) },
+              )
+            }
+            onSnooze={async (until) => {
+              await run(async () => {
+                const res = await chatActions.setSnooze(createClient(), selectedIds, until, userId);
+                if (res.ok) {
+                  onPatchConversations?.(selectedIds, {
+                    snoozed_until: until ? until.toISOString() : null,
+                    snoozed_by: until ? userId : null,
+                  });
+                }
+                return res;
+              }, { success: until ? tA("snoozedToast", { count: selectedIds.length }) : undefined });
+            }}
+            onDelete={() => setDeleteIds(selectedIds)}
+          />
+        ) : (
+        <>
         <div className="relative">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <Input
@@ -256,17 +574,58 @@ export function ConversationList({
           />
         </div>
 
+        {/* All / Unread / Archived tabs. */}
+        <div role="tablist" className="flex gap-1.5">
+          {TAB_FILTERS.map((value) => {
+            const count = value === "unread" ? tabCounts.unread : value === "archived" ? tabCounts.archived : 0;
+            const active = filter === value;
+            return (
+              <button
+                key={value}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => setFilter(value)}
+                className={cn(
+                  "inline-flex h-7 items-center gap-1 rounded-full px-3 text-xs font-medium transition-colors",
+                  active
+                    ? "bg-primary text-primary-foreground"
+                    : "bg-muted text-muted-foreground hover:text-foreground",
+                )}
+              >
+                {value === "archived" && <Archive className="h-3 w-3" />}
+                {tA(`tab.${value}`)}
+                {count > 0 && (
+                  <span
+                    className={cn(
+                      "rounded-full px-1.5 text-[10px] font-semibold",
+                      active ? "bg-primary-foreground/20" : "bg-background",
+                    )}
+                  >
+                    {count}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+
         <div className="flex flex-wrap items-center gap-1">
           <DropdownMenu>
-            <DropdownMenuTrigger className="inline-flex items-center justify-center h-7 gap-1 px-2 text-xs text-muted-foreground hover:text-foreground rounded-md hover:bg-muted">
-                {activeFilter?.label ?? t("filterAll")}
+            <DropdownMenuTrigger
+              className={cn(
+                "inline-flex items-center justify-center h-7 gap-1 px-2 text-xs rounded-md hover:bg-muted",
+                activeMoreFilter ? "text-primary" : "text-muted-foreground hover:text-foreground",
+              )}
+            >
+                {activeMoreFilter?.label ?? tA("moreFilters")}
                 <ChevronDown className="h-3 w-3" />
             </DropdownMenuTrigger>
             <DropdownMenuContent
               align="start"
               className="border-border bg-popover"
             >
-              {FILTER_OPTIONS.map((opt) => (
+              {moreFilterOptions.map((opt) => (
                 <DropdownMenuItem
                   key={opt.value}
                   onClick={() => setFilter(opt.value)}
@@ -423,6 +782,8 @@ export function ConversationList({
             </button>
           </div>
         )}
+        </>
+        )}
       </div>
 
       {/* Conversation Items.
@@ -443,17 +804,49 @@ export function ConversationList({
         ) : (
           <div className="flex flex-col">
             {filtered.map((conv) => (
-              <ConversationItem
+              <SwipeActions
                 key={conv.id}
-                conversation={conv}
-                isActive={conv.id === activeConversationId}
-                onSelect={handleSelect}
-                t={t}
-              />
+                actions={swipeActionsFor(conv)}
+                open={swipeOpenId === conv.id}
+                onOpenChange={(open) => setSwipeOpenId(open ? conv.id : null)}
+                onLongPress={() => toggleSelected(conv.id)}
+                disabled={selectionMode}
+              >
+                <ConversationItem
+                  conversation={conv}
+                  isActive={conv.id === activeConversationId}
+                  onSelect={selectionMode ? (c) => toggleSelected(c.id) : handleSelect}
+                  selectionMode={selectionMode}
+                  selected={selected.has(conv.id)}
+                  pinned={filter !== "archived" && isPinned(prefs.get(conv.id))}
+                  muted={isMuted(prefs.get(conv.id), now)}
+                  t={t}
+                />
+              </SwipeActions>
             ))}
           </div>
         )}
       </ScrollArea>
+
+      <Dialog open={deleteIds !== null} onOpenChange={(open) => !open && !busy && setDeleteIds(null)}>
+        <DialogContent className="border-border bg-popover sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="text-popover-foreground">
+              {tA("deleteTitle", { count: deleteIds?.length ?? 0 })}
+            </DialogTitle>
+            <DialogDescription className="text-muted-foreground">{tA("deleteDesc")}</DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setDeleteIds(null)} disabled={busy}>
+              {tA("cancel")}
+            </Button>
+            <Button variant="destructive" onClick={() => void confirmDelete()} disabled={busy}>
+              <Trash2 className="h-4 w-4" />
+              {tA("delete")}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
@@ -462,6 +855,10 @@ interface ConversationItemProps {
   conversation: Conversation;
   isActive: boolean;
   onSelect: (conversation: Conversation) => void;
+  selectionMode: boolean;
+  selected: boolean;
+  pinned: boolean;
+  muted: boolean;
   t: ReturnType<typeof useTranslations>;
 }
 
@@ -469,6 +866,10 @@ function ConversationItem({
   conversation,
   isActive,
   onSelect,
+  selectionMode,
+  selected,
+  pinned,
+  muted,
   t,
 }: ConversationItemProps) {
   const contact = conversation.contact;
@@ -502,13 +903,20 @@ function ConversationItem({
   return (
     <button
       onClick={handleClick}
+      aria-pressed={selectionMode ? selected : undefined}
       className={cn(
         "flex w-full items-start gap-3 px-3 py-3 text-left transition-colors hover:bg-muted/50",
-        isActive && "border-l-2 border-primary bg-muted/70"
+        isActive && !selectionMode && "border-l-2 border-primary bg-muted/70",
+        selected && "bg-primary/10 hover:bg-primary/15",
       )}
     >
-      {/* Avatar */}
-      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-muted text-sm font-medium text-foreground">
+      {/* Avatar (a tick while selected) */}
+      <div className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-muted text-sm font-medium text-foreground">
+        {selected && (
+          <span className="absolute -bottom-0.5 -right-0.5 z-10 flex h-5 w-5 items-center justify-center rounded-full border-2 border-card bg-primary text-primary-foreground">
+            <Check className="h-3 w-3" />
+          </span>
+        )}
         {contact?.avatar_url ? (
           <img
             src={contact.avatar_url}
@@ -538,6 +946,8 @@ function ConversationItem({
             {conversation.last_message_text || t("noMessagesYet")}
           </p>
           <div className="flex shrink-0 items-center gap-1.5">
+            {muted && <BellOff className="h-3 w-3 text-muted-foreground" aria-label={t("mutedLabel")} />}
+            {pinned && <Pin className="h-3 w-3 rotate-45 text-muted-foreground" aria-label={t("pinnedLabel")} />}
             {isSnoozed(conversation) && (
               <span
                 className="flex items-center gap-0.5 text-[10px] text-amber-500"
@@ -550,7 +960,12 @@ function ConversationItem({
               </span>
             )}
             {conversation.unread_count > 0 && (
-              <span className="flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-bold text-primary-foreground">
+              <span
+                className={cn(
+                  "flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] font-bold",
+                  muted ? "bg-muted-foreground/40 text-foreground" : "bg-primary text-primary-foreground",
+                )}
+              >
                 {conversation.unread_count}
               </span>
             )}

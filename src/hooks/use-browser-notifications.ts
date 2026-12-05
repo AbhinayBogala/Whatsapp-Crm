@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useSyncExternalStore } from "react";
+import { isMuted } from "@/lib/conversations/prefs";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { createClient } from "@/lib/supabase/client";
@@ -82,6 +83,15 @@ export function useBrowserNotifications(): void {
     let cancelled = false;
 
     const notify = async (msg: Message) => {
+      // A chat this teammate muted stays quiet (migration 066). RLS
+      // returns only the caller's own row.
+      const { data: prefs } = await supabase
+        .from("conversation_user_prefs")
+        .select("muted_until")
+        .eq("conversation_id", msg.conversation_id)
+        .maybeSingle();
+      if (cancelled || isMuted(prefs as { muted_until: string | null } | null)) return;
+
       // One small select to put the contact's name in the title. A
       // failure here just means the generic fallback title.
       const { data } = await supabase

@@ -181,12 +181,16 @@ html[data-theme="red"] {
   }
   body {
     @apply bg-background text-foreground;
+    /* No rubber-band bounce of the whole app on phones: only the inner
+       lists (chats, messages) scroll. */
+    overscroll-behavior: none;
   }
   .recharts-cartesian-axis-tick-value {
     fill: var(--muted-foreground);
   }
   html {
     @apply font-sans;
+    overscroll-behavior: none;
   }
 }
 /* Scrollable, but with the scrollbar hidden (e.g. the inbox composer). */

@@ -369,7 +369,9 @@
       "noConversations": "Nenhuma conversa encontrada",
       "noMessagesYet": "Nenhuma mensagem ainda",
       "unknown": "Desconhecido",
-      "filterSnoozed": "Adiadas"
+      "filterSnoozed": "Adiadas",
+      "mutedLabel": "Silenciada",
+      "pinnedLabel": "Fixada"
     },
     "messageThread": {
       "backToConversations": "Voltar às conversas",
@@ -514,7 +516,12 @@
       "reactWith": "Reagir com {emoji}",
       "nothingToCopy": "Nada para copiar",
       "copied": "Copiado",
-      "copyFailed": "Falha ao copiar"
+      "copyFailed": "Falha ao copiar",
+      "star": "Favoritar",
+      "unstar": "Desfavoritar",
+      "starred": "Favorita",
+      "translate": "Traduzir",
+      "transcribe": "Voz para texto"
     },
     "replyQuote": {
       "photo": "[Foto]",
@@ -3471,5 +3478,99 @@
     "saved": "Link salvo",
     "copied": "Link copiado",
     "copyFailed": "Não foi possível copiar o link"
+  },
+  "ChatActions": {
+    "cancelSelection": "Cancelar seleção",
+    "selectedCount": "{count, plural, one {# selecionada} other {# selecionadas}}",
+    "pin": "Fixar",
+    "unpin": "Desafixar",
+    "mute": "Silenciar",
+    "unmute": "Reativar som",
+    "muteFor": "Silenciar notificações por",
+    "muteOption": {
+      "8h": "8 horas",
+      "1w": "1 semana",
+      "always": "Sempre"
+    },
+    "archive": "Arquivar",
+    "unarchive": "Desarquivar",
+    "more": "Mais ações",
+    "selectAll": "Selecionar tudo",
+    "selectNone": "Limpar seleção",
+    "markRead": "Marcar como lida",
+    "assignTo": "Atribuir a",
+    "unassign": "Sem responsável",
+    "teammate": "Colega",
+    "status": "Status",
+    "statusOption": {
+      "open": "Aberta",
+      "pending": "Pendente",
+      "closed": "Fechada"
+    },
+    "addTag": "Adicionar etiqueta",
+    "delete": "Excluir",
+    "tab": {
+      "all": "Todas",
+      "unread": "Não lidas",
+      "archived": "Arquivadas"
+    },
+    "moreFilters": "Mais filtros",
+    "failed": "Algo deu errado: {error}",
+    "archivedToast": "{count, plural, one {Conversa arquivada} other {# conversas arquivadas}}",
+    "unarchivedToast": "{count, plural, one {Conversa desarquivada} other {# conversas desarquivadas}}",
+    "mutedToast": "{count, plural, one {Conversa silenciada} other {# conversas silenciadas}}",
+    "unmutedToast": "{count, plural, one {Som reativado} other {Som reativado em # conversas}}",
+    "deletedToast": "{count, plural, one {Conversa excluída} other {# conversas excluídas}}",
+    "assignedToast": "{count, plural, one {Conversa atribuída} other {# conversas atribuídas}}",
+    "statusToast": "{count, plural, one {Status atualizado} other {Status atualizado em # conversas}}",
+    "taggedToast": "{count, plural, one {Etiqueta adicionada} other {Etiqueta adicionada a # conversas}}",
+    "snoozedToast": "{count, plural, one {Conversa adiada} other {# conversas adiadas}}",
+    "notSignedIn": "Você não está conectado.",
+    "deleteTitle": "{count, plural, one {Excluir esta conversa?} other {Excluir # conversas?}}",
+    "deleteDesc": "Todas as mensagens, notas e mídias dessas conversas são excluídas para toda a equipe. Não dá para desfazer.",
+    "cancel": "Cancelar"
+  },
+  "ChatExtras": {
+    "starredTitle": "Mensagens favoritas",
+    "starredDesc": "Mensagens que você favoritou nesta conversa. Só você vê suas favoritas.",
+    "starredEmpty": "Nenhuma mensagem favorita ainda. Toque e segure uma mensagem e toque na estrela.",
+    "you": "Você",
+    "mediaMessage": "Mensagem de mídia",
+    "starFailed": "Não foi possível atualizar a favorita.",
+    "aiNotConfigured": "Configure a IA em Configurações → IA primeiro.",
+    "translateFailed": "Não foi possível traduzir.",
+    "aiUnreachable": "Não foi possível acessar o serviço de IA.",
+    "transcribeFailed": "Não foi possível transformar o áudio em texto.",
+    "transcribeEmpty": "Nenhuma fala encontrada neste áudio.",
+    "notLoaded": "Essa mensagem está mais acima. Role para cima para carregar mensagens antigas.",
+    "transcriptLabel": "Texto do áudio",
+    "transcribing": "Transformando em texto…",
+    "voiceToText": "Ver como texto",
+    "translating": "Traduzindo…",
+    "translationLabel": "Tradução",
+    "hide": "Ocultar",
+    "sendLater": "Enviar depois",
+    "translateToCustomer": "Traduzir para o idioma do cliente"
+  },
+  "ScheduledMessages": {
+    "emptyBody": "Escreva a mensagem primeiro.",
+    "saveFailed": "Não foi possível agendar: {error}",
+    "saved": "Agendada para {time}",
+    "cancelFailed": "Não foi possível cancelar. Talvez já tenha sido enviada.",
+    "cancelled": "Mensagem agendada cancelada",
+    "cancel": "Cancelar",
+    "title": "Enviar depois",
+    "description": "A mensagem é enviada automaticamente no horário escolhido.",
+    "bodyPlaceholder": "Digite a mensagem…",
+    "preset": {
+      "1h": "Em 1 hora",
+      "3h": "Em 3 horas",
+      "tomorrow": "Amanhã",
+      "next_week": "Próxima semana"
+    },
+    "when": "Enviar às",
+    "windowNote": "O WhatsApp só permite mensagens livres até 24 horas após a última mensagem do cliente. Se essa janela tiver fechado, a mensagem não é enviada e você é avisado.",
+    "close": "Fechar",
+    "schedule": "Agendar"
   }
 }
