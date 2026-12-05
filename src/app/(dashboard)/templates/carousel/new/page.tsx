@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   ArrowLeft,
@@ -32,6 +32,7 @@ import {
 } from "@/components/ui/dialog";
 import { WhatsAppCarouselPreview } from "@/components/campaigns/carousel-preview";
 import { useCan } from "@/hooks/use-can";
+import { createClient } from "@/lib/supabase/client";
 import {
   CAROUSEL_LIMITS,
   CAROUSEL_MEDIA,
@@ -44,7 +45,7 @@ import {
 import { extractVariableIndices } from "@/lib/whatsapp/template-validators";
 import { uploadAccountMediaWithProgress } from "@/lib/storage/upload-media";
 import { cn } from "@/lib/utils";
-import type { CarouselButton } from "@/types";
+import type { CarouselButton, CarouselCard, MessageTemplate } from "@/types";
 
 type ButtonType = CarouselButton["type"];
 
@@ -103,6 +104,28 @@ function emptyCard(buttonCount: number): CardDraft {
   };
 }
 
+function fromButton(b: CarouselButton | undefined): ButtonValue {
+  if (!b) return emptyButton();
+  return {
+    text: b.text ?? "",
+    url: b.type === "URL" ? b.url ?? "" : "",
+    phone: b.type === "PHONE_NUMBER" ? b.phone_number ?? "" : "",
+  };
+}
+
+function fromStoredCard(c: CarouselCard, buttonCount: number): CardDraft {
+  const split = c.title !== undefined || c.description !== undefined;
+  return {
+    key: newKey(),
+    media_url: c.media_url ?? "",
+    uploading: false,
+    progress: c.media_url ? 100 : 0,
+    title: split ? c.title ?? "" : "",
+    description: split ? c.description ?? "" : c.body_text ?? "",
+    buttons: Array.from({ length: buttonCount }, (_, j) => fromButton(c.buttons?.[j])),
+  };
+}
+
 function toButton(type: ButtonType, v: ButtonValue): CarouselButton {
   if (type === "URL") return { type, text: v.text, url: v.url };
   if (type === "PHONE_NUMBER") return { type, text: v.text, phone_number: v.phone };
@@ -127,6 +150,47 @@ export default function NewCarouselTemplatePage() {
   const [submitting, setSubmitting] = useState(false);
   const [dragFrom, setDragFrom] = useState<number | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
+  // Editing an existing template (/templates/carousel/new?edit=<id>).
+  const [editId, setEditId] = useState<string | null>(null);
+  const [loadingEdit, setLoadingEdit] = useState(false);
+
+  useEffect(() => {
+    const id = new URLSearchParams(window.location.search).get("edit");
+    if (!id) return;
+    let cancelled = false;
+    (async () => {
+      await Promise.resolve();
+      if (cancelled) return;
+      setLoadingEdit(true);
+      const { data, error } = await createClient()
+        .from("message_templates")
+        .select("*")
+        .eq("id", id)
+        .maybeSingle<MessageTemplate>();
+      if (cancelled) return;
+      const stored = data?.carousel_cards;
+      if (error || !data || !stored?.length) {
+        toast.error(t("loadFailed"));
+        setLoadingEdit(false);
+        return;
+      }
+      const types = (stored[0].buttons ?? []).map((b) => b.type);
+      const buttonTypesFromCards: ButtonType[] = types.length ? types : ["URL"];
+      setEditId(data.id);
+      setName(data.name);
+      setLanguage(data.language ?? "en_US");
+      setBody(data.body_text ?? "");
+      setSamples(data.sample_values?.body ?? []);
+      setMediaType(stored[0].media_type === "video" ? "video" : "image");
+      setButtonTypes(buttonTypesFromCards);
+      setCards(stored.map((c) => fromStoredCard(c, buttonTypesFromCards.length)));
+      setActive(0);
+      setLoadingEdit(false);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [t]);
 
   const varCount = useMemo(() => {
     const vars = extractVariableIndices(body);
@@ -272,15 +336,15 @@ export default function NewCarouselTemplatePage() {
   async function submit() {
     setSubmitting(true);
     try {
-      const res = await fetch("/api/whatsapp/templates/carousel", {
-        method: "POST",
+      const res = await fetch(editId ? `/api/whatsapp/templates/carousel/${editId}` : "/api/whatsapp/templates/carousel", {
+        method: editId ? "PUT" : "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(input),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || t("submitFailed"));
       toast.success(data.dry_run ? t("submittedDryRun") : t("submitted"));
-      router.push("/campaigns/templates");
+      router.push("/templates");
     } catch (err) {
       toast.error(err instanceof Error ? err.message : t("submitFailed"));
       setConfirmOpen(false);
@@ -297,6 +361,14 @@ export default function NewCarouselTemplatePage() {
     );
   }
 
+  if (loadingEdit) {
+    return (
+      <div className="flex h-64 items-center justify-center">
+        <Loader2 className="h-6 w-6 animate-spin text-primary" />
+      </div>
+    );
+  }
+
   const card = cards[active] ?? cards[0];
   const cardText = composeCardBody(card?.title, card?.description);
 
@@ -305,12 +377,18 @@ export default function NewCarouselTemplatePage() {
       <div className="min-w-0 space-y-5">
         <button
           type="button"
-          onClick={() => router.push("/campaigns/templates")}
+          onClick={() => router.push("/templates")}
           className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
         >
           <ArrowLeft className="h-4 w-4" />
           {t("back")}
         </button>
+
+        {editId && (
+          <div className="rounded-lg border border-primary/30 bg-primary/5 px-3 py-2 text-sm text-foreground">
+            {t("editingNote", { name })}
+          </div>
+        )}
 
         {/* 1. Details */}
         <Section step={1} title={t("detailsTitle")} hint={t("detailsHint")}>
@@ -318,6 +396,7 @@ export default function NewCarouselTemplatePage() {
             <Field label={t("name")} hint={t("nameHint")} error={issueFor(null, "name")?.message}>
               <Input
                 value={name}
+                disabled={!!editId}
                 onChange={(e) => setName(e.target.value.toLowerCase().replace(/\s+/g, "_").replace(/[^a-z0-9_]/g, ""))}
                 placeholder="summer_phones_carousel"
                 maxLength={512}
@@ -326,6 +405,7 @@ export default function NewCarouselTemplatePage() {
             <Field label={t("language")}>
               <select
                 value={language}
+                disabled={!!editId}
                 onChange={(e) => setLanguage(e.target.value)}
                 className="h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm"
               >
@@ -682,7 +762,7 @@ export default function NewCarouselTemplatePage() {
           </p>
           <Button onClick={review} disabled={submitting}>
             <Send className="h-4 w-4" />
-            {t("submit")}
+            {editId ? t("saveChanges") : t("submit")}
           </Button>
         </div>
       </div>

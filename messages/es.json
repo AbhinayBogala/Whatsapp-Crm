@@ -51,8 +51,7 @@
     "menuSettings": "Configuración",
     "menuSignOut": "Cerrar sesión",
     "masterControl": "Control maestro",
-    "waLinks": "Enlaces de WhatsApp",
-    "waCampaigns": "Campañas de WhatsApp"
+    "waLinks": "Enlaces de WhatsApp"
   },
   "Header": {
     "dashboard": "Panel",
@@ -70,8 +69,7 @@
     "defaultAvatar": "Avatar",
     "menuProfile": "Perfil",
     "menuSettings": "Configuración",
-    "menuSignOut": "Cerrar sesión",
-    "campaigns": "Campañas de WhatsApp"
+    "menuSignOut": "Cerrar sesión"
   },
   "ModeToggle": {
     "switchMode": "Cambiar al modo {mode}"
@@ -495,7 +493,12 @@
       "downloadFailed": "No se pudo descargar el adjunto",
       "viewImage": "Ver imagen",
       "expandVideo": "Ampliar video",
-      "imageAlt": "Imagen compartida"
+      "imageAlt": "Imagen compartida",
+      "carouselCards": "{count, plural, one {# tarjeta} other {# tarjetas}}",
+      "carouselPosition": "Tarjeta {n} de {total}",
+      "carouselPrev": "Tarjeta anterior",
+      "carouselNext": "Tarjeta siguiente",
+      "carouselImage": "Imagen de la tarjeta"
     },
     "mediaViewer": {
       "counter": "{index} de {total}",
@@ -935,7 +938,8 @@
       },
       "errorLoad": "Error al cargar las difusiones",
       "broadcastInProgress": "Difusión en curso",
-      "retry": "Reintentar"
+      "retry": "Reintentar",
+      "reports": "Informes"
     },
     "status": {
       "draft": "Borrador",
@@ -1031,7 +1035,8 @@
         "subtitle": "Selecciona una plantilla de mensaje aprobada para tu difusión.",
         "noTemplates": "No hay plantillas disponibles.",
         "createFirst": "Primero crea una plantilla en Configuración.",
-        "errorLoad": "Error al cargar las plantillas"
+        "errorLoad": "Error al cargar las plantillas",
+        "carouselCards": "{count, plural, one {# tarjeta} other {# tarjetas}}"
       },
       "selectAudience": {
         "title": "Seleccionar audiencia",
@@ -1162,6 +1167,36 @@
       "apiRequestFailed": "Falló la solicitud a la API de difusión",
       "noPhoneOnContact": "El contacto no tiene número de teléfono",
       "unknownError": "Error desconocido"
+    },
+    "reports": {
+      "back": "Difusiones",
+      "title": "Informes de difusiones",
+      "unknownReason": "Motivo desconocido",
+      "deliveryRate": "Tasa de entrega",
+      "readRate": "Tasa de lectura",
+      "delivered": "Entregados",
+      "read": "Leídos",
+      "failed": "Fallidos",
+      "intro": "Los datos vienen de las confirmaciones de entrega de WhatsApp de cada mensaje.",
+      "allTime": "Todo",
+      "lastDays": "{days} días",
+      "errorTitle": "No se pudieron cargar los informes",
+      "recipients": "Destinatarios",
+      "submitted": "Enviados a WhatsApp",
+      "campaigns": "Difusiones",
+      "ratesNote": "La tasa de entrega es entregados sobre enviados. La de lectura es leídos sobre entregados; quien desactiva las confirmaciones de lectura nunca cuenta como leído, así que puede ser menor que la real.",
+      "emptyTitle": "No hay difusiones en este periodo",
+      "emptyBody": "Envía una difusión para ver aquí sus resultados.",
+      "ratesChart": "Tasa de entrega y lectura",
+      "ratesChartHint": "Últimas 12 difusiones",
+      "noSendsYet": "Aún no se ha enviado nada",
+      "volumeChart": "Mensajes por resultado",
+      "volumeChartHint": "Últimas 12 difusiones",
+      "history": "Historial de difusiones",
+      "campaign": "Difusión",
+      "recipientLevelNote": "Abre una difusión para ver el estado y el motivo de fallo de cada destinatario.",
+      "failureReasons": "Principales motivos de fallo",
+      "noFailures": "No hay mensajes fallidos."
     }
   },
   "Automations": {
@@ -2048,7 +2083,8 @@
         "Utility": "Utilidad",
         "Authentication": "Autenticación"
       },
-      "carouselBadge": "Carrusel · {count, plural, one {# tarjeta} other {# tarjetas}}"
+      "carouselBadge": "Carrusel · {count, plural, one {# tarjeta} other {# tarjetas}}",
+      "newCarousel": "Nuevo carrusel"
     },
     "roles": {
       "admin": "Administrador",
@@ -3584,63 +3620,6 @@
     }
   },
   "Campaigns": {
-    "nav": {
-      "title": "Campañas de WhatsApp",
-      "subtitle": "Diseña mensajes carrusel, consigue la aprobación de Meta, envíalos y mide sus resultados.",
-      "all": "Todas las campañas",
-      "create": "Crear campaña",
-      "templates": "Plantillas carrusel",
-      "reports": "Informes de campañas"
-    },
-    "list": {
-      "errorTitle": "No se pudieron cargar las campañas",
-      "errorHint": "Si es la primera vez, ejecuta la migración 067 en Supabase.",
-      "retry": "Reintentar",
-      "emptyTitle": "Aún no hay campañas",
-      "emptyBody": "Diseña una plantilla carrusel, espera la aprobación de Meta y envíala a tus contactos.",
-      "designTemplate": "Diseñar un carrusel",
-      "create": "Crear campaña",
-      "count": "{count, plural, one {# campaña} other {# campañas}}",
-      "colCampaign": "Campaña",
-      "colStatus": "Estado",
-      "colRecipients": "Destinatarios",
-      "colDelivered": "Entregados",
-      "colRead": "Leídos",
-      "colFailed": "Fallidos",
-      "scheduledFor": "Programada para {when}"
-    },
-    "templates": {
-      "syncFailed": "No se pudo sincronizar con Meta",
-      "synced": "Plantillas sincronizadas con Meta",
-      "deleteFailed": "No se pudo eliminar la plantilla",
-      "deleted": "Plantilla eliminada",
-      "intro": "Meta debe aprobar las plantillas carrusel antes de enviarlas. Suele tardar entre unos minutos y un día.",
-      "sync": "Sincronizar con Meta",
-      "new": "Nueva plantilla carrusel",
-      "errorTitle": "No se pudieron cargar las plantillas carrusel",
-      "errorHint": "Si es la primera vez, ejecuta la migración 067 en Supabase.",
-      "emptyTitle": "Aún no hay plantillas carrusel",
-      "emptyBody": "Un carrusel es un mensaje seguido de 2 a 10 tarjetas deslizables, cada una con imagen, texto y botones.",
-      "adminOnly": "Pide a un administrador que cree plantillas carrusel.",
-      "cardCount": "{count, plural, one {# tarjeta} other {# tarjetas}}",
-      "status": {
-        "APPROVED": "Aprobada",
-        "PENDING": "En revisión",
-        "IN_APPEAL": "En apelación",
-        "REJECTED": "Rechazada",
-        "PAUSED": "Pausada",
-        "DISABLED": "Desactivada",
-        "PENDING_DELETION": "Eliminándose",
-        "DRAFT": "Borrador"
-      },
-      "pendingHint": "Meta está revisando esta plantilla. El estado se actualiza aquí solo cuando Meta decida.",
-      "delete": "Eliminar",
-      "useInCampaign": "Usar en campaña",
-      "deleteTitle": "¿Eliminar esta plantilla?",
-      "deleteBodyMeta": "{name} se eliminará de Meta y de DevilX. Meta no permite reutilizar el nombre durante 30 días.",
-      "deleteBodyLocal": "{name} se eliminará de DevilX.",
-      "cancel": "Cancelar"
-    },
     "builder": {
       "wrongFormat": "Ese tipo de archivo no está permitido. Usa {formats}.",
       "tooBig": "El archivo es demasiado grande. Usa {formats}.",
@@ -3651,7 +3630,7 @@
       "submittedDryRun": "Guardada en modo de prueba (no se envió a Meta)",
       "submitted": "Enviada a Meta para su aprobación",
       "adminOnly": "Solo los administradores pueden crear plantillas carrusel.",
-      "back": "Plantillas carrusel",
+      "back": "Plantillas",
       "detailsTitle": "Datos de la plantilla",
       "detailsHint": "Meta revisa el nombre, el idioma y el contenido.",
       "name": "Nombre de la plantilla",
@@ -3713,101 +3692,10 @@
       "confirmPoint3": "El estado se actualiza aquí cuando Meta decida.",
       "cancel": "Cancelar",
       "submitting": "Enviando…",
-      "submitNow": "Enviar"
-    },
-    "wizard": {
-      "errTooSoon": "Elige una hora al menos 5 minutos después de ahora.",
-      "errTooFar": "Elige una hora dentro de 60 días.",
-      "errInvalidTime": "Elige una fecha y hora válidas.",
-      "nameRequired": "Ponle un nombre a la campaña.",
-      "pickTemplate": "Elige una plantilla.",
-      "scheduledToast": "Campaña programada",
-      "interruptedToast": "El envío se interrumpió. Abre la campaña para reanudarlo.",
-      "sentToast": "Campaña enviada",
-      "sendFailed": "No se pudo enviar la campaña",
-      "noPermission": "Los lectores no pueden enviar campañas.",
-      "steps": {
-        "details": "Datos",
-        "template": "Plantilla",
-        "audience": "Audiencia",
-        "personalize": "Personalizar",
-        "review": "Revisar y enviar"
-      },
-      "detailsTitle": "Datos de la campaña",
-      "detailsHint": "Para tu equipo; los clientes no los ven.",
-      "campaignName": "Nombre de la campaña",
-      "campaignNamePlaceholder": "Oferta de teléfonos",
-      "category": "Categoría",
-      "marketing": "Marketing",
-      "description": "Descripción",
-      "optional": "opcional",
-      "descriptionPlaceholder": "¿Para qué es esta campaña?",
-      "sendFrom": "Se envía desde",
-      "loadingNumber": "Comprobando tu número de WhatsApp…",
-      "numberMissing": "WhatsApp no está conectado. Conéctalo en Ajustes → WhatsApp.",
-      "oneNumberNote": "Las campañas se envían desde el número de WhatsApp conectado a esta cuenta.",
-      "templateTitle": "Elige un carrusel",
-      "templateHint": "Solo aparecen las plantillas aprobadas por Meta.",
-      "noTemplatesTitle": "No hay plantillas carrusel aprobadas",
-      "noTemplatesBody": "Crea una plantilla carrusel y espera a que Meta la apruebe.",
-      "goToTemplates": "Ir a plantillas carrusel",
-      "cards": "{count, plural, one {# tarjeta} other {# tarjetas}}",
-      "reviewTitle": "Revisión",
-      "reviewHint": "Comprueba quién lo recibirá antes de enviar.",
-      "totalRecipients": "Destinatarios",
-      "validNumbers": "Números válidos",
-      "invalidNumbers": "Números no válidos",
-      "messages": "Mensajes a enviar",
-      "invalidNote": "{count, plural, one {# número no es válido y se marcará} other {# números no son válidos y se marcarán}} como fallido.",
-      "templateLabel": "Plantilla",
-      "cardsLabel": "Tarjetas",
-      "optOutNote": "Los contactos que respondieron STOP se excluyen automáticamente.",
-      "whenTitle": "Cuándo enviar",
-      "sendNow": "Enviar ahora",
-      "schedule": "Programar",
-      "sendNowHint": "Empieza ya, unos 10 mensajes por segundo.",
-      "scheduleHint": "Se envía automáticamente a la hora que elijas.",
-      "timezone": "Tu zona horaria: {tz}",
-      "sending": "Enviando…",
-      "keepOpen": "Mantén esta página abierta hasta que termine. Si se cierra, abre la campaña para reanudar.",
-      "preview": "Vista previa",
-      "back": "Atrás",
-      "scheduleCampaign": "Programar campaña",
-      "sendCampaign": "Enviar campaña",
-      "next": "Siguiente",
-      "confirmScheduleTitle": "¿Programar esta campaña?",
-      "confirmSendTitle": "¿Enviar esta campaña ahora?",
-      "confirmScheduleBody": "{template} se enviará a {count} destinatarios el {when}.",
-      "confirmSendBody": "{template} se enviará ahora a {count} destinatarios. No se puede deshacer.",
-      "cancel": "Cancelar"
-    },
-    "reports": {
-      "unknownReason": "Motivo desconocido",
-      "deliveryRate": "Tasa de entrega",
-      "readRate": "Tasa de lectura",
-      "delivered": "Entregados",
-      "read": "Leídos",
-      "failed": "Fallidos",
-      "intro": "Los datos vienen de las confirmaciones de entrega de WhatsApp de cada mensaje.",
-      "allTime": "Todo",
-      "lastDays": "{days} días",
-      "errorTitle": "No se pudieron cargar los informes",
-      "recipients": "Destinatarios",
-      "submitted": "Enviados a WhatsApp",
-      "campaigns": "Campañas",
-      "ratesNote": "La tasa de entrega es entregados sobre enviados. La de lectura es leídos sobre entregados; quien desactiva las confirmaciones de lectura nunca cuenta como leído, así que puede ser menor que la real.",
-      "emptyTitle": "No hay campañas en este periodo",
-      "emptyBody": "Envía una campaña carrusel para ver aquí sus resultados.",
-      "ratesChart": "Tasa de entrega y lectura",
-      "ratesChartHint": "Últimas 12 campañas",
-      "noSendsYet": "Aún no se ha enviado nada",
-      "volumeChart": "Mensajes por resultado",
-      "volumeChartHint": "Últimas 12 campañas",
-      "history": "Historial de campañas",
-      "campaign": "Campaña",
-      "recipientLevelNote": "Abre una campaña para ver el estado y el motivo de fallo de cada destinatario.",
-      "failureReasons": "Principales motivos de fallo",
-      "noFailures": "No hay mensajes fallidos."
+      "submitNow": "Enviar",
+      "loadFailed": "No se pudo cargar esta plantilla.",
+      "saveChanges": "Guardar y enviar a revisión",
+      "editingNote": "Estás editando {name}. El nombre y el idioma no cambian; tus cambios vuelven a revisión de Meta."
     }
   }
 }

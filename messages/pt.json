@@ -51,8 +51,7 @@
     "menuSettings": "Configurações",
     "menuSignOut": "Sair",
     "masterControl": "Controle mestre",
-    "waLinks": "Links do WhatsApp",
-    "waCampaigns": "Campanhas de WhatsApp"
+    "waLinks": "Links do WhatsApp"
   },
   "Header": {
     "dashboard": "Painel",
@@ -70,8 +69,7 @@
     "defaultAvatar": "Avatar",
     "menuProfile": "Perfil",
     "menuSettings": "Configurações",
-    "menuSignOut": "Sair",
-    "campaigns": "Campanhas de WhatsApp"
+    "menuSignOut": "Sair"
   },
   "ModeToggle": {
     "switchMode": "Mudar para o modo {mode}"
@@ -495,7 +493,12 @@
       "downloadFailed": "Não foi possível baixar o anexo",
       "viewImage": "Ver imagem",
       "expandVideo": "Expandir vídeo",
-      "imageAlt": "Imagem compartilhada"
+      "imageAlt": "Imagem compartilhada",
+      "carouselCards": "{count, plural, one {# card} other {# cards}}",
+      "carouselPosition": "Card {n} de {total}",
+      "carouselPrev": "Card anterior",
+      "carouselNext": "Próximo card",
+      "carouselImage": "Imagem do card"
     },
     "mediaViewer": {
       "counter": "{index} de {total}",
@@ -935,7 +938,8 @@
       },
       "errorLoad": "Falha ao carregar os disparos",
       "broadcastInProgress": "Disparo em andamento",
-      "retry": "Tentar novamente"
+      "retry": "Tentar novamente",
+      "reports": "Relatórios"
     },
     "status": {
       "draft": "Rascunho",
@@ -1031,7 +1035,8 @@
         "subtitle": "Selecione um modelo de mensagem aprovado para o seu disparo.",
         "noTemplates": "Nenhum modelo disponível.",
         "createFirst": "Crie um modelo em Configurações primeiro.",
-        "errorLoad": "Falha ao carregar os modelos"
+        "errorLoad": "Falha ao carregar os modelos",
+        "carouselCards": "{count, plural, one {# cartão} other {# cartões}}"
       },
       "selectAudience": {
         "title": "Selecionar público",
@@ -1162,6 +1167,36 @@
       "apiRequestFailed": "Falha na requisição à API de disparo",
       "noPhoneOnContact": "O contato não tem número de telefone",
       "unknownError": "Erro desconhecido"
+    },
+    "reports": {
+      "back": "Transmissões",
+      "title": "Relatórios de transmissões",
+      "unknownReason": "Motivo desconhecido",
+      "deliveryRate": "Taxa de entrega",
+      "readRate": "Taxa de leitura",
+      "delivered": "Entregues",
+      "read": "Lidas",
+      "failed": "Com falha",
+      "intro": "Os números vêm das confirmações de entrega do WhatsApp para cada mensagem.",
+      "allTime": "Tudo",
+      "lastDays": "{days} dias",
+      "errorTitle": "Não foi possível carregar os relatórios",
+      "recipients": "Destinatários",
+      "submitted": "Enviadas ao WhatsApp",
+      "campaigns": "Transmissões",
+      "ratesNote": "A taxa de entrega é entregues sobre enviadas. A de leitura é lidas sobre entregues; quem desativou a confirmação de leitura nunca conta como lida, então pode ser menor que a real.",
+      "emptyTitle": "Nenhuma transmissão neste período",
+      "emptyBody": "Envie uma transmissão para ver os resultados aqui.",
+      "ratesChart": "Taxa de entrega e leitura",
+      "ratesChartHint": "Últimas 12 transmissões",
+      "noSendsYet": "Nada enviado ainda",
+      "volumeChart": "Mensagens por resultado",
+      "volumeChartHint": "Últimas 12 transmissões",
+      "history": "Histórico de transmissões",
+      "campaign": "Transmissão",
+      "recipientLevelNote": "Abra uma transmissão para ver o status e o motivo de falha de cada destinatário.",
+      "failureReasons": "Principais motivos de falha",
+      "noFailures": "Nenhuma mensagem com falha."
     }
   },
   "Automations": {
@@ -2048,7 +2083,8 @@
         "Utility": "Utilidade",
         "Authentication": "Autenticação"
       },
-      "carouselBadge": "Carrossel · {count, plural, one {# card} other {# cards}}"
+      "carouselBadge": "Carrossel · {count, plural, one {# card} other {# cards}}",
+      "newCarousel": "Novo carrossel"
     },
     "roles": {
       "admin": "Administrador",
@@ -3584,63 +3620,6 @@
     }
   },
   "Campaigns": {
-    "nav": {
-      "title": "Campanhas de WhatsApp",
-      "subtitle": "Crie mensagens em carrossel, obtenha a aprovação da Meta, envie e acompanhe os resultados.",
-      "all": "Todas as campanhas",
-      "create": "Criar campanha",
-      "templates": "Modelos de carrossel",
-      "reports": "Relatórios de campanhas"
-    },
-    "list": {
-      "errorTitle": "Não foi possível carregar as campanhas",
-      "errorHint": "Se for a primeira vez, execute a migração 067 no Supabase.",
-      "retry": "Tentar novamente",
-      "emptyTitle": "Nenhuma campanha ainda",
-      "emptyBody": "Crie um modelo de carrossel, aguarde a aprovação da Meta e envie para seus contatos.",
-      "designTemplate": "Criar um carrossel",
-      "create": "Criar campanha",
-      "count": "{count, plural, one {# campanha} other {# campanhas}}",
-      "colCampaign": "Campanha",
-      "colStatus": "Status",
-      "colRecipients": "Destinatários",
-      "colDelivered": "Entregues",
-      "colRead": "Lidas",
-      "colFailed": "Com falha",
-      "scheduledFor": "Agendada para {when}"
-    },
-    "templates": {
-      "syncFailed": "Não foi possível sincronizar com a Meta",
-      "synced": "Modelos sincronizados com a Meta",
-      "deleteFailed": "Não foi possível excluir o modelo",
-      "deleted": "Modelo excluído",
-      "intro": "A Meta precisa aprovar os modelos de carrossel antes do envio. Isso costuma levar de alguns minutos a um dia.",
-      "sync": "Sincronizar com a Meta",
-      "new": "Novo modelo de carrossel",
-      "errorTitle": "Não foi possível carregar os modelos de carrossel",
-      "errorHint": "Se for a primeira vez, execute a migração 067 no Supabase.",
-      "emptyTitle": "Nenhum modelo de carrossel ainda",
-      "emptyBody": "Um carrossel é uma mensagem seguida de 2 a 10 cards deslizáveis, cada um com imagem, texto e botões.",
-      "adminOnly": "Peça a um administrador para criar modelos de carrossel.",
-      "cardCount": "{count, plural, one {# card} other {# cards}}",
-      "status": {
-        "APPROVED": "Aprovado",
-        "PENDING": "Em análise",
-        "IN_APPEAL": "Em recurso",
-        "REJECTED": "Rejeitado",
-        "PAUSED": "Pausado",
-        "DISABLED": "Desativado",
-        "PENDING_DELETION": "Sendo excluído",
-        "DRAFT": "Rascunho"
-      },
-      "pendingHint": "A Meta está analisando este modelo. O status é atualizado aqui sozinho quando a Meta decidir.",
-      "delete": "Excluir",
-      "useInCampaign": "Usar em campanha",
-      "deleteTitle": "Excluir este modelo?",
-      "deleteBodyMeta": "{name} será excluído da Meta e do DevilX. A Meta não deixa reutilizar o nome por 30 dias.",
-      "deleteBodyLocal": "{name} será excluído do DevilX.",
-      "cancel": "Cancelar"
-    },
     "builder": {
       "wrongFormat": "Esse tipo de arquivo não é permitido. Use {formats}.",
       "tooBig": "O arquivo é grande demais. Use {formats}.",
@@ -3651,7 +3630,7 @@
       "submittedDryRun": "Salvo em modo de teste (não enviado à Meta)",
       "submitted": "Enviado à Meta para aprovação",
       "adminOnly": "Somente administradores podem criar modelos de carrossel.",
-      "back": "Modelos de carrossel",
+      "back": "Modelos",
       "detailsTitle": "Dados do modelo",
       "detailsHint": "A Meta analisa o nome, o idioma e o conteúdo.",
       "name": "Nome do modelo",
@@ -3713,101 +3692,10 @@
       "confirmPoint3": "O status é atualizado aqui quando a Meta decidir.",
       "cancel": "Cancelar",
       "submitting": "Enviando…",
-      "submitNow": "Enviar"
-    },
-    "wizard": {
-      "errTooSoon": "Escolha um horário pelo menos 5 minutos a partir de agora.",
-      "errTooFar": "Escolha um horário dentro de 60 dias.",
-      "errInvalidTime": "Escolha uma data e hora válidas.",
-      "nameRequired": "Dê um nome à campanha.",
-      "pickTemplate": "Escolha um modelo.",
-      "scheduledToast": "Campanha agendada",
-      "interruptedToast": "O envio foi interrompido. Abra a campanha para retomar.",
-      "sentToast": "Campanha enviada",
-      "sendFailed": "Não foi possível enviar a campanha",
-      "noPermission": "Leitores não podem enviar campanhas.",
-      "steps": {
-        "details": "Dados",
-        "template": "Modelo",
-        "audience": "Público",
-        "personalize": "Personalizar",
-        "review": "Revisar e enviar"
-      },
-      "detailsTitle": "Dados da campanha",
-      "detailsHint": "Para sua equipe; os clientes não veem.",
-      "campaignName": "Nome da campanha",
-      "campaignNamePlaceholder": "Promoção de celulares",
-      "category": "Categoria",
-      "marketing": "Marketing",
-      "description": "Descrição",
-      "optional": "opcional",
-      "descriptionPlaceholder": "Para que serve esta campanha?",
-      "sendFrom": "Envia de",
-      "loadingNumber": "Verificando seu número de WhatsApp…",
-      "numberMissing": "O WhatsApp não está conectado. Conecte em Configurações → WhatsApp.",
-      "oneNumberNote": "As campanhas são enviadas do número de WhatsApp conectado a esta conta.",
-      "templateTitle": "Escolha um carrossel",
-      "templateHint": "Só aparecem modelos aprovados pela Meta.",
-      "noTemplatesTitle": "Nenhum modelo de carrossel aprovado",
-      "noTemplatesBody": "Crie um modelo de carrossel e aguarde a aprovação da Meta.",
-      "goToTemplates": "Ir para modelos de carrossel",
-      "cards": "{count, plural, one {# card} other {# cards}}",
-      "reviewTitle": "Revisão",
-      "reviewHint": "Confira quem vai receber antes de enviar.",
-      "totalRecipients": "Destinatários",
-      "validNumbers": "Números válidos",
-      "invalidNumbers": "Números inválidos",
-      "messages": "Mensagens a enviar",
-      "invalidNote": "{count, plural, one {# número não é válido e será marcado} other {# números não são válidos e serão marcados}} como falha.",
-      "templateLabel": "Modelo",
-      "cardsLabel": "Cards",
-      "optOutNote": "Contatos que responderam STOP ficam de fora automaticamente.",
-      "whenTitle": "Quando enviar",
-      "sendNow": "Enviar agora",
-      "schedule": "Agendar",
-      "sendNowHint": "Começa já, cerca de 10 mensagens por segundo.",
-      "scheduleHint": "Enviada automaticamente no horário escolhido.",
-      "timezone": "Seu fuso horário: {tz}",
-      "sending": "Enviando…",
-      "keepOpen": "Mantenha esta página aberta até terminar. Se fechar, abra a campanha para retomar.",
-      "preview": "Prévia",
-      "back": "Voltar",
-      "scheduleCampaign": "Agendar campanha",
-      "sendCampaign": "Enviar campanha",
-      "next": "Próximo",
-      "confirmScheduleTitle": "Agendar esta campanha?",
-      "confirmSendTitle": "Enviar esta campanha agora?",
-      "confirmScheduleBody": "{template} será enviado a {count} destinatários em {when}.",
-      "confirmSendBody": "{template} será enviado agora a {count} destinatários. Não é possível desfazer.",
-      "cancel": "Cancelar"
-    },
-    "reports": {
-      "unknownReason": "Motivo desconhecido",
-      "deliveryRate": "Taxa de entrega",
-      "readRate": "Taxa de leitura",
-      "delivered": "Entregues",
-      "read": "Lidas",
-      "failed": "Com falha",
-      "intro": "Os números vêm das confirmações de entrega do WhatsApp para cada mensagem.",
-      "allTime": "Tudo",
-      "lastDays": "{days} dias",
-      "errorTitle": "Não foi possível carregar os relatórios",
-      "recipients": "Destinatários",
-      "submitted": "Enviadas ao WhatsApp",
-      "campaigns": "Campanhas",
-      "ratesNote": "A taxa de entrega é entregues sobre enviadas. A de leitura é lidas sobre entregues; quem desativou a confirmação de leitura nunca conta como lida, então pode ser menor que a real.",
-      "emptyTitle": "Nenhuma campanha neste período",
-      "emptyBody": "Envie uma campanha em carrossel para ver os resultados aqui.",
-      "ratesChart": "Taxa de entrega e leitura",
-      "ratesChartHint": "Últimas 12 campanhas",
-      "noSendsYet": "Nada enviado ainda",
-      "volumeChart": "Mensagens por resultado",
-      "volumeChartHint": "Últimas 12 campanhas",
-      "history": "Histórico de campanhas",
-      "campaign": "Campanha",
-      "recipientLevelNote": "Abra uma campanha para ver o status e o motivo de falha de cada destinatário.",
-      "failureReasons": "Principais motivos de falha",
-      "noFailures": "Nenhuma mensagem com falha."
+      "submitNow": "Enviar",
+      "loadFailed": "Não foi possível carregar este modelo.",
+      "saveChanges": "Salvar e enviar para análise",
+      "editingNote": "Você está editando {name}. O nome e o idioma continuam iguais; suas alterações voltam para análise da Meta."
     }
   }
 }

@@ -51,8 +51,7 @@
     "menuSettings": "Settings",
     "menuSignOut": "Sign out",
     "masterControl": "Master control",
-    "waLinks": "WhatsApp links",
-    "waCampaigns": "WhatsApp Campaigns"
+    "waLinks": "WhatsApp links"
   },
   "Header": {
     "dashboard": "Dashboard",
@@ -70,8 +69,7 @@
     "defaultAvatar": "Avatar",
     "menuProfile": "Profile",
     "menuSettings": "Settings",
-    "menuSignOut": "Sign out",
-    "campaigns": "WhatsApp Campaigns"
+    "menuSignOut": "Sign out"
   },
   "ModeToggle": {
     "switchMode": "Switch to {mode} mode"
@@ -495,7 +493,12 @@
       "downloadFailed": "Couldn't download the attachment",
       "viewImage": "View image",
       "expandVideo": "Expand video",
-      "imageAlt": "Shared image"
+      "imageAlt": "Shared image",
+      "carouselCards": "{count, plural, one {# card} other {# cards}}",
+      "carouselPosition": "Card {n} of {total}",
+      "carouselPrev": "Previous card",
+      "carouselNext": "Next card",
+      "carouselImage": "Card image"
     },
     "mediaViewer": {
       "counter": "{index} of {total}",
@@ -935,7 +938,8 @@
       },
       "errorLoad": "Failed to load broadcasts",
       "broadcastInProgress": "Broadcast in progress",
-      "retry": "Retry"
+      "retry": "Retry",
+      "reports": "Reports"
     },
     "status": {
       "draft": "Draft",
@@ -1031,7 +1035,8 @@
         "subtitle": "Select an approved message template for your broadcast.",
         "noTemplates": "No templates available.",
         "createFirst": "Create a template in Settings first.",
-        "errorLoad": "Failed to load templates"
+        "errorLoad": "Failed to load templates",
+        "carouselCards": "{count, plural, one {# card} other {# cards}}"
       },
       "selectAudience": {
         "title": "Select Audience",
@@ -1162,6 +1167,36 @@
       "apiRequestFailed": "Broadcast API request failed",
       "noPhoneOnContact": "No phone number on contact",
       "unknownError": "Unknown error"
+    },
+    "reports": {
+      "back": "Broadcasts",
+      "title": "Broadcast reports",
+      "unknownReason": "Unknown reason",
+      "deliveryRate": "Delivery rate",
+      "readRate": "Read rate",
+      "delivered": "Delivered",
+      "read": "Read",
+      "failed": "Failed",
+      "intro": "Numbers come from WhatsApp's delivery updates for each message.",
+      "allTime": "All time",
+      "lastDays": "{days} days",
+      "errorTitle": "Could not load reports",
+      "recipients": "Recipients",
+      "submitted": "Sent to WhatsApp",
+      "campaigns": "Broadcasts",
+      "ratesNote": "Delivery rate is delivered out of sent. Read rate is read out of delivered; customers who turned off read receipts are never counted as read, so it can be lower than reality.",
+      "emptyTitle": "No broadcasts in this period",
+      "emptyBody": "Send a broadcast to see its results here.",
+      "ratesChart": "Delivery and read rate",
+      "ratesChartHint": "Last 12 broadcasts",
+      "noSendsYet": "Nothing sent yet",
+      "volumeChart": "Messages by outcome",
+      "volumeChartHint": "Last 12 broadcasts",
+      "history": "Broadcast history",
+      "campaign": "Broadcast",
+      "recipientLevelNote": "Open a broadcast to see each recipient's status and failure reason.",
+      "failureReasons": "Top failure reasons",
+      "noFailures": "No failed messages."
     }
   },
   "Automations": {
@@ -2048,7 +2083,8 @@
         "Utility": "Utility",
         "Authentication": "Authentication"
       },
-      "carouselBadge": "Carousel · {count, plural, one {# card} other {# cards}}"
+      "carouselBadge": "Carousel · {count, plural, one {# card} other {# cards}}",
+      "newCarousel": "New carousel"
     },
     "roles": {
       "admin": "Admin",
@@ -3584,63 +3620,6 @@
     }
   },
   "Campaigns": {
-    "nav": {
-      "title": "WhatsApp Campaigns",
-      "subtitle": "Design carousel messages, get them approved by Meta, send them and track how they do.",
-      "all": "All campaigns",
-      "create": "Create campaign",
-      "templates": "Carousel templates",
-      "reports": "Campaign reports"
-    },
-    "list": {
-      "errorTitle": "Could not load campaigns",
-      "errorHint": "If this is the first time here, run migration 067 in Supabase.",
-      "retry": "Try again",
-      "emptyTitle": "No campaigns yet",
-      "emptyBody": "Design a carousel template, wait for Meta to approve it, then send it to your contacts.",
-      "designTemplate": "Design a carousel",
-      "create": "Create campaign",
-      "count": "{count, plural, one {# campaign} other {# campaigns}}",
-      "colCampaign": "Campaign",
-      "colStatus": "Status",
-      "colRecipients": "Recipients",
-      "colDelivered": "Delivered",
-      "colRead": "Read",
-      "colFailed": "Failed",
-      "scheduledFor": "Scheduled for {when}"
-    },
-    "templates": {
-      "syncFailed": "Could not sync from Meta",
-      "synced": "Templates synced from Meta",
-      "deleteFailed": "Could not delete the template",
-      "deleted": "Template deleted",
-      "intro": "Carousel templates must be approved by Meta before you can send them. Approval usually takes from a few minutes to a day.",
-      "sync": "Sync from Meta",
-      "new": "New carousel template",
-      "errorTitle": "Could not load carousel templates",
-      "errorHint": "If this is the first time here, run migration 067 in Supabase.",
-      "emptyTitle": "No carousel templates yet",
-      "emptyBody": "A carousel is a message followed by 2 to 10 swipeable cards, each with an image, text and buttons.",
-      "adminOnly": "Ask an admin to create carousel templates.",
-      "cardCount": "{count, plural, one {# card} other {# cards}}",
-      "status": {
-        "APPROVED": "Approved",
-        "PENDING": "In review",
-        "IN_APPEAL": "In appeal",
-        "REJECTED": "Rejected",
-        "PAUSED": "Paused",
-        "DISABLED": "Disabled",
-        "PENDING_DELETION": "Being deleted",
-        "DRAFT": "Draft"
-      },
-      "pendingHint": "Meta is reviewing this template. The status updates here on its own when Meta decides.",
-      "delete": "Delete",
-      "useInCampaign": "Use in campaign",
-      "deleteTitle": "Delete this template?",
-      "deleteBodyMeta": "{name} is deleted from Meta and from DevilX. Meta does not let you reuse the name for 30 days.",
-      "deleteBodyLocal": "{name} is deleted from DevilX.",
-      "cancel": "Cancel"
-    },
     "builder": {
       "wrongFormat": "That file type is not allowed. Use {formats}.",
       "tooBig": "That file is too large. Use {formats}.",
@@ -3651,7 +3630,7 @@
       "submittedDryRun": "Saved in test mode (not sent to Meta)",
       "submitted": "Sent to Meta for approval",
       "adminOnly": "Only admins can create carousel templates.",
-      "back": "Carousel templates",
+      "back": "Templates",
       "detailsTitle": "Template details",
       "detailsHint": "Meta reviews the name, language and content.",
       "name": "Template name",
@@ -3713,101 +3692,10 @@
       "confirmPoint3": "The status updates here when Meta decides.",
       "cancel": "Cancel",
       "submitting": "Submitting…",
-      "submitNow": "Submit"
-    },
-    "wizard": {
-      "errTooSoon": "Pick a time at least 5 minutes from now.",
-      "errTooFar": "Pick a time within 60 days.",
-      "errInvalidTime": "Pick a valid date and time.",
-      "nameRequired": "Give the campaign a name.",
-      "pickTemplate": "Pick a template.",
-      "scheduledToast": "Campaign scheduled",
-      "interruptedToast": "Sending was interrupted. Open the campaign to resume it.",
-      "sentToast": "Campaign sent",
-      "sendFailed": "Could not send the campaign",
-      "noPermission": "Viewers can't send campaigns.",
-      "steps": {
-        "details": "Details",
-        "template": "Template",
-        "audience": "Audience",
-        "personalize": "Personalize",
-        "review": "Review & send"
-      },
-      "detailsTitle": "Campaign details",
-      "detailsHint": "For your team; customers don't see these.",
-      "campaignName": "Campaign name",
-      "campaignNamePlaceholder": "Diwali phone sale",
-      "category": "Category",
-      "marketing": "Marketing",
-      "description": "Description",
-      "optional": "optional",
-      "descriptionPlaceholder": "What is this campaign for?",
-      "sendFrom": "Sends from",
-      "loadingNumber": "Checking your WhatsApp number…",
-      "numberMissing": "WhatsApp is not connected. Connect it in Settings → WhatsApp.",
-      "oneNumberNote": "Campaigns send from the WhatsApp number connected to this account.",
-      "templateTitle": "Choose a carousel",
-      "templateHint": "Only templates Meta has approved are listed.",
-      "noTemplatesTitle": "No approved carousel templates",
-      "noTemplatesBody": "Create a carousel template and wait for Meta to approve it.",
-      "goToTemplates": "Go to carousel templates",
-      "cards": "{count, plural, one {# card} other {# cards}}",
-      "reviewTitle": "Review",
-      "reviewHint": "Check who receives it before sending.",
-      "totalRecipients": "Recipients",
-      "validNumbers": "Valid numbers",
-      "invalidNumbers": "Invalid numbers",
-      "messages": "Messages to send",
-      "invalidNote": "{count, plural, one {# number is} other {# numbers are}} not valid and will be marked failed.",
-      "templateLabel": "Template",
-      "cardsLabel": "Cards",
-      "optOutNote": "Contacts who replied STOP are left out automatically.",
-      "whenTitle": "When to send",
-      "sendNow": "Send now",
-      "schedule": "Schedule",
-      "sendNowHint": "Starts right away, about 10 messages a second.",
-      "scheduleHint": "Sent automatically at the time you pick.",
-      "timezone": "Your time zone: {tz}",
-      "sending": "Sending…",
-      "keepOpen": "Keep this page open until it finishes. If it closes, open the campaign to resume.",
-      "preview": "Preview",
-      "back": "Back",
-      "scheduleCampaign": "Schedule campaign",
-      "sendCampaign": "Send campaign",
-      "next": "Next",
-      "confirmScheduleTitle": "Schedule this campaign?",
-      "confirmSendTitle": "Send this campaign now?",
-      "confirmScheduleBody": "{template} will be sent to {count} recipients on {when}.",
-      "confirmSendBody": "{template} will be sent to {count} recipients now. This can't be undone.",
-      "cancel": "Cancel"
-    },
-    "reports": {
-      "unknownReason": "Unknown reason",
-      "deliveryRate": "Delivery rate",
-      "readRate": "Read rate",
-      "delivered": "Delivered",
-      "read": "Read",
-      "failed": "Failed",
-      "intro": "Numbers come from WhatsApp's delivery updates for each message.",
-      "allTime": "All time",
-      "lastDays": "{days} days",
-      "errorTitle": "Could not load reports",
-      "recipients": "Recipients",
-      "submitted": "Sent to WhatsApp",
-      "campaigns": "Campaigns",
-      "ratesNote": "Delivery rate is delivered out of sent. Read rate is read out of delivered; customers who turned off read receipts are never counted as read, so it can be lower than reality.",
-      "emptyTitle": "No campaigns in this period",
-      "emptyBody": "Send a carousel campaign to see its results here.",
-      "ratesChart": "Delivery and read rate",
-      "ratesChartHint": "Last 12 campaigns",
-      "noSendsYet": "Nothing sent yet",
-      "volumeChart": "Messages by outcome",
-      "volumeChartHint": "Last 12 campaigns",
-      "history": "Campaign history",
-      "campaign": "Campaign",
-      "recipientLevelNote": "Open a campaign to see each recipient's status and failure reason.",
-      "failureReasons": "Top failure reasons",
-      "noFailures": "No failed messages."
+      "submitNow": "Submit",
+      "loadFailed": "Could not load this template.",
+      "saveChanges": "Save and send for review",
+      "editingNote": "You are editing {name}. The name and language stay the same; your changes go to Meta for review again."
     }
   }
 }

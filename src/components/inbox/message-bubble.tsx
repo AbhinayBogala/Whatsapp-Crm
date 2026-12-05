@@ -1,7 +1,7 @@
 "use client";
 
 import { cn } from "@/lib/utils";
-import { CarouselStrip } from "@/components/campaigns/carousel-preview";
+import { ChatCarousel } from "./chat-carousel";
 import type {
   Message,
   MessageReaction,
@@ -293,6 +293,16 @@ function MessageContent({
                 </span>
               </>
             )}
+            {template?.carousel_cards && template.carousel_cards.length > 0 && (
+              <>
+                <span aria-hidden className="opacity-60">
+                  ·
+                </span>
+                <span className="shrink-0">
+                  {t("carouselCards", { count: template.carousel_cards.length })}
+                </span>
+              </>
+            )}
           </span>
           {view.header && (
             <TemplateHeader header={view.header} message={message} t={t} />
@@ -339,14 +349,6 @@ function MessageContent({
                 );
               })}
             </div>
-          )}
-          {/* Carousel template (migration 067): the cards it carried. */}
-          {template?.carousel_cards && template.carousel_cards.length > 0 && (
-            <CarouselStrip
-              cards={template.carousel_cards}
-              cardWidth={180}
-              className="mt-2 max-w-[min(70vw,420px)]"
-            />
           )}
         </div>
       );
@@ -517,6 +519,13 @@ export function MessageBubble({
           {isAgent && <StatusIcon status={message.status} title={failure} />}
         </div>
       </div>
+      {/* Carousel template (migration 067): its cards sit under the
+          bubble, like WhatsApp. */}
+      {message.content_type === "template" &&
+        template?.carousel_cards &&
+        template.carousel_cards.length > 0 && (
+          <ChatCarousel cards={template.carousel_cards} align={isAgent ? "end" : "start"} />
+        )}
       {failure && (
         <p
           className="mt-0.5 px-1 text-[10px] leading-tight text-muted-foreground"

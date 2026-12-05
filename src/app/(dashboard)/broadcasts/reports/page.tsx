@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { format } from "date-fns";
-import { BarChart3, CheckCheck, Eye, Info, Send, Users, XCircle } from "lucide-react";
+import { ArrowLeft, BarChart3, CheckCheck, Eye, Info, Send, Users, XCircle } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { BarChart } from "@/components/tremor/bar-chart";
@@ -18,8 +18,8 @@ interface FailureRow {
 
 const RANGES = [7, 30, 90, 0] as const;
 
-export default function CampaignReportsPage() {
-  const t = useTranslations("Campaigns.reports");
+export default function BroadcastReportsPage() {
+  const t = useTranslations("Broadcasts.reports");
   const [range, setRange] = useState<(typeof RANGES)[number]>(30);
   const [items, setItems] = useState<Broadcast[] | null>(null);
   const [failures, setFailures] = useState<{ reason: string; count: number }[] | null>(null);
@@ -34,7 +34,6 @@ export default function CampaignReportsPage() {
       let q = db
         .from("broadcasts")
         .select("*")
-        .eq("campaign_type", "carousel")
         .neq("status", "draft")
         .order("created_at", { ascending: false })
         .limit(500);
@@ -114,6 +113,16 @@ export default function CampaignReportsPage() {
 
   return (
     <div className="space-y-5">
+      <div>
+        <Link
+          href="/broadcasts"
+          className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
+        >
+          <ArrowLeft className="h-4 w-4" />
+          {t("back")}
+        </Link>
+        <h1 className="mt-2 text-2xl font-bold text-foreground">{t("title")}</h1>
+      </div>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-sm text-muted-foreground">{t("intro")}</p>
         <div className="inline-flex rounded-md border border-border p-0.5">

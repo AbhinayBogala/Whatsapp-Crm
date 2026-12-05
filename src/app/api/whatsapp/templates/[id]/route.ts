@@ -112,7 +112,7 @@ export async function PATCH(
       return NextResponse.json(
         {
           error:
-            'This is a carousel template. Meta does not allow editing its cards here: make a new one in WhatsApp Campaigns → Carousel templates.',
+            'This is a carousel template. Edit it in the carousel builder (Templates → Edit).',
         },
         { status: 400 },
       )

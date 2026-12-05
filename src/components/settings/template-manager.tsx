@@ -14,6 +14,7 @@ import {
   Pencil,
   RotateCcw,
   Upload,
+  GalleryHorizontalEnd,
 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import {
@@ -28,9 +29,9 @@ import {
 import { useAuth } from '@/hooks/use-auth';
 import { fetchAccountTemplates } from '@/lib/settings/account-catalog';
 import { canEditTemplateCategory } from '@/lib/whatsapp/template-category-edit';
-import { Button } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
+import { CarouselStrip } from '@/components/campaigns/carousel-preview';
 import { Input } from '@/components/ui/input';
-import { ExpandableText } from '@/components/ui/expandable-text';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Badge } from '@/components/ui/badge';
@@ -539,6 +540,13 @@ export function TemplateManager() {
               <RefreshCw className={`size-4 ${syncing ? 'animate-spin' : ''}`} />
               {syncing ? t('syncing') : t('syncFromMeta')}
             </Button>
+            <Link
+              href="/templates/carousel/new"
+              className={buttonVariants({ variant: 'outline' })}
+            >
+              <GalleryHorizontalEnd className="size-4" />
+              {t('newCarousel')}
+            </Link>
             <Button onClick={openCreate}>
               <Plus className="size-4" />
               {t('newTemplate')}
@@ -563,9 +571,9 @@ export function TemplateManager() {
             const status = templateStatusConfig[statusKey];
             return (
               <Card key={template.id}>
-                <CardContent className="flex items-start justify-between pt-4">
-                  <div className="space-y-2 min-w-0 flex-1">
-                    <div className="flex items-center gap-2 flex-wrap">
+                <CardContent className="space-y-2 pt-4">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
                       <h3 className="font-medium text-foreground">{template.name}</h3>
                       <Badge
                         className={`text-xs border ${categoryColors[template.category] || ''}`}
@@ -581,12 +589,9 @@ export function TemplateManager() {
                         </span>
                       )}
                       {template.carousel_cards && template.carousel_cards.length > 0 && (
-                        <Link
-                          href="/campaigns/templates"
-                          className="rounded-full border border-primary/30 bg-primary/10 px-2 py-0.5 text-[10px] font-medium text-primary hover:bg-primary/15"
-                        >
+                        <span className="rounded-full border border-primary/30 bg-primary/10 px-2 py-0.5 text-[10px] font-medium text-primary">
                           {t('carouselBadge', { count: template.carousel_cards.length })}
-                        </Link>
+                        </span>
                       )}
                       {template.quality_score && (
                         <span
@@ -603,82 +608,104 @@ export function TemplateManager() {
                         </span>
                       )}
                     </div>
-                    {/* The toggle appears only when the body really is
-                        cut off — measured in the browser, not guessed
-                        from its length. */}
-                    <ExpandableText
-                      text={template.body_text ?? ''}
-                      lines={2}
-                      showLabel={t('showFull')}
-                      hideLabel={t('showLess')}
-                      className="text-sm text-muted-foreground"
-                    />
-                    {template.footer_text && (
-                      <p className="text-xs text-muted-foreground italic">
-                        {template.footer_text}
-                      </p>
-                    )}
-                    {(template.rejection_reason || template.submission_error) && (
-                      <div className="flex items-start gap-1.5 text-xs text-red-400 bg-red-950/20 border border-red-900/40 rounded px-2 py-1.5">
-                        <AlertCircle className="size-3.5 mt-0.5 shrink-0" />
-                        <span>
-                          {template.rejection_reason || template.submission_error}
-                        </span>
-                      </div>
-                    )}
-                  </div>
-                  <div className="flex items-center gap-1 shrink-0 ml-2">
-                    {statusKey === 'APPROVED' && !template.carousel_cards?.length && (
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => openEdit(template)}
-                        title={t('editTitle')}
-                        aria-label={t('editLabel')}
-                        className="text-muted-foreground hover:text-primary hover:bg-primary/10 h-8 px-2"
-                      >
-                        <Pencil className="size-3.5" />
-                        {t('edit')}
-                      </Button>
-                    )}
-                    {(statusKey === 'REJECTED' || statusKey === 'PAUSED') &&
-                      !template.carousel_cards?.length && (
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => openEdit(template)}
-                        title={t('resubmitTitle')}
-                        aria-label={t('resubmitLabel')}
-                        className="text-muted-foreground hover:text-primary hover:bg-primary/10 h-8 px-2"
-                      >
-                        <RotateCcw className="size-3.5" />
-                        {t('resubmit')}
-                      </Button>
-                    )}
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      onClick={() => setTemplateToDelete(template)}
-                      disabled={deletingId === template.id}
-                      aria-label={
-                        template.meta_template_id
-                          ? t('deleteMetaLocallyAria')
-                          : t('deleteLocallyAria')
-                      }
-                      title={
-                        template.meta_template_id
-                          ? t('deleteMetaLocallyTitle')
-                          : t('deleteLocallyTitle')
-                      }
-                      className="text-muted-foreground hover:text-red-400 hover:bg-red-950/30 h-8 w-8"
-                    >
-                      {deletingId === template.id ? (
-                        <Loader2 className="size-4 animate-spin" />
-                      ) : (
-                        <Trash2 className="size-4" />
+                    <div className="-mr-2 -mt-1 flex shrink-0 items-center gap-1">
+                      {!!template.carousel_cards?.length &&
+                        ['APPROVED', 'REJECTED', 'PAUSED', 'DRAFT'].includes(statusKey) && (
+                          <Link
+                            href={`/templates/carousel/new?edit=${template.id}`}
+                            title={statusKey === 'APPROVED' ? t('editTitle') : t('resubmitTitle')}
+                            className={buttonVariants({
+                              variant: 'ghost',
+                              size: 'sm',
+                              className:
+                                'text-muted-foreground hover:text-primary hover:bg-primary/10 h-8 px-2',
+                            })}
+                          >
+                            {statusKey === 'APPROVED' ? (
+                              <Pencil className="size-3.5" />
+                            ) : (
+                              <RotateCcw className="size-3.5" />
+                            )}
+                            {statusKey === 'APPROVED' ? t('edit') : t('resubmit')}
+                          </Link>
+                        )}
+                      {statusKey === 'APPROVED' && !template.carousel_cards?.length && (
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => openEdit(template)}
+                          title={t('editTitle')}
+                          aria-label={t('editLabel')}
+                          className="text-muted-foreground hover:text-primary hover:bg-primary/10 h-8 px-2"
+                        >
+                          <Pencil className="size-3.5" />
+                          {t('edit')}
+                        </Button>
                       )}
-                    </Button>
+                      {(statusKey === 'REJECTED' || statusKey === 'PAUSED') &&
+                        !template.carousel_cards?.length && (
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => openEdit(template)}
+                          title={t('resubmitTitle')}
+                          aria-label={t('resubmitLabel')}
+                          className="text-muted-foreground hover:text-primary hover:bg-primary/10 h-8 px-2"
+                        >
+                          <RotateCcw className="size-3.5" />
+                          {t('resubmit')}
+                        </Button>
+                      )}
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        onClick={() => setTemplateToDelete(template)}
+                        disabled={deletingId === template.id}
+                        aria-label={
+                          template.meta_template_id
+                            ? t('deleteMetaLocallyAria')
+                            : t('deleteLocallyAria')
+                        }
+                        title={
+                          template.meta_template_id
+                            ? t('deleteMetaLocallyTitle')
+                            : t('deleteLocallyTitle')
+                        }
+                        className="text-muted-foreground hover:text-red-400 hover:bg-red-950/30 h-8 w-8"
+                      >
+                        {deletingId === template.id ? (
+                          <Loader2 className="size-4 animate-spin" />
+                        ) : (
+                          <Trash2 className="size-4" />
+                        )}
+                      </Button>
+                    </div>
                   </div>
+                  {/* The whole message, as the customer reads it. */}
+                  <p className="whitespace-pre-wrap break-words text-sm text-muted-foreground">
+                    {template.body_text}
+                  </p>
+                  {template.footer_text && (
+                    <p className="text-xs text-muted-foreground italic">
+                      {template.footer_text}
+                    </p>
+                  )}
+                  {template.carousel_cards && template.carousel_cards.length > 0 && (
+                    <CarouselStrip
+                      cards={template.carousel_cards}
+                      cardWidth={168}
+                      compact
+                      className="pt-1"
+                    />
+                  )}
+                  {(template.rejection_reason || template.submission_error) && (
+                    <div className="flex items-start gap-1.5 text-xs text-red-400 bg-red-950/20 border border-red-900/40 rounded px-2 py-1.5">
+                      <AlertCircle className="size-3.5 mt-0.5 shrink-0" />
+                      <span>
+                        {template.rejection_reason || template.submission_error}
+                      </span>
+                    </div>
+                  )}
                 </CardContent>
               </Card>
             );

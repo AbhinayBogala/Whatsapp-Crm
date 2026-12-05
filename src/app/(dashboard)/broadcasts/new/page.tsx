@@ -73,6 +73,7 @@ export default function NewBroadcastPage() {
         variables,
         headerMediaUrl,
         scheduledAt,
+        ...(template.carousel_cards?.length ? { campaignType: 'carousel' as const } : {}),
       });
       if (scheduledAt) {
         toast.success(

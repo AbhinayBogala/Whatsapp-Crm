@@ -4,7 +4,8 @@ import { useEffect, useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import { MessageTemplate } from '@/types';
 import { Button } from '@/components/ui/button';
-import { Loader2, FileText, ArrowRight } from 'lucide-react';
+import { Loader2, FileText, ArrowRight, GalleryHorizontalEnd } from 'lucide-react';
+import { CarouselThumbs } from '@/components/campaigns/carousel-preview';
 import { useTranslations } from 'next-intl';
 
 const categoryColors: Record<string, string> = {
@@ -41,6 +42,11 @@ export function Step1ChooseTemplate({ selectedTemplate, onSelect, onNext, onBack
 
         if (fetchError) throw fetchError;
         setTemplates(data ?? []);
+        // /broadcasts/new?template=<id> (from Templates → Use in broadcast)
+        // starts with that template picked.
+        const wanted = new URLSearchParams(window.location.search).get('template');
+        const match = wanted ? (data ?? []).find((tpl) => tpl.id === wanted) : undefined;
+        if (match && !selectedTemplate) onSelect(match as MessageTemplate);
       } catch (err) {
         setError(err instanceof Error ? err.message : t('chooseTemplate.errorLoad'));
       } finally {
@@ -124,9 +130,18 @@ export function Step1ChooseTemplate({ selectedTemplate, onSelect, onNext, onBack
                 <p className="line-clamp-3 min-h-[3.75rem] w-full break-words text-xs leading-5 text-muted-foreground">
                   {template.body_text}
                 </p>
+                {template.carousel_cards && template.carousel_cards.length > 0 && (
+                  <CarouselThumbs cards={template.carousel_cards} className="w-full" />
+                )}
                 {/* Pinned to the bottom of the card. */}
                 <div className="mt-auto flex w-full items-center gap-2 text-[10px] leading-4 text-muted-foreground">
                   <span>{template.language ?? 'en_US'}</span>
+                  {template.carousel_cards && template.carousel_cards.length > 0 && (
+                    <span className="inline-flex items-center gap-1 rounded-full border border-primary/30 bg-primary/10 px-1.5 text-primary">
+                      <GalleryHorizontalEnd className="h-3 w-3" />
+                      {t('chooseTemplate.carouselCards', { count: template.carousel_cards.length })}
+                    </span>
+                  )}
                   {/* Status is omitted on purpose — every template
                       shown here is already filtered to APPROVED,
                       so the chip carried no information. */}

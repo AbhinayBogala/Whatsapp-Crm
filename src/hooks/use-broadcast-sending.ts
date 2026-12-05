@@ -58,7 +58,7 @@ interface BroadcastPayload {
    */
   scheduledAt?: string;
   /**
-   * 'carousel' for a WhatsApp Campaigns carousel campaign (migration
+   * 'carousel' for a broadcast of a carousel template (migration
    * 067). Only written when set, so ordinary broadcasts keep working
    * before that migration is applied.
    */

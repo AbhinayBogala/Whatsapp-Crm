@@ -15,9 +15,11 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
+import { CarouselStrip } from "@/components/campaigns/carousel-preview";
 import {
   ArrowLeft,
   ChevronRight,
+  GalleryHorizontalEnd,
   LayoutTemplate,
   Loader2,
 } from "lucide-react";
@@ -243,6 +245,12 @@ export function TemplatePicker({
                             {t.language}
                           </span>
                         )}
+                        {t.carousel_cards && t.carousel_cards.length > 0 && (
+                          <span className="inline-flex items-center gap-1 text-[10px] text-muted-foreground">
+                            <GalleryHorizontalEnd className="h-3 w-3" />
+                            {t.carousel_cards.length}
+                          </span>
+                        )}
                       </div>
                       <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">
                         {t.body_text}
@@ -265,6 +273,9 @@ export function TemplatePicker({
                 <p className="mt-2 text-xs italic text-muted-foreground">
                   {selected.footer_text}
                 </p>
+              )}
+              {selected.carousel_cards && selected.carousel_cards.length > 0 && (
+                <CarouselStrip cards={selected.carousel_cards} cardWidth={160} compact className="mt-3" />
               )}
             </div>
             {slots?.headerVar && (

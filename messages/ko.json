@@ -51,8 +51,7 @@
     "menuSettings": "설정",
     "menuSignOut": "로그아웃",
     "masterControl": "마스터 제어",
-    "waLinks": "WhatsApp 링크",
-    "waCampaigns": "WhatsApp 캠페인"
+    "waLinks": "WhatsApp 링크"
   },
   "Header": {
     "dashboard": "대시보드",
@@ -70,8 +69,7 @@
     "defaultAvatar": "아바타",
     "menuProfile": "프로필",
     "menuSettings": "설정",
-    "menuSignOut": "로그아웃",
-    "campaigns": "WhatsApp 캠페인"
+    "menuSignOut": "로그아웃"
   },
   "ModeToggle": {
     "switchMode": "{mode} 모드로 전환"
@@ -495,7 +493,12 @@
       "downloadFailed": "첨부파일을 다운로드할 수 없습니다",
       "viewImage": "이미지 보기",
       "expandVideo": "동영상 확대",
-      "imageAlt": "공유된 이미지"
+      "imageAlt": "공유된 이미지",
+      "carouselCards": "카드 {count}장",
+      "carouselPosition": "카드 {n}/{total}",
+      "carouselPrev": "이전 카드",
+      "carouselNext": "다음 카드",
+      "carouselImage": "카드 이미지"
     },
     "mediaViewer": {
       "counter": "{total}개 중 {index}번째",
@@ -935,7 +938,8 @@
       },
       "errorLoad": "브로드캐스트를 불러오지 못했습니다",
       "broadcastInProgress": "브로드캐스트 진행 중",
-      "retry": "다시 시도"
+      "retry": "다시 시도",
+      "reports": "보고서"
     },
     "status": {
       "draft": "초안",
@@ -1031,7 +1035,8 @@
         "subtitle": "브로드캐스트에 사용할 승인된 메시지 템플릿을 선택하세요.",
         "noTemplates": "사용 가능한 템플릿이 없습니다.",
         "createFirst": "먼저 설정에서 템플릿을 만드세요.",
-        "errorLoad": "템플릿을 불러오지 못했습니다"
+        "errorLoad": "템플릿을 불러오지 못했습니다",
+        "carouselCards": "{count, plural, other {카드 #장}}"
       },
       "selectAudience": {
         "title": "대상 선택",
@@ -1162,6 +1167,36 @@
       "apiRequestFailed": "브로드캐스트 API 요청 실패",
       "noPhoneOnContact": "연락처에 전화번호가 없습니다",
       "unknownError": "알 수 없는 오류"
+    },
+    "reports": {
+      "back": "브로드캐스트",
+      "title": "브로드캐스트 보고서",
+      "unknownReason": "알 수 없는 이유",
+      "deliveryRate": "전달률",
+      "readRate": "읽음률",
+      "delivered": "전달됨",
+      "read": "읽음",
+      "failed": "실패",
+      "intro": "수치는 메시지별 WhatsApp 전달 알림에서 가져옵니다.",
+      "allTime": "전체",
+      "lastDays": "{days}일",
+      "errorTitle": "보고서를 불러오지 못했습니다",
+      "recipients": "수신자",
+      "submitted": "WhatsApp으로 보냄",
+      "campaigns": "브로드캐스트",
+      "ratesNote": "전달률은 보낸 메시지 중 전달된 비율이고, 읽음률은 전달된 메시지 중 읽은 비율입니다. 읽음 확인을 끈 고객은 읽음으로 집계되지 않아 실제보다 낮을 수 있습니다.",
+      "emptyTitle": "이 기간에 브로드캐스트가 없습니다",
+      "emptyBody": "브로드캐스트를 보내면 결과가 여기에 표시됩니다.",
+      "ratesChart": "전달률과 읽음률",
+      "ratesChartHint": "최근 브로드캐스트 12개",
+      "noSendsYet": "아직 보낸 메시지가 없습니다",
+      "volumeChart": "결과별 메시지",
+      "volumeChartHint": "최근 브로드캐스트 12개",
+      "history": "브로드캐스트 기록",
+      "campaign": "브로드캐스트",
+      "recipientLevelNote": "브로드캐스트를 열면 수신자별 상태와 실패 이유를 볼 수 있습니다.",
+      "failureReasons": "주요 실패 이유",
+      "noFailures": "실패한 메시지가 없습니다."
     }
   },
   "Automations": {
@@ -2048,7 +2083,8 @@
         "Utility": "유틸리티",
         "Authentication": "인증"
       },
-      "carouselBadge": "캐러셀 · 카드 {count}장"
+      "carouselBadge": "캐러셀 · 카드 {count}장",
+      "newCarousel": "새 캐러셀"
     },
     "roles": {
       "admin": "관리자",
@@ -3584,63 +3620,6 @@
     }
   },
   "Campaigns": {
-    "nav": {
-      "title": "WhatsApp 캠페인",
-      "subtitle": "캐러셀 메시지를 만들고 Meta 승인을 받아 보낸 뒤 성과를 확인하세요.",
-      "all": "전체 캠페인",
-      "create": "캠페인 만들기",
-      "templates": "캐러셀 템플릿",
-      "reports": "캠페인 보고서"
-    },
-    "list": {
-      "errorTitle": "캠페인을 불러오지 못했습니다",
-      "errorHint": "처음이라면 Supabase에서 마이그레이션 067을 실행하세요.",
-      "retry": "다시 시도",
-      "emptyTitle": "아직 캠페인이 없습니다",
-      "emptyBody": "캐러셀 템플릿을 만들고 Meta 승인을 받은 뒤 연락처에 보내세요.",
-      "designTemplate": "캐러셀 만들기",
-      "create": "캠페인 만들기",
-      "count": "캠페인 {count}개",
-      "colCampaign": "캠페인",
-      "colStatus": "상태",
-      "colRecipients": "수신자",
-      "colDelivered": "전달됨",
-      "colRead": "읽음",
-      "colFailed": "실패",
-      "scheduledFor": "{when} 예약됨"
-    },
-    "templates": {
-      "syncFailed": "Meta와 동기화하지 못했습니다",
-      "synced": "Meta에서 템플릿을 동기화했습니다",
-      "deleteFailed": "템플릿을 삭제하지 못했습니다",
-      "deleted": "템플릿이 삭제되었습니다",
-      "intro": "캐러셀 템플릿은 보내기 전에 Meta 승인이 필요합니다. 보통 몇 분에서 하루 정도 걸립니다.",
-      "sync": "Meta에서 동기화",
-      "new": "새 캐러셀 템플릿",
-      "errorTitle": "캐러셀 템플릿을 불러오지 못했습니다",
-      "errorHint": "처음이라면 Supabase에서 마이그레이션 067을 실행하세요.",
-      "emptyTitle": "아직 캐러셀 템플릿이 없습니다",
-      "emptyBody": "캐러셀은 메시지 뒤에 넘겨 볼 수 있는 카드 2~10장이 붙은 형식이며, 카드마다 이미지, 텍스트, 버튼이 있습니다.",
-      "adminOnly": "캐러셀 템플릿은 관리자에게 만들어 달라고 요청하세요.",
-      "cardCount": "카드 {count}장",
-      "status": {
-        "APPROVED": "승인됨",
-        "PENDING": "검토 중",
-        "IN_APPEAL": "이의 제기 중",
-        "REJECTED": "거부됨",
-        "PAUSED": "일시 중지됨",
-        "DISABLED": "비활성화됨",
-        "PENDING_DELETION": "삭제 중",
-        "DRAFT": "임시 저장"
-      },
-      "pendingHint": "Meta가 이 템플릿을 검토하고 있습니다. 결과가 나오면 상태가 자동으로 바뀝니다.",
-      "delete": "삭제",
-      "useInCampaign": "캠페인에 사용",
-      "deleteTitle": "이 템플릿을 삭제할까요?",
-      "deleteBodyMeta": "{name}이(가) Meta와 DevilX에서 삭제됩니다. Meta에서는 30일 동안 같은 이름을 다시 쓸 수 없습니다.",
-      "deleteBodyLocal": "{name}이(가) DevilX에서 삭제됩니다.",
-      "cancel": "취소"
-    },
     "builder": {
       "wrongFormat": "허용되지 않는 파일 형식입니다. {formats} 파일을 사용하세요.",
       "tooBig": "파일이 너무 큽니다. {formats} 파일을 사용하세요.",
@@ -3651,7 +3630,7 @@
       "submittedDryRun": "테스트 모드로 저장됨(Meta에 보내지 않음)",
       "submitted": "승인을 위해 Meta에 보냈습니다",
       "adminOnly": "관리자만 캐러셀 템플릿을 만들 수 있습니다.",
-      "back": "캐러셀 템플릿",
+      "back": "템플릿",
       "detailsTitle": "템플릿 정보",
       "detailsHint": "Meta가 이름, 언어, 내용을 검토합니다.",
       "name": "템플릿 이름",
@@ -3713,101 +3692,10 @@
       "confirmPoint3": "Meta가 결정하면 상태가 여기서 바뀝니다.",
       "cancel": "취소",
       "submitting": "제출 중…",
-      "submitNow": "제출"
-    },
-    "wizard": {
-      "errTooSoon": "지금부터 5분 이후의 시간을 선택하세요.",
-      "errTooFar": "60일 이내의 시간을 선택하세요.",
-      "errInvalidTime": "올바른 날짜와 시간을 선택하세요.",
-      "nameRequired": "캠페인 이름을 입력하세요.",
-      "pickTemplate": "템플릿을 선택하세요.",
-      "scheduledToast": "캠페인이 예약되었습니다",
-      "interruptedToast": "전송이 중단되었습니다. 캠페인을 열어 다시 시작하세요.",
-      "sentToast": "캠페인을 보냈습니다",
-      "sendFailed": "캠페인을 보내지 못했습니다",
-      "noPermission": "보기 전용 사용자는 캠페인을 보낼 수 없습니다.",
-      "steps": {
-        "details": "정보",
-        "template": "템플릿",
-        "audience": "대상",
-        "personalize": "개인화",
-        "review": "검토 및 전송"
-      },
-      "detailsTitle": "캠페인 정보",
-      "detailsHint": "팀용 정보이며 고객에게는 보이지 않습니다.",
-      "campaignName": "캠페인 이름",
-      "campaignNamePlaceholder": "스마트폰 할인 행사",
-      "category": "카테고리",
-      "marketing": "마케팅",
-      "description": "설명",
-      "optional": "선택",
-      "descriptionPlaceholder": "이 캠페인의 목적은 무엇인가요?",
-      "sendFrom": "보내는 번호",
-      "loadingNumber": "WhatsApp 번호 확인 중…",
-      "numberMissing": "WhatsApp이 연결되어 있지 않습니다. 설정 → WhatsApp에서 연결하세요.",
-      "oneNumberNote": "캠페인은 이 계정에 연결된 WhatsApp 번호로 보내집니다.",
-      "templateTitle": "캐러셀 선택",
-      "templateHint": "Meta가 승인한 템플릿만 표시됩니다.",
-      "noTemplatesTitle": "승인된 캐러셀 템플릿이 없습니다",
-      "noTemplatesBody": "캐러셀 템플릿을 만들고 Meta 승인을 기다리세요.",
-      "goToTemplates": "캐러셀 템플릿으로 이동",
-      "cards": "카드 {count}장",
-      "reviewTitle": "검토",
-      "reviewHint": "보내기 전에 받는 사람을 확인하세요.",
-      "totalRecipients": "수신자",
-      "validNumbers": "유효한 번호",
-      "invalidNumbers": "유효하지 않은 번호",
-      "messages": "보낼 메시지",
-      "invalidNote": "유효하지 않은 번호 {count}개는 실패로 표시됩니다.",
-      "templateLabel": "템플릿",
-      "cardsLabel": "카드",
-      "optOutNote": "STOP으로 답장한 연락처는 자동으로 제외됩니다.",
-      "whenTitle": "보낼 시간",
-      "sendNow": "지금 보내기",
-      "schedule": "예약",
-      "sendNowHint": "바로 시작하며 초당 약 10개씩 보냅니다.",
-      "scheduleHint": "선택한 시간에 자동으로 보냅니다.",
-      "timezone": "시간대: {tz}",
-      "sending": "보내는 중…",
-      "keepOpen": "끝날 때까지 이 페이지를 열어 두세요. 닫히면 캠페인을 열어 다시 시작하세요.",
-      "preview": "미리보기",
-      "back": "뒤로",
-      "scheduleCampaign": "캠페인 예약",
-      "sendCampaign": "캠페인 보내기",
-      "next": "다음",
-      "confirmScheduleTitle": "이 캠페인을 예약할까요?",
-      "confirmSendTitle": "지금 이 캠페인을 보낼까요?",
-      "confirmScheduleBody": "{template}을(를) {when}에 수신자 {count}명에게 보냅니다.",
-      "confirmSendBody": "{template}을(를) 지금 수신자 {count}명에게 보냅니다. 되돌릴 수 없습니다.",
-      "cancel": "취소"
-    },
-    "reports": {
-      "unknownReason": "알 수 없는 이유",
-      "deliveryRate": "전달률",
-      "readRate": "읽음률",
-      "delivered": "전달됨",
-      "read": "읽음",
-      "failed": "실패",
-      "intro": "수치는 메시지별 WhatsApp 전달 알림에서 가져옵니다.",
-      "allTime": "전체",
-      "lastDays": "{days}일",
-      "errorTitle": "보고서를 불러오지 못했습니다",
-      "recipients": "수신자",
-      "submitted": "WhatsApp으로 보냄",
-      "campaigns": "캠페인",
-      "ratesNote": "전달률은 보낸 메시지 중 전달된 비율이고, 읽음률은 전달된 메시지 중 읽은 비율입니다. 읽음 확인을 끈 고객은 읽음으로 집계되지 않아 실제보다 낮을 수 있습니다.",
-      "emptyTitle": "이 기간에 캠페인이 없습니다",
-      "emptyBody": "캐러셀 캠페인을 보내면 결과가 여기에 표시됩니다.",
-      "ratesChart": "전달률과 읽음률",
-      "ratesChartHint": "최근 캠페인 12개",
-      "noSendsYet": "아직 보낸 메시지가 없습니다",
-      "volumeChart": "결과별 메시지",
-      "volumeChartHint": "최근 캠페인 12개",
-      "history": "캠페인 기록",
-      "campaign": "캠페인",
-      "recipientLevelNote": "캠페인을 열면 수신자별 상태와 실패 이유를 볼 수 있습니다.",
-      "failureReasons": "주요 실패 이유",
-      "noFailures": "실패한 메시지가 없습니다."
+      "submitNow": "제출",
+      "loadFailed": "이 템플릿을 불러오지 못했습니다.",
+      "saveChanges": "저장하고 검토 요청",
+      "editingNote": "{name} 템플릿을 수정하고 있습니다. 이름과 언어는 바뀌지 않으며 변경 내용은 Meta에서 다시 검토합니다."
     }
   }
 }

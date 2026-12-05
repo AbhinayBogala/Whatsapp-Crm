@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, type ReactNode } from "react";
+import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
 import { ExternalLink, ImageIcon, Phone, Play, Reply } from "lucide-react";
 
 import { cn } from "@/lib/utils";
@@ -54,19 +54,26 @@ export function CarouselCardView({
   card,
   width = 220,
   active = false,
+  compact = false,
+  fill = false,
   onClick,
 }: {
   card: PreviewCard;
   width?: number;
+  /** Take the width of the parent (a grid cell) instead of a fixed width. */
+  fill?: boolean;
   active?: boolean;
+  /** Smaller text, one-line title and two-line description, for lists. */
+  compact?: boolean;
   onClick?: () => void;
 }) {
   const { title, description } = cardText(card);
   return (
     <div
       onClick={onClick}
-      style={{ width }}
+      style={fill ? undefined : { width }}
       className={cn(
+        fill && "w-full min-w-0",
         "flex shrink-0 snap-start flex-col overflow-hidden rounded-lg bg-white text-[#111b21] shadow-sm dark:bg-[#202c33] dark:text-[#e9edef]",
         onClick && "cursor-pointer",
         active && "ring-2 ring-primary",
@@ -85,7 +92,7 @@ export function CarouselCardView({
             </>
           ) : (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={card.media_url} alt={title || "Card image"} className="h-full w-full object-cover" />
+            <img src={card.media_url} alt={title || "Card image"} loading="lazy" className="h-full w-full object-cover" />
           )
         ) : (
           <span className="flex h-full w-full items-center justify-center text-[#8696a0]">
@@ -93,10 +100,21 @@ export function CarouselCardView({
           </span>
         )}
       </div>
-      <div className="min-h-[44px] px-2.5 py-2 text-[13px] leading-snug">
-        {title && <p className="font-semibold">{title}</p>}
+      <div
+        className={cn(
+          "leading-snug",
+          compact ? "min-h-[58px] px-2.5 py-2 text-xs" : "min-h-[44px] px-2.5 py-2 text-[13px]",
+        )}
+      >
+        {title && <p className={cn("font-semibold", compact && "truncate")}>{title}</p>}
         {description && (
-          <p className="whitespace-pre-wrap break-words">
+          <p
+            className={cn(
+              "break-words",
+              compact ? "line-clamp-2 opacity-80" : "whitespace-pre-wrap",
+            )}
+            title={compact ? description : undefined}
+          >
             <WhatsAppText text={description} />
           </p>
         )}
@@ -108,7 +126,10 @@ export function CarouselCardView({
           return (
             <div
               key={i}
-              className="flex items-center justify-center gap-1.5 border-t border-black/10 py-2 text-[13px] font-medium text-[#027eb5] dark:border-white/10 dark:text-[#53bdeb]"
+              className={cn(
+                "flex items-center justify-center gap-1.5 border-t border-black/10 px-2 font-medium text-[#027eb5] dark:border-white/10 dark:text-[#53bdeb]",
+                compact ? "py-1.5 text-xs" : "py-2 text-[13px]",
+              )}
             >
               <Icon className="h-3.5 w-3.5 shrink-0" />
               <span className="truncate">{b.text || "Button"}</span>
@@ -126,14 +147,68 @@ export function CarouselStrip({
   cardWidth = 220,
   activeIndex,
   onCardClick,
+  compact = false,
   className,
 }: {
   cards: PreviewCard[];
   cardWidth?: number;
   activeIndex?: number;
   onCardClick?: (index: number) => void;
+  compact?: boolean;
   className?: string;
 }) {
+  const row = useRef<HTMLDivElement>(null);
+  const [more, setMore] = useState({ left: false, right: false });
+
+  // Compact rows share the width between the cards so they all fit; they
+  // scroll only when there is no room, and a fade on the edge shows it.
+  useEffect(() => {
+    const el = row.current;
+    if (!el || !compact) return;
+    const measure = () =>
+      setMore({
+        left: el.scrollLeft > 2,
+        right: el.scrollLeft + el.clientWidth < el.scrollWidth - 2,
+      });
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    el.addEventListener("scroll", measure, { passive: true });
+    return () => {
+      ro.disconnect();
+      el.removeEventListener("scroll", measure);
+    };
+  }, [compact, cards.length]);
+
+  if (compact) {
+    return (
+      <div className={cn("relative", className)}>
+        <div
+          ref={row}
+          className="grid snap-x snap-mandatory grid-flow-col gap-2 overflow-x-auto pb-1 scrollbar-none"
+          style={{ gridAutoColumns: `minmax(${Math.min(cardWidth, 132)}px, ${cardWidth}px)` }}
+        >
+          {cards.map((card, i) => (
+            <CarouselCardView
+              key={i}
+              card={card}
+              fill
+              compact
+              active={activeIndex === i}
+              onClick={onCardClick ? () => onCardClick(i) : undefined}
+            />
+          ))}
+        </div>
+        {more.left && (
+          <span className="pointer-events-none absolute inset-y-0 left-0 w-8 bg-gradient-to-r from-card to-transparent" />
+        )}
+        {more.right && (
+          <span className="pointer-events-none absolute inset-y-0 right-0 w-10 bg-gradient-to-l from-card to-transparent" />
+        )}
+      </div>
+    );
+  }
+
   return (
     <div className={cn("flex snap-x snap-mandatory gap-2 overflow-x-auto pb-1 scrollbar-none", className)}>
       {cards.map((card, i) => (
@@ -144,6 +219,45 @@ export function CarouselStrip({
           active={activeIndex === i}
           onClick={onCardClick ? () => onCardClick(i) : undefined}
         />
+      ))}
+    </div>
+  );
+}
+
+/** A row of small card images, for tight spaces such as pickers. */
+export function CarouselThumbs({ cards, className }: { cards: PreviewCard[]; className?: string }) {
+  const shown = cards.slice(0, 4);
+  const more = cards.length - shown.length;
+  return (
+    <div
+      className={cn("grid gap-1", className)}
+      style={{ gridTemplateColumns: `repeat(${Math.max(shown.length, 2)}, minmax(0, 1fr))` }}
+    >
+      {shown.map((card, i) => (
+        <div key={i} className="relative aspect-[1.91/1] overflow-hidden rounded-md bg-muted">
+          {card.media_url ? (
+            card.media_type === "video" ? (
+              <>
+                <video src={card.media_url} className="h-full w-full object-cover" muted playsInline preload="metadata" />
+                <span className="absolute inset-0 flex items-center justify-center">
+                  <Play className="h-3.5 w-3.5 text-white drop-shadow" />
+                </span>
+              </>
+            ) : (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={card.media_url} alt="" loading="lazy" className="h-full w-full object-cover" />
+            )
+          ) : (
+            <span className="flex h-full w-full items-center justify-center text-muted-foreground">
+              <ImageIcon className="h-4 w-4" />
+            </span>
+          )}
+          {more > 0 && i === shown.length - 1 && (
+            <span className="absolute inset-0 flex items-center justify-center bg-black/55 text-xs font-semibold text-white">
+              +{more}
+            </span>
+          )}
+        </div>
       ))}
     </div>
   );
