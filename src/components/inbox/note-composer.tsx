@@ -158,6 +158,7 @@ export function NoteComposer({ members, onSave, readOnly, enterSends }: NoteComp
             resize();
           }}
           onKeyDown={onKeyDown}
+          placeholder={t("placeholder")}
           onClick={(e) => updateMention(text, e.currentTarget.selectionStart ?? text.length)}
           onBlur={() => setTimeout(() => setMention(null), 150)}
           className="scrollbar-none min-w-0 flex-1 resize-none rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-2.5 text-sm text-foreground placeholder-muted-foreground outline-none transition-colors focus:border-amber-500/70 disabled:cursor-not-allowed disabled:opacity-50"
@@ -173,10 +174,6 @@ export function NoteComposer({ members, onSave, readOnly, enterSends }: NoteComp
           {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
         </Button>
       </div>
-      <p className="mt-1 flex items-center gap-1 pl-1 text-[10px] text-muted-foreground">
-        <Lock className="h-3 w-3" />
-        {t("hint")}
-      </p>
     </div>
   );
 }

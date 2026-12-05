@@ -170,6 +170,14 @@ export function MessageComposer({
   const [drafting, setDrafting] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
+  // Starting a reply (swipe or the reply button) jumps to the Reply tab
+  // and puts the cursor in the box, like WhatsApp.
+  useEffect(() => {
+    if (!replyTo?.id) return;
+    setMode("reply");
+    requestAnimationFrame(() => textareaRef.current?.focus());
+  }, [replyTo?.id]);
+
   // Enter-to-send only on devices with a mouse/keyboard (fine pointer).
   // On touch devices (phones) Enter inserts a newline and the Send button
   // is the only way to send — there's no practical Shift+Enter on a phone,
@@ -862,14 +870,6 @@ export function MessageComposer({
         </div>
       )}
 
-      {/* Hint sits outside the flex row so its height doesn't push
-          `items-end` buttons below the textarea. Indented to line up
-          under the textarea left edge. */}
-      {!draft && !recording && (
-        <p className="mt-1 pl-1 text-[10px] text-muted-foreground sm:pl-[5.5rem]">
-          {t("draftHint")}
-        </p>
-      )}
       </>
       )}
 

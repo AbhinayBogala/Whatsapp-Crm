@@ -56,6 +56,12 @@ const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  // Keep the app screen fixed like a native app: no zoom when a field
+  // gets focus, no pinch or double-tap zoom.
+  maximumScale: 1,
+  userScalable: false,
   themeColor: "#020617",
   colorScheme: "dark light",
 };

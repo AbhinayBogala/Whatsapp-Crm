@@ -426,12 +426,11 @@
       "noCustomerMessages": "Sin mensajes del cliente"
     },
     "composer": {
-      "draftHint": "Toca ✨ para redactar una respuesta con IA",
       "sessionExpiredHint": "La sesión de 24 horas expiró. Usa una plantilla para retomar el contacto.",
       "templates": "Plantillas",
       "readOnlyPlaceholder": "Solo lectura: los observadores pueden navegar, pero no responder",
       "sessionExpiredPlaceholder": "Sesión expirada - usa una plantilla",
-      "typeMessagePlaceholder": "Escribe un mensaje... (Shift+Enter para nueva línea)",
+      "typeMessagePlaceholder": "Escribe un mensaje al cliente",
       "readOnlyTitle": "Solo lectura: tu rol no puede enviar mensajes",
       "recording": "Grabando… {current} / {max}",
       "cancel": "Cancelar",
@@ -3377,11 +3376,11 @@
     "replyTab": "Responder",
     "noteTab": "Nota privada",
     "save": "Guardar nota",
-    "hint": "Solo tu equipo ve las notas. Las personas que @menciones reciben un aviso.",
     "label": "Nota privada · {name}",
     "delete": "Eliminar",
     "privateTag": "Solo tu equipo puede verla. El cliente nunca la recibe.",
-    "mentionedYou": "Te mencionó"
+    "mentionedYou": "Te mencionó",
+    "placeholder": "Escribe un mensaje para el equipo @"
   },
   "Commerce": {
     "sendProducts": "Enviar productos",

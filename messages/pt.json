@@ -426,12 +426,11 @@
       "noCustomerMessages": "Nenhuma mensagem do cliente"
     },
     "composer": {
-      "draftHint": "Toque em ✨ para redigir uma resposta com IA",
       "sessionExpiredHint": "A sessão de 24 horas expirou. Use um modelo para retomar o contato.",
       "templates": "Modelos",
       "readOnlyPlaceholder": "Somente leitura — visualizadores podem navegar, mas não responder",
       "sessionExpiredPlaceholder": "Sessão expirada - use um modelo",
-      "typeMessagePlaceholder": "Digite uma mensagem... (Shift+Enter para nova linha)",
+      "typeMessagePlaceholder": "Digite uma mensagem para o cliente",
       "readOnlyTitle": "Somente leitura — sua função não pode enviar mensagens",
       "recording": "Gravando… {current} / {max}",
       "cancel": "Cancelar",
@@ -3377,11 +3376,11 @@
     "replyTab": "Responder",
     "noteTab": "Nota privada",
     "save": "Salvar nota",
-    "hint": "Só sua equipe vê as notas. Quem você @mencionar é avisado.",
     "label": "Nota privada · {name}",
     "delete": "Excluir",
     "privateTag": "Só sua equipe pode ver. O cliente nunca recebe.",
-    "mentionedYou": "Mencionou você"
+    "mentionedYou": "Mencionou você",
+    "placeholder": "Digite uma mensagem para a equipe @"
   },
   "Commerce": {
     "sendProducts": "Enviar produtos",

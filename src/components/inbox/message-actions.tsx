@@ -17,6 +17,10 @@ import { useTranslations } from "next-intl";
 // set keeps the affordance familiar without pulling in a 300KB emoji library.
 const QUICK_EMOJIS = ["👍", "❤️", "😂", "😮", "😢", "🙏"];
 
+/** How far a swipe must go to reply, and how far the bubble follows. */
+const SWIPE_TRIGGER = 56;
+const SWIPE_MAX = 80;
+
 interface MessageActionsProps {
   message: Message;
   onReply: () => void;
@@ -43,6 +47,42 @@ export function MessageActions({
   const [touchOpen, setTouchOpen] = useState(false);
   const [pickerOpen, setPickerOpen] = useState(false);
   const lastPointerType = useRef<string | null>(null);
+
+  // Swipe right on a message to reply, like WhatsApp (touch only).
+  const [swipeX, setSwipeX] = useState(0);
+  const swipe = useRef<{ x: number; y: number; dir: "h" | "v" | null; armed: boolean } | null>(null);
+
+  const handleTouchStart = (e: React.TouchEvent) => {
+    if (e.touches.length !== 1) return;
+    const touch = e.touches[0];
+    swipe.current = { x: touch.clientX, y: touch.clientY, dir: null, armed: false };
+  };
+
+  const handleTouchMove = (e: React.TouchEvent) => {
+    const s = swipe.current;
+    if (!s) return;
+    const touch = e.touches[0];
+    const dx = touch.clientX - s.x;
+    const dy = touch.clientY - s.y;
+    if (!s.dir) {
+      if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+      // Vertical first means the user is scrolling: leave it alone.
+      s.dir = Math.abs(dx) > Math.abs(dy) && dx > 0 ? "h" : "v";
+    }
+    if (s.dir !== "h") return;
+    const x = Math.max(0, Math.min(dx, SWIPE_MAX));
+    const armed = x >= SWIPE_TRIGGER;
+    if (armed && !s.armed) navigator.vibrate?.(10);
+    s.armed = armed;
+    setSwipeX(x);
+  };
+
+  const handleTouchEnd = () => {
+    const s = swipe.current;
+    swipe.current = null;
+    if (s?.dir === "h" && s.armed) onReply();
+    setSwipeX(0);
+  };
 
   const isAgent =
     message.sender_type === "agent" || message.sender_type === "bot";
@@ -99,13 +139,39 @@ export function MessageActions({
       }}
       onContextMenu={handleContextMenu}
       onBlur={() => setTouchOpen(false)}
+      onTouchStart={handleTouchStart}
+      onTouchMove={handleTouchMove}
+      onTouchEnd={handleTouchEnd}
+      onTouchCancel={handleTouchEnd}
+      // Let the browser scroll vertically; horizontal moves are the swipe.
+      style={{ touchAction: "pan-y" }}
     >
       {/* `min-w-0` lets this flex child actually respect the 75% cap.
        *  Default `min-width: auto` lets content (a long quote preview,
        *  an unbroken URL) push past the cap and shove the row past
        *  100%, which used to bleed across into the contact-sidebar
        *  area. See issue #165. */}
-      <div className="group/actions relative min-w-0 max-w-[75%]">
+      <div
+        className={cn(
+          "group/actions relative min-w-0 max-w-[75%]",
+          swipeX === 0 && "transition-transform duration-200",
+        )}
+        style={swipeX ? { transform: `translateX(${swipeX}px)` } : undefined}
+      >
+        {/* Reply arrow, centred in the gap the bubble leaves as it slides. */}
+        {swipeX > 0 && (
+          <span
+            aria-hidden
+            className="pointer-events-none absolute top-1/2 flex h-8 w-8 items-center justify-center rounded-full bg-muted text-muted-foreground shadow-sm"
+            style={{
+              left: -swipeX / 2 - 16,
+              opacity: Math.min(1, swipeX / SWIPE_TRIGGER),
+              transform: `translateY(-50%) scale(${swipeX >= SWIPE_TRIGGER ? 1 : 0.6 + (0.4 * swipeX) / SWIPE_TRIGGER})`,
+            }}
+          >
+            <CornerUpLeft className="h-4 w-4" />
+          </span>
+        )}
         {children}
       <div
         data-touch-open={touchOpen || pickerOpen ? "true" : undefined}

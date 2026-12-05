@@ -426,12 +426,11 @@
       "noCustomerMessages": "No customer messages"
     },
     "composer": {
-      "draftHint": "Tap the ✨ to draft a reply with AI",
       "sessionExpiredHint": "24-hour session expired. Use a template to re-engage.",
       "templates": "Templates",
       "readOnlyPlaceholder": "Read-only — viewers can browse but not reply",
       "sessionExpiredPlaceholder": "Session expired - use a template",
-      "typeMessagePlaceholder": "Type a message... (Shift+Enter for new line)",
+      "typeMessagePlaceholder": "Type a message to customer",
       "readOnlyTitle": "Read-only — your role can't send messages",
       "recording": "Recording… {current} / {max}",
       "cancel": "Cancel",
@@ -3377,11 +3376,11 @@
     "replyTab": "Reply",
     "noteTab": "Private note",
     "save": "Save note",
-    "hint": "Only your team sees notes. People you @mention get notified.",
     "label": "Private note · {name}",
     "delete": "Delete",
     "privateTag": "Only your team can see this. The customer never gets it.",
-    "mentionedYou": "Mentioned you"
+    "mentionedYou": "Mentioned you",
+    "placeholder": "Type a message for team @"
   },
   "Commerce": {
     "sendProducts": "Send products",
