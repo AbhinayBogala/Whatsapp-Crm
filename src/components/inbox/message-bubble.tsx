@@ -1,6 +1,7 @@
 "use client";
 
 import { cn } from "@/lib/utils";
+import { CarouselStrip } from "@/components/campaigns/carousel-preview";
 import type {
   Message,
   MessageReaction,
@@ -338,6 +339,14 @@ function MessageContent({
                 );
               })}
             </div>
+          )}
+          {/* Carousel template (migration 067): the cards it carried. */}
+          {template?.carousel_cards && template.carousel_cards.length > 0 && (
+            <CarouselStrip
+              cards={template.carousel_cards}
+              cardWidth={180}
+              className="mt-2 max-w-[min(70vw,420px)]"
+            />
           )}
         </div>
       );

@@ -447,6 +447,28 @@ export type TemplateButton =
   | { type: 'PHONE_NUMBER'; text: string; phone_number: string }
   | { type: 'COPY_CODE'; text: string; example: string };
 
+/** A button on a carousel card (Meta allows URL, quick reply and phone). */
+export type CarouselButton =
+  | { type: 'URL'; text: string; url: string }
+  | { type: 'QUICK_REPLY'; text: string }
+  | { type: 'PHONE_NUMBER'; text: string; phone_number: string };
+
+/**
+ * One card of a WhatsApp carousel template (migration 067). Meta's card
+ * is a media header + body text + 1–2 buttons; it has no title field,
+ * so `title` is shown in bold at the start of `body_text`.
+ */
+export interface CarouselCard {
+  media_type: 'image' | 'video';
+  /** Public URL of the card media, sent with every message. */
+  media_url: string;
+  title?: string;
+  description?: string;
+  /** The text Meta stores for the card (title + description). */
+  body_text: string;
+  buttons: CarouselButton[];
+}
+
 export interface TemplateSampleValues {
   body?: string[];
   header?: string[];
@@ -466,6 +488,8 @@ export interface MessageTemplate {
   footer_text?: string;
   buttons?: TemplateButton[];
   sample_values?: TemplateSampleValues;
+  /** Set for a carousel template (migration 067). */
+  carousel_cards?: CarouselCard[] | null;
   status?: MessageTemplateStatus;
   meta_template_id?: string;
   rejection_reason?: string;
@@ -532,6 +556,9 @@ export interface Broadcast {
   scheduled_at?: string | null;
   /** Header image/video/document URL, kept for scheduled sends. Migration 063. */
   header_media_url?: string | null;
+  /** 'carousel' for a WhatsApp Campaigns carousel campaign. Migration 067. */
+  campaign_type?: 'standard' | 'carousel';
+  description?: string | null;
   status: BroadcastStatus;
   total_recipients: number;
   sent_count: number;

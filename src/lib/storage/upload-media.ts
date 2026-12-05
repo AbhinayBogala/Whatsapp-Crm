@@ -153,3 +153,74 @@ export async function deleteAccountMedia(
   const { error } = await supabase.storage.from(bucket).remove([path]);
   if (error) throw new Error(error.message);
 }
+
+/**
+ * Same as {@link uploadAccountMedia}, but reports upload progress
+ * (0–100) as the bytes go out. The Supabase client's upload has no
+ * progress events, so this posts to the Storage REST endpoint directly
+ * with the signed-in user's token; the bucket's account-scoped RLS
+ * policy applies exactly as before.
+ */
+export async function uploadAccountMediaWithProgress(
+  bucket: string,
+  file: File,
+  onProgress: (percent: number) => void,
+): Promise<UploadAccountMediaResult> {
+  const supabase = createClient();
+  const {
+    data: { session },
+  } = await supabase.auth.getSession();
+  const user = session?.user;
+  if (!session || !user) throw new Error(t("upload.notSignedIn"));
+
+  const { data: profile, error: profileErr } = await supabase
+    .from("profiles")
+    .select("account_id")
+    .eq("user_id", user.id)
+    .maybeSingle();
+  if (profileErr || !profile?.account_id) {
+    throw new Error(t("upload.accountUnresolved"));
+  }
+
+  const path = buildMediaPath(profile.account_id as string, file.name);
+  const base = process.env.NEXT_PUBLIC_SUPABASE_URL!.replace(/\/+$/, "");
+  const objectUrl = `${base}/storage/v1/object/${bucket}/${path
+    .split("/")
+    .map(encodeURIComponent)
+    .join("/")}`;
+
+  await new Promise<void>((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open("POST", objectUrl);
+    xhr.setRequestHeader("Authorization", `Bearer ${session.access_token}`);
+    xhr.setRequestHeader("apikey", process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!);
+    xhr.setRequestHeader("Content-Type", file.type || "application/octet-stream");
+    xhr.setRequestHeader("cache-control", "max-age=3600");
+    xhr.setRequestHeader("x-upsert", "false");
+    xhr.upload.onprogress = (e) => {
+      if (e.lengthComputable) onProgress(Math.round((e.loaded / e.total) * 100));
+    };
+    xhr.onload = () => {
+      if (xhr.status >= 200 && xhr.status < 300) {
+        onProgress(100);
+        resolve();
+        return;
+      }
+      let message = `Upload failed (${xhr.status})`;
+      try {
+        const body = JSON.parse(xhr.responseText);
+        if (body?.message) message = body.message;
+      } catch {
+        // not JSON
+      }
+      reject(new Error(message));
+    };
+    xhr.onerror = () => reject(new Error("Upload failed. Check your connection and try again."));
+    xhr.send(file);
+  });
+
+  const {
+    data: { publicUrl },
+  } = supabase.storage.from(bucket).getPublicUrl(path);
+  return { publicUrl, path };
+}

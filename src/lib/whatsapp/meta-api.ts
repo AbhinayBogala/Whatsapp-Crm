@@ -684,11 +684,12 @@ export async function uploadResumableMedia(
 // ============================================================
 
 import type { MetaTemplateSubmitPayload } from './template-components'
+import type { MetaCarouselCreatePayload } from './carousel'
 
 export interface SubmitMessageTemplateArgs {
   wabaId: string
   accessToken: string
-  payload: MetaTemplateSubmitPayload
+  payload: MetaTemplateSubmitPayload | MetaCarouselCreatePayload
 }
 
 export interface SubmitMessageTemplateResult {

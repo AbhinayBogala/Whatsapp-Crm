@@ -98,6 +98,26 @@ export async function PATCH(
       return NextResponse.json({ error: t('templates.notFound') }, { status: 404 })
     }
 
+    // Carousel templates (migration 067) are made in WhatsApp Campaigns;
+    // this editor has no cards, so an edit here would drop them at Meta.
+    // Read separately so editing still works before the migration.
+    const { data: carouselCheck } = await supabase
+      .from('message_templates')
+      .select('carousel_cards')
+      .eq('id', id)
+      .eq('account_id', accountId)
+      .maybeSingle()
+    const carouselCards = (carouselCheck as { carousel_cards?: unknown } | null)?.carousel_cards
+    if (Array.isArray(carouselCards) && carouselCards.length > 0) {
+      return NextResponse.json(
+        {
+          error:
+            'This is a carousel template. Meta does not allow editing its cards here: make a new one in WhatsApp Campaigns → Carousel templates.',
+        },
+        { status: 400 },
+      )
+    }
+
     if (!existing.meta_template_id) {
       return NextResponse.json(
         {

@@ -57,6 +57,13 @@ interface BroadcastPayload {
    * server-side when the time comes (migration 063).
    */
   scheduledAt?: string;
+  /**
+   * 'carousel' for a WhatsApp Campaigns carousel campaign (migration
+   * 067). Only written when set, so ordinary broadcasts keep working
+   * before that migration is applied.
+   */
+  campaignType?: 'carousel';
+  description?: string;
 }
 
 export type BroadcastSendInterruption = 'lease_lost' | 'lease_error';
@@ -353,6 +360,12 @@ export function useBroadcastSending(): UseBroadcastSendingReturn {
             customField: payload.audience.customField,
             excludeTagIds: payload.audience.excludeTagIds,
           },
+          ...(payload.campaignType
+            ? {
+                campaign_type: payload.campaignType,
+                description: payload.description?.trim() || null,
+              }
+            : {}),
           status: scheduledAt ? 'scheduled' : 'sending',
           ...(scheduledAt ? { scheduled_at: scheduledAt } : {}),
           // Kept only for scheduled sends, which run later without this

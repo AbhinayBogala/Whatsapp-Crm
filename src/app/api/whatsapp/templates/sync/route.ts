@@ -10,6 +10,7 @@ import { normalizeStatus } from '@/lib/whatsapp/template-status-normalize'
 import type { TemplateButton, TemplateSampleValues } from '@/types'
 import { checkRateLimit, rateLimitResponse, RATE_LIMITS } from '@/lib/rate-limit'
 import { getT } from '@/lib/i18n/translate'
+import { parseMetaCarouselCards } from '@/lib/whatsapp/carousel'
 
 const t = getT('Api')
 
@@ -42,6 +43,8 @@ interface MetaTemplateComponent {
   text?: string
   format?: string
   buttons?: MetaButton[]
+  /** CAROUSEL component (migration 067). */
+  cards?: Array<{ components?: MetaTemplateComponent[] }>
   example?: {
     header_text?: string[]
     header_handle?: string[]
@@ -262,6 +265,27 @@ export async function POST() {
           message: lookupErr.message,
         })
         continue
+      }
+
+      // Carousel template (migration 067). Cards made here keep their
+      // own media links (Meta only returns short-lived samples); cards of
+      // a template made elsewhere are read from Meta. Only queried for
+      // carousels, so syncing works before the migration is applied.
+      const carousel = (t.components ?? []).find((c) => c.type === 'CAROUSEL')
+      if (carousel) {
+        let keep: unknown = null
+        if (existing?.id) {
+          const { data: local } = await supabase
+            .from('message_templates')
+            .select('carousel_cards')
+            .eq('id', existing.id)
+            .maybeSingle()
+          keep = (local as { carousel_cards?: unknown } | null)?.carousel_cards ?? null
+        }
+        Object.assign(row, {
+          carousel_cards:
+            Array.isArray(keep) && keep.length > 0 ? keep : parseMetaCarouselCards(carousel),
+        })
       }
 
       if (existing?.id) {

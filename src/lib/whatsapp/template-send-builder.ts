@@ -40,6 +40,7 @@ import {
   isNamedVariable,
 } from './template-validators';
 import { getT } from '@/lib/i18n/translate';
+import { buildCarouselSendComponent, type MetaCarouselSendComponent } from './carousel';
 
 const t = getT('Validation.templates');
 
@@ -72,7 +73,8 @@ export type MetaSendComponent =
       sub_type: 'url' | 'quick_reply' | 'copy_code';
       index: string;
       parameters: MetaSendParameter[];
-    };
+    }
+  | MetaCarouselSendComponent;
 
 type MetaSendParameter =
   | { type: 'text'; text: string; parameter_name?: string }
@@ -242,6 +244,14 @@ export function buildSendComponents(
   params: SendTimeParams = {},
 ): MetaSendComponent[] {
   const out: MetaSendComponent[] = [];
+  // Carousel template (migration 067): the message body's variables,
+  // then every card's media. It has no message-level header or buttons.
+  if (template.carousel_cards && template.carousel_cards.length > 0) {
+    const body = buildBodyComponent(template, params);
+    if (body) out.push(body);
+    out.push(buildCarouselSendComponent(template.carousel_cards));
+    return out;
+  }
   const header = buildHeaderComponent(template, params);
   if (header) out.push(header);
   const body = buildBodyComponent(template, params);

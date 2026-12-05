@@ -1,5 +1,7 @@
 'use client';
 
+import Link from 'next/link';
+
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import {
@@ -578,6 +580,14 @@ export function TemplateManager() {
                           {template.language}
                         </span>
                       )}
+                      {template.carousel_cards && template.carousel_cards.length > 0 && (
+                        <Link
+                          href="/campaigns/templates"
+                          className="rounded-full border border-primary/30 bg-primary/10 px-2 py-0.5 text-[10px] font-medium text-primary hover:bg-primary/15"
+                        >
+                          {t('carouselBadge', { count: template.carousel_cards.length })}
+                        </Link>
+                      )}
                       {template.quality_score && (
                         <span
                           className={`text-[10px] uppercase font-medium ${
@@ -618,7 +628,7 @@ export function TemplateManager() {
                     )}
                   </div>
                   <div className="flex items-center gap-1 shrink-0 ml-2">
-                    {statusKey === 'APPROVED' && (
+                    {statusKey === 'APPROVED' && !template.carousel_cards?.length && (
                       <Button
                         variant="ghost"
                         size="sm"
@@ -631,7 +641,8 @@ export function TemplateManager() {
                         {t('edit')}
                       </Button>
                     )}
-                    {(statusKey === 'REJECTED' || statusKey === 'PAUSED') && (
+                    {(statusKey === 'REJECTED' || statusKey === 'PAUSED') &&
+                      !template.carousel_cards?.length && (
                       <Button
                         variant="ghost"
                         size="sm"
