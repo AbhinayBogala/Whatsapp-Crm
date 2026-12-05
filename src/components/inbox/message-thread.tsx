@@ -1606,6 +1606,7 @@ export function MessageThread({
                           canDelete={note.author_id === user?.id}
                           onDelete={() => void handleDeleteNote(note.id)}
                           memberNames={memberNames}
+                          mentionsMe={!!user?.id && (note.mentions ?? []).includes(user.id)}
                         />
                       );
                     }

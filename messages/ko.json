@@ -3376,11 +3376,12 @@
   "Notes": {
     "replyTab": "답장",
     "noteTab": "비공개 메모",
-    "placeholder": "팀을 위한 메모를 작성하세요 — @를 입력해 동료를 멘션하세요",
     "save": "메모 저장",
     "hint": "메모는 팀만 볼 수 있습니다. @멘션한 사람에게 알림이 갑니다.",
-    "label": "{name}의 메모",
-    "delete": "삭제"
+    "label": "비공개 메모 · {name}",
+    "delete": "삭제",
+    "privateTag": "팀만 볼 수 있습니다. 고객에게는 전송되지 않습니다.",
+    "mentionedYou": "나를 멘션함"
   },
   "Commerce": {
     "sendProducts": "상품 보내기",

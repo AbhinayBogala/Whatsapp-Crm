@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react";
-import { Loader2, Lock, StickyNote } from "lucide-react";
+import { AtSign, Loader2, Lock, Send } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { Button } from "@/components/ui/button";
@@ -160,7 +160,6 @@ export function NoteComposer({ members, onSave, readOnly, enterSends }: NoteComp
           onKeyDown={onKeyDown}
           onClick={(e) => updateMention(text, e.currentTarget.selectionStart ?? text.length)}
           onBlur={() => setTimeout(() => setMention(null), 150)}
-          placeholder={t("placeholder")}
           className="scrollbar-none min-w-0 flex-1 resize-none rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-2.5 text-sm text-foreground placeholder-muted-foreground outline-none transition-colors focus:border-amber-500/70 disabled:cursor-not-allowed disabled:opacity-50"
         />
         <Button
@@ -171,7 +170,7 @@ export function NoteComposer({ members, onSave, readOnly, enterSends }: NoteComp
           aria-label={t("save")}
           className="h-9 w-9 shrink-0 bg-amber-500 p-0 text-white hover:bg-amber-500/90 disabled:opacity-40"
         >
-          {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <StickyNote className="h-4 w-4" />}
+          {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
         </Button>
       </div>
       <p className="mt-1 flex items-center gap-1 pl-1 text-[10px] text-muted-foreground">
@@ -190,6 +189,7 @@ export function NoteBubble({
   canDelete,
   onDelete,
   memberNames,
+  mentionsMe = false,
 }: {
   body: string;
   authorName: string;
@@ -198,12 +198,19 @@ export function NoteBubble({
   onDelete: () => void;
   /** Teammates' full names, to highlight "@Name" mentions. */
   memberNames: string[];
+  /** This note @mentions the viewer: flag it so they spot it. */
+  mentionsMe?: boolean;
 }) {
   const t = useTranslations("Notes");
   const parts = splitMentions(body, memberNames);
   return (
     <div className="flex justify-center">
-      <div className="group w-full max-w-[85%] rounded-xl border border-amber-500/30 bg-amber-50 px-3 py-2 shadow-sm dark:bg-amber-500/10 sm:max-w-[70%]">
+      <div
+        className={cn(
+          "group w-full max-w-[85%] rounded-xl border border-dashed border-amber-500/50 bg-amber-50 px-3 py-2 shadow-sm dark:bg-amber-500/10 sm:max-w-[70%]",
+          mentionsMe && "border-solid ring-2 ring-amber-500/40",
+        )}
+      >
         <div className="mb-1 flex items-center gap-1.5 text-[11px] font-medium text-amber-700 dark:text-amber-300">
           <Lock className="h-3 w-3" />
           <span>{t("label", { name: authorName })}</span>
@@ -218,6 +225,12 @@ export function NoteBubble({
             </button>
           )}
         </div>
+        {mentionsMe && (
+          <p className="mb-1 inline-flex items-center gap-1 rounded-full bg-amber-500 px-2 py-0.5 text-[10px] font-semibold text-white">
+            <AtSign className="h-3 w-3" />
+            {t("mentionedYou")}
+          </p>
+        )}
         <p className="whitespace-pre-wrap break-words text-sm text-foreground">
           {parts.map((part, i) =>
             part.startsWith("@") ? (
@@ -228,6 +241,10 @@ export function NoteBubble({
               <span key={i}>{part}</span>
             ),
           )}
+        </p>
+        <p className="mt-1 flex items-center gap-1 text-[10px] text-amber-700/80 dark:text-amber-300/80">
+          <Lock className="h-2.5 w-2.5" />
+          {t("privateTag")}
         </p>
       </div>
     </div>

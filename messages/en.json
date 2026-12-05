@@ -3376,11 +3376,12 @@
   "Notes": {
     "replyTab": "Reply",
     "noteTab": "Private note",
-    "placeholder": "Write a note for your team — type @ to mention someone",
     "save": "Save note",
     "hint": "Only your team sees notes. People you @mention get notified.",
-    "label": "Note by {name}",
-    "delete": "Delete"
+    "label": "Private note · {name}",
+    "delete": "Delete",
+    "privateTag": "Only your team can see this. The customer never gets it.",
+    "mentionedYou": "Mentioned you"
   },
   "Commerce": {
     "sendProducts": "Send products",
