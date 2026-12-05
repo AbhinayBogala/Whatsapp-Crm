@@ -13,8 +13,8 @@ interface DueRow {
 
 /**
  * Send every scheduled message that is due (migration 066). Run from
- * the automations cron, so a message goes out on the first cron tick
- * after its time.
+ * the automations cron for all accounts, and from the open inbox for
+ * that account only (POST /api/scheduled-messages/dispatch).
  *
  * Each row is claimed (pending → sending) before sending, so two cron
  * runs that overlap never send the same message twice. A message that
@@ -24,14 +24,15 @@ interface DueRow {
 export async function dispatchDueScheduledMessages(
   db: SupabaseClient,
   now: Date = new Date(),
+  accountId?: string,
 ): Promise<{ sent: number; failed: number }> {
-  const { data, error } = await db
+  let query = db
     .from('scheduled_messages')
     .select('id, account_id, conversation_id, created_by, body')
     .eq('status', 'pending')
-    .lte('send_at', now.toISOString())
-    .order('send_at', { ascending: true })
-    .limit(50);
+    .lte('send_at', now.toISOString());
+  if (accountId) query = query.eq('account_id', accountId);
+  const { data, error } = await query.order('send_at', { ascending: true }).limit(50);
   if (error) {
     // Most likely migration 066 isn't applied yet.
     console.warn('[scheduled] lookup failed:', error.message);

@@ -3571,6 +3571,8 @@
     "when": "전송 시간",
     "windowNote": "WhatsApp은 고객의 마지막 메시지 후 24시간 이내에만 자유 형식 메시지를 허용합니다. 그때 이 시간이 지났다면 메시지는 전송되지 않고 알림을 받습니다.",
     "close": "닫기",
-    "schedule": "예약"
+    "schedule": "예약",
+    "timeNow": "현재 시간: {time} ({zone})",
+    "willSend": "보낼 시간: {time}"
   }
 }

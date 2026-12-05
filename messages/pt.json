@@ -3571,6 +3571,8 @@
     "when": "Enviar às",
     "windowNote": "O WhatsApp só permite mensagens livres até 24 horas após a última mensagem do cliente. Se essa janela tiver fechado, a mensagem não é enviada e você é avisado.",
     "close": "Fechar",
-    "schedule": "Agendar"
+    "schedule": "Agendar",
+    "timeNow": "Hora atual: {time} ({zone})",
+    "willSend": "Será enviada: {time}"
   }
 }

@@ -3571,6 +3571,8 @@
     "when": "Enviar a las",
     "windowNote": "WhatsApp solo permite mensajes libres dentro de las 24 horas posteriores al último mensaje del cliente. Si esa ventana se ha cerrado, el mensaje no se envía y se te avisa.",
     "close": "Cerrar",
-    "schedule": "Programar"
+    "schedule": "Programar",
+    "timeNow": "Hora actual: {time} ({zone})",
+    "willSend": "Se enviará: {time}"
   }
 }

@@ -18,6 +18,7 @@ import {
 } from "@/components/ui/dialog";
 import { createClient } from "@/lib/supabase/client";
 import { snoozePresetUntil, validateSnoozeUntil } from "@/lib/conversations/snooze";
+import { dispatchDueScheduled } from "@/lib/conversations/scheduled-client";
 import { cn } from "@/lib/utils";
 import type { ScheduledMessage } from "@/types";
 
@@ -66,13 +67,34 @@ export function ScheduledMessages({
     void load();
   }, [load, resyncToken]);
 
-  // While something is waiting, check back each minute so a sent
-  // message drops off the list.
+  // While something is waiting, send it the moment it's due and
+  // refresh so a sent message drops off the list.
   useEffect(() => {
-    if (items.length === 0) return;
-    const id = window.setInterval(() => void load(), 60_000);
+    const next = items.find((m) => m.status === "pending");
+    if (!next) {
+      if (items.length === 0) return;
+      const id = window.setTimeout(() => void load(), 15_000);
+      return () => window.clearTimeout(id);
+    }
+    // Just after it's due; if it's already overdue, retry every 15s.
+    const left = new Date(next.send_at).getTime() - Date.now();
+    const wait = left > 0 ? Math.min(left + 1_000, 60_000) : 15_000;
+    const id = window.setTimeout(async () => {
+      await dispatchDueScheduled();
+      void load();
+    }, wait);
+    return () => window.clearTimeout(id);
+  }, [items, load]);
+
+  // The clock shown in the dialog, so the agent can check the time.
+  const [nowTick, setNowTick] = useState(() => new Date());
+  useEffect(() => {
+    if (!open) return;
+    setNowTick(new Date());
+    const id = window.setInterval(() => setNowTick(new Date()), 15_000);
     return () => window.clearInterval(id);
-  }, [items.length, load]);
+  }, [open]);
+  const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
 
   useEffect(() => {
     if (!draft) return;
@@ -214,6 +236,15 @@ export function ScheduledMessages({
             onChange={(e) => setWhen(e.target.value)}
             aria-label={t("when")}
           />
+          <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+            <Clock className="h-3.5 w-3.5" />
+            {t("timeNow", { time: format(nowTick, "EEE d MMM, p"), zone: timeZone })}
+          </p>
+          {when && !Number.isNaN(new Date(when).getTime()) && (
+            <p className="text-xs font-medium text-foreground">
+              {t("willSend", { time: format(new Date(when), "EEE d MMM, p") })}
+            </p>
+          )}
           <p className="text-[11px] text-muted-foreground">{t("windowNote")}</p>
 
           <DialogFooter>

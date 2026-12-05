@@ -3571,6 +3571,8 @@
     "when": "Send at",
     "windowNote": "WhatsApp only allows free-form messages within 24 hours of the customer's last message. If that window has closed by then, the message is not sent and you are notified.",
     "close": "Close",
-    "schedule": "Schedule"
+    "schedule": "Schedule",
+    "timeNow": "Time now: {time} ({zone})",
+    "willSend": "Will be sent: {time}"
   }
 }

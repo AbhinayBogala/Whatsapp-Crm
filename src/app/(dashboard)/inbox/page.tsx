@@ -1,6 +1,7 @@
 "use client";
 
 import { Suspense, useState, useCallback, useEffect, useRef } from "react";
+import { dispatchDueScheduled } from "@/lib/conversations/scheduled-client";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { createClient } from "@/lib/supabase/client";
@@ -432,6 +433,24 @@ function InboxPageInner() {
     }
     wasConnectedRef.current = isConnected;
   }, [isConnected]);
+
+  /**
+   * "Send later" messages go out on time while the inbox is open: every
+   * 30 seconds (and when the tab comes back) ask the server to send any
+   * that are due. The cron covers the times nobody has the app open.
+   */
+  useEffect(() => {
+    const tick = () => {
+      if (document.visibilityState === "visible") void dispatchDueScheduled();
+    };
+    tick();
+    const id = window.setInterval(tick, 30_000);
+    document.addEventListener("visibilitychange", tick);
+    return () => {
+      window.clearInterval(id);
+      document.removeEventListener("visibilitychange", tick);
+    };
+  }, []);
 
   /**
    * Refetch when the tab regains focus. Background tabs may have their
