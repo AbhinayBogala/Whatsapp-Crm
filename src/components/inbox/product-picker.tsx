@@ -38,6 +38,7 @@ function toRef(p: CatalogProduct): ProductRef {
     name: p.name,
     price: p.price ?? null,
     image_url: p.image_url ?? null,
+    description: p.description?.trim().slice(0, 300) || null,
   };
 }
 
@@ -63,9 +64,10 @@ export function ProductPicker({ open, onOpenChange, onSend }: ProductPickerProps
     setLoading(true);
     setError(null);
     try {
+      // detailed=1 brings the description, sent with a single product.
       const url = after
-        ? `/api/whatsapp/catalog/products?after=${encodeURIComponent(after)}`
-        : "/api/whatsapp/catalog/products";
+        ? `/api/whatsapp/catalog/products?detailed=1&after=${encodeURIComponent(after)}`
+        : "/api/whatsapp/catalog/products?detailed=1";
       const res = await fetch(url, { cache: "no-store" });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
@@ -126,7 +128,12 @@ export function ProductPicker({ open, onOpenChange, onSend }: ProductPickerProps
         kind: "product",
         catalog_id: "",
         product: refs[0],
-        body: message.trim() || undefined,
+        // No message typed: send the product's description, so the
+        // customer sees what it is right in the chat.
+        body:
+          message.trim() ||
+          byId.get(selected[0])?.description?.trim().slice(0, PRODUCT_LIMITS.bodyMaxLength) ||
+          undefined,
       };
     }
     return {
@@ -170,7 +177,7 @@ export function ProductPicker({ open, onOpenChange, onSend }: ProductPickerProps
           <div className="rounded-lg border border-dashed border-border p-4 text-sm">
             <p className="text-muted-foreground">{error.message}</p>
             {error.noCatalog && (
-              <Link href="/settings?tab=whatsapp" className="mt-2 inline-block text-primary underline">
+              <Link href="/products" className="mt-2 inline-block text-primary underline">
                 {t("openSettings")}
               </Link>
             )}

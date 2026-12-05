@@ -30,6 +30,8 @@ import {
   Workflow,
   X,
   Zap,
+  Package,
+  ShoppingCart,
 } from "lucide-react";
 import type { AccountRole } from "@/lib/auth/roles";
 
@@ -92,6 +94,8 @@ interface NavItem {
    * Purely informational — doesn't affect routing or access.
    */
   beta?: boolean;
+  /** Only shown when the account sells products (Settings → Payments). */
+  shop?: boolean;
 }
 
 const navItems: NavItem[] = [
@@ -103,6 +107,8 @@ const navItems: NavItem[] = [
   { href: "/broadcasts", labelKey: "broadcasts", icon: Radio },
   { href: "/links", labelKey: "waLinks", icon: QrCode },
   { href: "/templates", labelKey: "templates", icon: LayoutTemplate },
+  { href: "/orders", labelKey: "orders", icon: ShoppingCart, shop: true },
+  { href: "/products", labelKey: "products", icon: Package, shop: true },
   { href: "/automations", labelKey: "automations", icon: Zap },
   { href: "/flows", labelKey: "flows", icon: Workflow },
   { href: "/agents", labelKey: "aiAgents", icon: Bot },
@@ -229,7 +235,7 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
         {/* Main navigation */}
         <nav className="flex-1 overflow-y-auto px-3 py-4">
           <ul className="flex flex-col gap-1">
-            {navItems.map((item) => {
+            {navItems.filter((item) => !item.shop || account?.shop_enabled !== false).map((item) => {
               const isActive =
                 pathname === item.href ||
                 (item.href !== "/dashboard" && pathname.startsWith(item.href));

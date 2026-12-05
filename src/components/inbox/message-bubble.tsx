@@ -356,9 +356,10 @@ function MessageContent({
 
     case "product":
     case "order":
+    case "payment":
       // Catalog product we sent / order the customer placed (migration 065).
       if (message.commerce_payload) {
-        return <CommerceCard payload={message.commerce_payload} isAgent={isAgent} />;
+        return <CommerceCard payload={message.commerce_payload} isAgent={isAgent} text={message.content_text} />;
       }
       return (
         <p className="whitespace-pre-wrap break-words text-sm">

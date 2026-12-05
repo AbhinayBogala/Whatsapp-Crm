@@ -1,6 +1,5 @@
 'use client';
 
-import { CatalogSettings } from '@/components/settings/catalog-settings'
 import { useEffect, useRef, useState, useCallback } from 'react';
 import { toast } from 'sonner';
 import {
@@ -992,9 +991,6 @@ export function WhatsAppConfig() {
             </CardContent>
           </Card>
         )}
-
-        {/* WhatsApp catalog for product messages and orders (migration 065). */}
-        {config && <CatalogSettings canEdit={canEditSettings} />}
 
         {/* Action Buttons */}
         <div className="flex flex-wrap gap-3">

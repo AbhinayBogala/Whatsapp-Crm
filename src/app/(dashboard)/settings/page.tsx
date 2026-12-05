@@ -21,6 +21,7 @@ import { BusinessHoursSettings } from '@/components/settings/business-hours-sett
 import { OptOutSettings } from '@/components/settings/opt-out-settings';
 import { MembersTab } from '@/components/settings/members-tab';
 import { ApiKeysSettings } from '@/components/settings/api-keys-settings';
+import { PaymentsSettings } from '@/components/settings/payments-settings';
 import {
   resolveSection,
   type SettingsSection,
@@ -85,6 +86,7 @@ function SettingsPageInner() {
     'business-hours': <BusinessHoursSettings />,
     'opt-out': <OptOutSettings />,
     deals: <DealsSettings />,
+    payments: <PaymentsSettings />,
     members: <MembersTab />,
     api: <ApiKeysSettings />,
   };

@@ -24,6 +24,11 @@ const tablesWithoutDomainData = new Set([
   // Device push registrations (migration 064): cascade-deleted with the
   // old account. The user turns push on again in their new team.
   "push_subscriptions",
+  // Per-product stock counts and GST rates (migrations 070, 072): they
+  // only exist for a connected catalog, which whatsapp_config already
+  // guards; cascade-deleted with the old account.
+  "product_stock",
+  "product_gst",
 ]);
 
 function accountScopedTables(): Set<string> {

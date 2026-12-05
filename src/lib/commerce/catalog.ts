@@ -26,6 +26,22 @@ export interface CatalogProduct {
   price?: string | null;
   image_url?: string | null;
   availability?: string | null;
+  // With ?detailed=1 (the Products page):
+  /** Meta's product id, for edits. */
+  id?: string;
+  description?: string | null;
+  url?: string | null;
+  currency?: string | null;
+  brand?: string | null;
+  /** Units in stock; null when there is no limit. */
+  inventory?: number | null;
+  /** The stock last set by hand, and units sold since (migration 070). */
+  stock_set?: number | null;
+  sold?: number | null;
+  /** Meta's review: approved, pending, rejected, outdated. */
+  review_status?: string | null;
+  /** The product's own GST rate (%); null = the shop's default (migration 072). */
+  gst_rate?: number | null;
 }
 
 export interface ProductRef {
@@ -34,6 +50,8 @@ export interface ProductRef {
   name?: string;
   price?: string | null;
   image_url?: string | null;
+  /** The catalog description, shown on the product card in the inbox. */
+  description?: string | null;
 }
 
 export interface SingleProductPayload {
@@ -59,6 +77,10 @@ export interface OrderItem {
   quantity: number;
   item_price: number;
   currency: string;
+  /** GST rate (%) the line was charged at (migration 072). */
+  gst_rate?: number;
+  /** Units this product's stock actually gave for the order (set on its first line). */
+  stock_taken?: number;
 }
 
 export interface OrderPayload {
@@ -73,8 +95,21 @@ export interface OrderPayload {
   order_id?: string;
 }
 
+/** A "Pay now" message we sent for an order (migration 068). */
+export interface PaymentMessagePayload {
+  kind: 'payment';
+  order_id: string;
+  order_number: number | null;
+  amount: number;
+  currency: string;
+  /** Our short link (https://<site>/pay/<code>). */
+  url: string;
+  /** 'request' for the first message, 'reminder' for a follow-up. */
+  purpose: 'request' | 'reminder' | 'received';
+}
+
 export type ProductMessagePayload = SingleProductPayload | ProductListPayload;
-export type CommercePayload = ProductMessagePayload | OrderPayload;
+export type CommercePayload = ProductMessagePayload | OrderPayload | PaymentMessagePayload;
 
 export type ProductValidation = { ok: true } | { ok: false; error: string };
 
@@ -186,6 +221,10 @@ export function commercePreviewText(p: CommercePayload): string {
   if (p.kind === 'product_list') {
     const count = p.sections.reduce((n, s) => n + s.products.length, 0);
     return `🛍️ ${p.header} (${count})`;
+  }
+  if (p.kind === 'payment') {
+    const label = p.purpose === 'received' ? 'Payment received' : 'Payment request';
+    return `💳 ${label} · ${formatMoney(p.amount, p.currency)}`;
   }
   const qty = p.items.reduce((n, i) => n + i.quantity, 0);
   const total = p.currency ? ` · ${formatMoney(p.total, p.currency)}` : '';

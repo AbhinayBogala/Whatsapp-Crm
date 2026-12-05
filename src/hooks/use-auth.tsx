@@ -44,6 +44,9 @@ interface AccountSummary {
   /** Default deal currency (ISO-4217). NOT NULL DEFAULT 'USD' in the
    *  DB (migration 021); narrowed to DEFAULT_CURRENCY when absent. */
   default_currency: string;
+  /** Products, Orders and Payments are in use (migration 070). True
+   *  when the column doesn't exist yet, so nothing disappears. */
+  shop_enabled: boolean;
 }
 
 /**
@@ -240,7 +243,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             .from("accounts")
             // default_currency added in migration 021; narrowed to the
             // USD fallback below for older schemas where it reads null.
-            .select("id, name, default_currency")
+            // "*" so a missing column (migration 070 not run) can't fail it.
+            .select("*")
             .eq("id", data.account_id)
             .maybeSingle();
           if (accountErr) {
@@ -255,6 +259,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
               id: account.id,
               name: account.name,
               default_currency: account.default_currency ?? DEFAULT_CURRENCY,
+              shop_enabled: account.shop_enabled !== false,
             };
           }
         }

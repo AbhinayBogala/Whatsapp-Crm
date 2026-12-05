@@ -1212,6 +1212,218 @@ export async function sendProductMessage(
   return { messageId: data.messages[0].id }
 }
 
+export interface SendCtaUrlMessageArgs {
+  phoneNumberId: string
+  accessToken: string
+  to: string
+  bodyText: string
+  /** Button label (≤ 20 characters). */
+  buttonText: string
+  /** https:// link the button opens. */
+  url: string
+  headerText?: string
+  footerText?: string
+  contextMessageId?: string
+}
+
+/**
+ * Send a message with one link button (Meta's `cta_url` interactive
+ * message), for example "Pay now". Allowed only inside the 24-hour
+ * customer service window, like any free-form message.
+ */
+export async function sendCtaUrlMessage(args: SendCtaUrlMessageArgs): Promise<MetaSendResult> {
+  const { phoneNumberId, accessToken, to, bodyText, buttonText, url, headerText, footerText, contextMessageId } = args
+  validateInteractiveBody(bodyText)
+  validateInteractiveHeaderFooter(headerText, footerText)
+  if (!buttonText || buttonText.length > INTERACTIVE_LIMITS.buttonTitleMaxLength) {
+    throw new Error(`The button label must be 1–${INTERACTIVE_LIMITS.buttonTitleMaxLength} characters.`)
+  }
+  if (!/^https:\/\//i.test(url)) throw new Error('The button link must start with https://')
+  const interactive: Record<string, unknown> = {
+    type: 'cta_url',
+    body: { text: bodyText },
+    action: { name: 'cta_url', parameters: { display_text: buttonText, url } },
+  }
+  if (headerText) interactive.header = { type: 'text', text: headerText }
+  if (footerText) interactive.footer = { text: footerText }
+  const body: Record<string, unknown> = {
+    messaging_product: 'whatsapp',
+    ...recipientFields(to),
+    type: 'interactive',
+    interactive,
+  }
+  if (contextMessageId) body.context = { message_id: contextMessageId }
+  const response = await fetch(`${META_API_BASE}/${phoneNumberId}/messages`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${accessToken}` },
+    body: JSON.stringify(body),
+  })
+  if (!response.ok) {
+    await throwMetaError(response, `Meta API error: ${response.status}`)
+  }
+  const data = await response.json()
+  return { messageId: data.messages[0].id }
+}
+
+/** Shop settings on a WhatsApp number: the shop icon and the cart. */
+export interface CommerceSettings {
+  is_catalog_visible: boolean
+  is_cart_enabled: boolean
+  /**
+   * False when Meta has nothing saved for the number. WhatsApp then uses
+   * its default: with a catalog linked, the shop icon and cart show.
+   */
+  saved?: boolean
+}
+
+export async function getCommerceSettings(args: {
+  phoneNumberId: string
+  accessToken: string
+}): Promise<CommerceSettings> {
+  const response = await fetch(
+    `${META_API_BASE}/${encodeURIComponent(args.phoneNumberId)}/whatsapp_commerce_settings`,
+    { headers: { Authorization: `Bearer ${args.accessToken}` } },
+  )
+  if (!response.ok) {
+    await throwMetaError(response, `Shop settings lookup failed: ${response.status}`)
+  }
+  const data = await response.json()
+  const row = Array.isArray(data?.data) ? data.data[0] : null
+  // Nothing saved is not "off": WhatsApp shows both by default.
+  if (!row) return { is_catalog_visible: true, is_cart_enabled: true, saved: false }
+  return {
+    is_catalog_visible: row.is_catalog_visible !== false,
+    is_cart_enabled: row.is_cart_enabled !== false,
+    saved: true,
+  }
+}
+
+export async function updateCommerceSettings(args: {
+  phoneNumberId: string
+  accessToken: string
+  settings: Partial<CommerceSettings>
+}): Promise<void> {
+  const params = new URLSearchParams()
+  if (args.settings.is_catalog_visible !== undefined) {
+    params.set('is_catalog_visible', String(args.settings.is_catalog_visible))
+  }
+  if (args.settings.is_cart_enabled !== undefined) {
+    params.set('is_cart_enabled', String(args.settings.is_cart_enabled))
+  }
+  const response = await fetch(
+    `${META_API_BASE}/${encodeURIComponent(args.phoneNumberId)}/whatsapp_commerce_settings?${params}`,
+    { method: 'POST', headers: { Authorization: `Bearer ${args.accessToken}` } },
+  )
+  if (!response.ok) {
+    await throwMetaError(response, `Shop settings update failed: ${response.status}`)
+  }
+}
+
+/** Fields for creating or changing a catalog product. */
+export interface CatalogProductInput {
+  name: string
+  description: string
+  /** In minor units (paise, cents), as Meta expects. */
+  price_minor: number
+  currency: string
+  image_url: string
+  /** The product's page (Meta requires a link). */
+  url: string
+  availability: 'in stock' | 'out of stock'
+  brand?: string
+  /** Units in stock. Left out: no limit. */
+  inventory?: number
+}
+
+function catalogProductParams(input: CatalogProductInput): URLSearchParams {
+  const params = new URLSearchParams({
+    name: input.name,
+    description: input.description,
+    price: String(Math.round(input.price_minor)),
+    currency: input.currency.toUpperCase(),
+    image_url: input.image_url,
+    url: input.url,
+    availability: input.availability,
+    condition: 'new',
+  })
+  if (input.brand) params.set('brand', input.brand)
+  if (typeof input.inventory === 'number') {
+    // Meta keeps the live count in quantity_to_sell_on_facebook; `inventory`
+    // only holds the first value. Send both.
+    params.set('inventory', String(input.inventory))
+    params.set('quantity_to_sell_on_facebook', String(input.inventory))
+  }
+  return params
+}
+
+/** Add a product to a catalog. Needs the catalog_management permission. */
+export async function createCatalogProduct(args: {
+  catalogId: string
+  accessToken: string
+  retailerId: string
+  product: CatalogProductInput
+}): Promise<{ id: string }> {
+  const params = catalogProductParams(args.product)
+  params.set('retailer_id', args.retailerId)
+  const response = await fetch(`${META_API_BASE}/${encodeURIComponent(args.catalogId)}/products`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${args.accessToken}` },
+    body: params,
+  })
+  if (!response.ok) {
+    await throwMetaError(response, `Product create failed: ${response.status}`)
+  }
+  const data = await response.json()
+  return { id: String(data.id) }
+}
+
+/** Change a product (by Meta's product id). */
+export async function updateCatalogProduct(args: {
+  productId: string
+  accessToken: string
+  product: CatalogProductInput
+}): Promise<void> {
+  const response = await fetch(`${META_API_BASE}/${encodeURIComponent(args.productId)}`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${args.accessToken}` },
+    body: catalogProductParams(args.product),
+  })
+  if (!response.ok) {
+    await throwMetaError(response, `Product update failed: ${response.status}`)
+  }
+}
+
+/** Set a product's units in stock; 0 also marks it out of stock. */
+export async function setCatalogProductStock(args: {
+  productId: string
+  accessToken: string
+  inventory: number
+}): Promise<void> {
+  const inventory = Math.max(0, Math.floor(args.inventory))
+  const response = await fetch(`${META_API_BASE}/${encodeURIComponent(args.productId)}`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${args.accessToken}` },
+    body: new URLSearchParams({
+      inventory: String(inventory),
+      quantity_to_sell_on_facebook: String(inventory),
+      availability: inventory > 0 ? 'in stock' : 'out of stock',
+    }),
+  })
+  if (!response.ok) {
+    await throwMetaError(response, `Stock update failed: ${response.status}`)
+  }
+}
+
+export async function deleteCatalogProduct(args: { productId: string; accessToken: string }): Promise<void> {
+  const response = await fetch(`${META_API_BASE}/${encodeURIComponent(args.productId)}`, {
+    method: 'DELETE',
+    headers: { Authorization: `Bearer ${args.accessToken}` },
+  })
+  if (!response.ok) {
+    await throwMetaError(response, `Product delete failed: ${response.status}`)
+  }
+}
+
 export interface MetaCatalog {
   id: string
   name?: string
@@ -1233,6 +1445,66 @@ export async function listWabaCatalogs(args: {
   return Array.isArray(data?.data) ? (data.data as MetaCatalog[]) : []
 }
 
+/** The Meta business that owns a WhatsApp Business Account. */
+export async function getWabaOwnerBusiness(args: {
+  wabaId: string
+  accessToken: string
+}): Promise<{ id: string; name: string | null }> {
+  const response = await fetch(
+    `${META_API_BASE}/${encodeURIComponent(args.wabaId)}?fields=name,owner_business_info`,
+    { headers: { Authorization: `Bearer ${args.accessToken}` } },
+  )
+  if (!response.ok) {
+    await throwMetaError(response, `Business lookup failed: ${response.status}`)
+  }
+  const data = await response.json()
+  const owner = data?.owner_business_info as { id?: string; name?: string } | undefined
+  if (!owner?.id) {
+    throw new Error('Meta did not say which business owns this WhatsApp account.')
+  }
+  return { id: String(owner.id), name: owner.name ?? (data?.name as string | undefined) ?? null }
+}
+
+/**
+ * Create an e-commerce catalog owned by a business. Needs the
+ * catalog_management and business_management permissions.
+ */
+export async function createBusinessCatalog(args: {
+  businessId: string
+  accessToken: string
+  name: string
+}): Promise<{ id: string }> {
+  const response = await fetch(
+    `${META_API_BASE}/${encodeURIComponent(args.businessId)}/owned_product_catalogs`,
+    {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${args.accessToken}` },
+      body: new URLSearchParams({ name: args.name.slice(0, 100), vertical: 'commerce' }),
+    },
+  )
+  if (!response.ok) {
+    await throwMetaError(response, `Catalog create failed: ${response.status}`)
+  }
+  const data = await response.json()
+  return { id: String(data.id) }
+}
+
+/** Link a catalog to a WhatsApp Business Account (one catalog per account). */
+export async function connectCatalogToWaba(args: {
+  wabaId: string
+  catalogId: string
+  accessToken: string
+}): Promise<void> {
+  const response = await fetch(`${META_API_BASE}/${encodeURIComponent(args.wabaId)}/product_catalogs`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${args.accessToken}` },
+    body: new URLSearchParams({ catalog_id: args.catalogId }),
+  })
+  if (!response.ok) {
+    await throwMetaError(response, `Catalog link failed: ${response.status}`)
+  }
+}
+
 export interface MetaCatalogProduct {
   id: string
   retailer_id: string
@@ -1240,6 +1512,24 @@ export interface MetaCatalogProduct {
   price?: string
   image_url?: string
   availability?: string
+  description?: string
+  url?: string
+  currency?: string
+  brand?: string
+  /** The stock the product was created with; Meta doesn't change it later. */
+  inventory?: number
+  /** The live stock. Read it through productStock(). */
+  quantity_to_sell_on_facebook?: number
+  /** Review result per channel, e.g. { key: 'WHATSAPP', value: 'APPROVED' }. */
+  capability_to_review_status?: { key?: string; value?: string }[]
+  /** Meta's policy review: approved, pending, rejected, outdated. */
+  review_status?: string
+}
+
+/** A product's units in stock now, or null when it has no limit. */
+export function productStock(p: Pick<MetaCatalogProduct, 'inventory' | 'quantity_to_sell_on_facebook'>): number | null {
+  if (typeof p.quantity_to_sell_on_facebook === 'number') return p.quantity_to_sell_on_facebook
+  return typeof p.inventory === 'number' ? p.inventory : null
 }
 
 /**
@@ -1252,9 +1542,13 @@ export async function listCatalogProducts(args: {
   after?: string | null
   limit?: number
   retailerIds?: string[]
+  /** Also return description, link, brand and review status. */
+  detailed?: boolean
 }): Promise<{ products: MetaCatalogProduct[]; next: string | null }> {
   const params = new URLSearchParams({
-    fields: 'id,retailer_id,name,price,image_url,availability',
+    fields: args.detailed
+      ? 'id,retailer_id,name,price,image_url,availability,description,url,currency,brand,inventory,quantity_to_sell_on_facebook,review_status,capability_to_review_status'
+      : 'id,retailer_id,name,price,image_url,availability',
     limit: String(Math.min(Math.max(args.limit ?? 50, 1), 100)),
   })
   if (args.after) params.set('after', args.after)
@@ -1270,7 +1564,13 @@ export async function listCatalogProducts(args: {
   }
   const data = await response.json()
   const products = Array.isArray(data?.data) ? (data.data as MetaCatalogProduct[]) : []
-  const next = data?.paging?.next && data?.paging?.cursors?.after ? String(data.paging.cursors.after) : null
+  // Meta sends a "next" link even on the last page; only a full page can
+  // have more after it.
+  const pageSize = Number(params.get('limit'))
+  const next =
+    products.length >= pageSize && data?.paging?.next && data?.paging?.cursors?.after
+      ? String(data.paging.cursors.after)
+      : null
   return { products, next }
 }
 

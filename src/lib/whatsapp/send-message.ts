@@ -28,6 +28,7 @@ import {
   sendInteractiveButtons,
   sendInteractiveList,
   sendProductMessage,
+  sendCtaUrlMessage,
   type MediaKind,
 } from '@/lib/whatsapp/meta-api';
 import {
@@ -35,6 +36,7 @@ import {
   commercePreviewText,
   validateProductPayload,
   type ProductMessagePayload,
+  type CommercePayload,
 } from '@/lib/commerce/catalog';
 import {
   validateInteractivePayload,
@@ -68,6 +70,8 @@ export const VALID_MESSAGE_TYPES = [
   'interactive',
   // Catalog product / product list (migration 065).
   'product',
+  // One-button link message, e.g. "Pay now" (migration 068).
+  'payment',
   ...MEDIA_KINDS,
 ] as const;
 
@@ -103,8 +107,20 @@ export interface SendMessageParams {
   interactivePayload?: InteractiveMessagePayload | null;
   /** Product(s) for `messageType === 'product'`. */
   productPayload?: ProductMessagePayload | null;
+  /** Body + link button for `messageType === 'payment'`. */
+  ctaUrl?: CtaUrlParams | null;
+  /** Structured order/payment data saved on the message (any type). */
+  commercePayload?: CommercePayload | null;
   replyToMessageId?: string | null;
   senderId?: string | null;
+}
+
+export interface CtaUrlParams {
+  body: string;
+  buttonText: string;
+  url: string;
+  header?: string;
+  footer?: string;
 }
 
 export interface SendMessageResult {
@@ -136,6 +152,7 @@ export function validateSendMessageParams(params: {
   templateName?: string | null;
   interactivePayload?: InteractiveMessagePayload | null;
   productPayload?: ProductMessagePayload | null;
+  ctaUrl?: CtaUrlParams | null;
 }): void {
   const { messageType, contentText, mediaUrl, templateName, interactivePayload } =
     params;
@@ -149,6 +166,17 @@ export function validateSendMessageParams(params: {
 
   if (!messageType) {
     throw new SendMessageError('bad_request', 'message_type is required', 400);
+  }
+
+  if (messageType === 'payment') {
+    const c = params.ctaUrl;
+    if (!c || !c.body?.trim() || !c.buttonText?.trim() || !/^https:\/\//i.test(c.url ?? '')) {
+      throw new SendMessageError(
+        'bad_request',
+        'A link message needs text, a button label and an https:// link',
+        400
+      );
+    }
   }
 
   const isMediaKind = (MEDIA_KINDS as readonly string[]).includes(messageType);
@@ -245,6 +273,7 @@ export async function sendMessageToConversation(
     templateName,
     interactivePayload,
     productPayload,
+    ctaUrl: params.ctaUrl,
   });
 
   const isMediaKind = (MEDIA_KINDS as readonly string[]).includes(messageType);
@@ -313,7 +342,7 @@ export async function sendMessageToConversation(
     if (!config.catalog_id) {
       throw new SendMessageError(
         'catalog_not_configured',
-        'No WhatsApp catalog is connected. Add it in Settings → WhatsApp.',
+        'No WhatsApp catalog is connected. Connect it on the Products page.',
         400
       );
     }
@@ -428,6 +457,21 @@ export async function sendMessageToConversation(
       });
       return result.messageId;
     }
+    if (messageType === 'payment') {
+      const c = params.ctaUrl!;
+      const result = await sendCtaUrlMessage({
+        phoneNumberId: config.phone_number_id,
+        accessToken,
+        to: phone,
+        bodyText: c.body,
+        buttonText: c.buttonText,
+        url: c.url,
+        headerText: c.header || undefined,
+        footerText: c.footer || undefined,
+        contextMessageId,
+      });
+      return result.messageId;
+    }
     if (messageType === 'interactive') {
       const p = interactivePayload!;
       if (p.kind === 'buttons') {
@@ -526,6 +570,8 @@ export async function sendMessageToConversation(
   const persistedText =
     messageType === 'product'
       ? commercePreviewText(productPayload!)
+      : messageType === 'payment'
+      ? params.ctaUrl!.body
       : messageType === 'interactive'
       ? interactivePayload!.body
       : messageType === 'template'
@@ -551,7 +597,8 @@ export async function sendMessageToConversation(
       template_name: templateName || null,
       interactive_payload:
         messageType === 'interactive' ? interactivePayload : null,
-      commerce_payload: messageType === 'product' ? productPayload : null,
+      commerce_payload:
+        messageType === 'product' ? productPayload : (params.commercePayload ?? null),
       message_id: waMessageId,
       status: 'sent',
       reply_to_message_id: replyToMessageId || null,

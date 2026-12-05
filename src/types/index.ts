@@ -271,9 +271,15 @@ export interface WaLink {
   updated_at: string;
 }
 
-export type OrderStatus = 'new' | 'confirmed' | 'shipped' | 'delivered' | 'cancelled';
+export type OrderStatus = 'new' | 'confirmed' | 'packed' | 'shipped' | 'delivered' | 'cancelled';
 
-/** An order a customer placed from the WhatsApp catalog (migration 065). */
+/** Where an order's payment stands (migration 068). */
+export type OrderPaymentStatus = 'unpaid' | 'link_sent' | 'paid' | 'expired' | 'cancelled' | 'refunded';
+
+/**
+ * An order: placed by the customer from the WhatsApp catalog cart
+ * (migration 065) or created by the team (migration 068).
+ */
 export interface Order {
   id: string;
   account_id: string;
@@ -288,6 +294,35 @@ export interface Order {
   status: OrderStatus;
   created_at: string;
   updated_at: string;
+  // Migration 068
+  order_number?: number | null;
+  source?: 'whatsapp' | 'manual';
+  payment_status?: OrderPaymentStatus;
+  payment_provider?: string | null;
+  payment_link_id?: string | null;
+  payment_url?: string | null;
+  pay_code?: string | null;
+  pay_url?: string | null;
+  payment_id?: string | null;
+  amount_paid?: number | null;
+  paid_at?: string | null;
+  link_sent_at?: string | null;
+  link_expires_at?: string | null;
+  pay_clicks?: number;
+  reminder_count?: number;
+  last_reminder_at?: string | null;
+  next_reminder_at?: string | null;
+  tracking_url?: string | null;
+  shipped_at?: string | null;
+  delivered_at?: string | null;
+  // Migration 071: delivery charge, included in total.
+  delivery_fee?: number | string | null;
+  /** GST on the order and how it was charged (migration 072). */
+  gst_amount?: number | string | null;
+  gst_mode?: 'off' | 'inclusive' | 'exclusive' | null;
+  // Migration 069: the order's items were taken from catalog stock.
+  stock_applied?: boolean;
+  contact?: Pick<Contact, 'id' | 'name' | 'phone'> | null;
 }
 
 // ============================================================
@@ -330,7 +365,9 @@ export type ContentType =
   /** Product or product list from the WhatsApp catalog (migration 065). */
   | 'product'
   /** Order a customer placed from the catalog (migration 065). */
-  | 'order';
+  | 'order'
+  /** "Pay now" message for an order (migration 068). */
+  | 'payment';
 export type MessageStatus = 'sending' | 'sent' | 'delivered' | 'read' | 'failed';
 
 export interface Message {

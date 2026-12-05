@@ -11,6 +11,7 @@ import type { AutomationContext } from '@/lib/automations/engine'
 import { dispatchDueScheduledBroadcasts } from '@/lib/whatsapp/broadcast-schedule'
 import { wakeDueSnoozes } from '@/lib/conversations/snooze-server'
 import { dispatchDueScheduledMessages } from '@/lib/conversations/scheduled-server'
+import { dispatchPaymentReminders } from '@/lib/payments/server'
 
 // Scheduled broadcasts are sent in after() below and can take a couple
 // of minutes, so allow the longer run time.
@@ -75,6 +76,14 @@ export async function GET(request: Request) {
       if (result.sent + result.failed > 0) console.info('[cron] scheduled messages:', result)
     } catch (err) {
       console.error('[cron] scheduled messages failed:', err instanceof Error ? err.message : err)
+    }
+    // Payment reminders for unpaid orders, and expiring old links
+    // (migration 068).
+    try {
+      const result = await dispatchPaymentReminders(supabaseAdmin())
+      if (result.sent + result.failed + result.expired > 0) console.info('[cron] payment reminders:', result)
+    } catch (err) {
+      console.error('[cron] payment reminders failed:', err instanceof Error ? err.message : err)
     }
   })
 

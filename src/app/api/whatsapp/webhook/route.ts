@@ -1,7 +1,7 @@
 import { NextResponse, after } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import { decrypt, encrypt, isLegacyFormat } from '@/lib/whatsapp/encryption'
-import { getMediaUrl, downloadMedia, listCatalogProducts } from '@/lib/whatsapp/meta-api'
+import { getMediaUrl, listCatalogProducts } from '@/lib/whatsapp/meta-api'
 import {
   commercePreviewText,
   parseWebhookOrder,
@@ -49,6 +49,8 @@ import {
 } from '@/lib/whatsapp/template-webhook'
 import { applyMessageStatus } from '@/lib/whatsapp/message-status-sync'
 import { isWhatsappMessagingSuspended } from '@/lib/platform/access'
+import { autoBillNewOrder, loadPaymentSettings, productGstRates } from '@/lib/payments/server'
+import { defaultGstRate, gstModeOf, itemsSubtotal, orderCharges, withGstRates } from '@/lib/payments/rules'
 
 // The `after()` callback in POST runs within this route's max duration.
 // Inbound processing can fan out to per-media Meta verification calls, so
@@ -830,13 +832,17 @@ async function processMessage(
 
   // Record the catalog order so the team can track it.
   if (orderPayload) {
-    await saveOrder({
+    const orderId = await saveOrder({
       accountId,
       conversationId: conversation.id,
       contactId: contactRecord.id,
       messageRowId: insertedRows[0].id as string,
       order: orderPayload,
     })
+    // Reply with the bill and a "Pay now" button right away.
+    if (orderId) {
+      after(() => autoBillNewOrder(supabaseAdmin(), { accountId, orderId }).then(() => undefined))
+    }
   }
 
   // If this contact was a recent broadcast recipient, flag the reply
@@ -1302,31 +1308,67 @@ async function saveOrder(args: {
   contactId: string
   messageRowId: string
   order: OrderPayload
-}): Promise<void> {
-  const { data, error } = await supabaseAdmin()
-    .from('orders')
-    .insert({
-      account_id: args.accountId,
-      conversation_id: args.conversationId,
-      contact_id: args.contactId,
-      message_id: args.messageRowId,
-      catalog_id: args.order.catalog_id,
-      items: args.order.items,
-      total: args.order.total,
-      currency: args.order.currency,
-      note: args.order.text,
-    })
-    .select('id')
-    .single()
+}): Promise<string | null> {
+  // Delivery (migration 071) and GST (migration 072) on top of the cart.
+  const db = supabaseAdmin()
+  const settings = await loadPaymentSettings(db, args.accountId)
+  const gstOn = gstModeOf(settings) !== 'off'
+  const items = gstOn
+    ? withGstRates(
+        args.order.items,
+        await productGstRates(db, args.accountId, args.order.items.map((i) => i.product_retailer_id)),
+        defaultGstRate(settings),
+      )
+    : args.order.items
+  const charges = orderCharges(items, settings, { subtotal: args.order.total ?? itemsSubtotal(items) })
+  const row: Record<string, unknown> = {
+    account_id: args.accountId,
+    conversation_id: args.conversationId,
+    contact_id: args.contactId,
+    message_id: args.messageRowId,
+    catalog_id: args.order.catalog_id,
+    items,
+    total: charges.total,
+    currency: args.order.currency,
+    note: args.order.text,
+    delivery_fee: charges.deliveryFee,
+    gst_amount: charges.gst,
+    gst_mode: charges.gstMode,
+  }
+  let { data, error } = await db.from('orders').insert(row).select('id').single()
+  if (error && /gst_/.test(error.message)) {
+    // Before migration 072: no GST.
+    const { gst_amount: _g, gst_mode: _m, ...rest } = row
+    void _g
+    void _m
+    ;({ data, error } = await db
+      .from('orders')
+      .insert({ ...rest, total: Math.round((charges.subtotal + charges.deliveryFee) * 100) / 100 })
+      .select('id')
+      .single())
+  }
+  if (error && /delivery_fee/.test(error.message)) {
+    // Before migration 071: save the cart as it came.
+    const { delivery_fee: _fee, gst_amount: _g, gst_mode: _m, ...rest } = row
+    void _fee
+    void _g
+    void _m
+    ;({ data, error } = await db
+      .from('orders')
+      .insert({ ...rest, total: args.order.total })
+      .select('id')
+      .single())
+  }
   if (error || !data) {
     // Most likely migration 065 isn't applied yet.
     console.error('[orders] save failed:', error?.message)
-    return
+    return null
   }
   await supabaseAdmin()
     .from('messages')
     .update({ commerce_payload: { ...args.order, order_id: data.id } })
     .eq('id', args.messageRowId)
+  return data.id as string
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any

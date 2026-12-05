@@ -2,6 +2,7 @@ import {
   BellOff,
   Clock,
   Coins,
+  CreditCard,
   FileText,
   Inbox,
   KeyRound,
@@ -37,6 +38,7 @@ export const SETTINGS_SECTIONS = [
   'opt-out',
   'fields',
   'deals',
+  'payments',
   'members',
   'api',
 ] as const;
@@ -66,6 +68,7 @@ export const SECTION_META: Record<SettingsSection, SectionMeta> = {
   'opt-out': { id: 'opt-out', label: 'Opt-out (STOP)', icon: BellOff, group: 'workspace' },
   fields: { id: 'fields', label: 'Fields & tags', icon: Tags, group: 'workspace' },
   deals: { id: 'deals', label: 'Deals & currency', icon: Coins, group: 'workspace' },
+  payments: { id: 'payments', label: 'Payments', icon: CreditCard, group: 'workspace' },
   members: { id: 'members', label: 'Team members', icon: UsersRound, group: 'workspace' },
   api: { id: 'api', label: 'API keys', icon: KeyRound, group: 'workspace' },
 };
