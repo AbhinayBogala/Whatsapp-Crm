@@ -45,6 +45,7 @@ interface HeaderProps {
 }
 
 import { useTranslations } from "next-intl";
+import { HEADER_SLOT_ID } from "./header-slot";
 
 export function Header({ onOpenSidebar }: HeaderProps) {
   const t = useTranslations("Header");
@@ -72,6 +73,8 @@ export function Header({ onOpenSidebar }: HeaderProps) {
         <h1 className="truncate text-base font-semibold text-foreground sm:text-lg">
           {t(titleKey as string)}
         </h1>
+        {/* Pages put quick actions here on phones/tablets (HeaderSlot). */}
+        <div id={HEADER_SLOT_ID} className="flex shrink-0 items-center gap-1 lg:hidden" />
       </div>
 
       <div className="flex items-center gap-1 sm:gap-2">

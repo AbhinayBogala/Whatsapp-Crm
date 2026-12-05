@@ -15,7 +15,8 @@ import { parseInboxFilter } from "@/lib/inbox/inbox-filters";
 import { MessageThread } from "@/components/inbox/message-thread";
 import { ContactSidebar } from "@/components/inbox/contact-sidebar";
 import { toast } from "sonner";
-import { Ban, WifiOff } from "lucide-react";
+import { Ban, RefreshCw, WifiOff } from "lucide-react";
+import { HeaderSlot } from "@/components/layout/header-slot";
 import { cn } from "@/lib/utils";
 import {
   applyMessageUpdate,
@@ -450,6 +451,16 @@ function InboxPageInner() {
     setResyncToken((n) => n + 1);
   }, []);
 
+  // Top-bar refresh (phones/tablets): spins briefly so the tap registers.
+  const tList = useTranslations("Inbox.conversationList");
+  const [topRefreshing, setTopRefreshing] = useState(false);
+  const handleTopRefresh = useCallback(() => {
+    if (topRefreshing) return;
+    setTopRefreshing(true);
+    handleManualRefresh();
+    setTimeout(() => setTopRefreshing(false), 700);
+  }, [topRefreshing, handleManualRefresh]);
+
   const handleConversationsLoaded = useCallback(
     (loaded: Conversation[]) => {
       setConversations(loaded);
@@ -630,6 +641,18 @@ function InboxPageInner() {
 
   return (
     <div className="-m-4 flex h-[calc(100vh-3.5rem)] flex-col overflow-hidden sm:-m-6">
+      <HeaderSlot>
+        <button
+          type="button"
+          onClick={handleTopRefresh}
+          disabled={topRefreshing}
+          aria-label={tList("refresh")}
+          title={tList("refresh")}
+          className="order-2 inline-flex h-9 w-9 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:opacity-60"
+        >
+          <RefreshCw className={cn("h-4 w-4", topRefreshing && "animate-spin")} />
+        </button>
+      </HeaderSlot>
       {/* WhatsApp connection banner — in the flex column, not absolute,
           so it pushes the panels down instead of overlapping them. */}
       {whatsappRevoked ? (

@@ -20,6 +20,7 @@ import type {
   ProductMessagePayload,
 } from "@/types";
 import { SnoozeMenu } from "./snooze-menu";
+import { HeaderSlot } from "@/components/layout/header-slot";
 import { NoteBubble } from "./note-composer";
 import { commercePreviewText } from "@/lib/commerce/catalog";
 import { isSnoozed } from "@/lib/conversations/snooze";
@@ -1308,8 +1309,25 @@ export function MessageThread({
     <div className={cn("flex min-w-0 flex-1 flex-col", DOODLE_BG_CLASSES)}>
       {/* Header — solid card surface sits on top of the doodle so the
           name/avatar/dropdowns stay legible. */}
-      <div className="flex items-center justify-between gap-2 border-b border-border bg-card px-3 py-3 sm:px-4">
-        <div className="flex min-w-0 items-center gap-2 sm:gap-3">
+      {/* Phones/tablets: the 24-hour timer sits in the top bar. */}
+      {sessionInfo.remaining && (
+        <HeaderSlot>
+          <Badge
+            variant="outline"
+            className={cn(
+              "order-1 gap-1 border-border text-[10px]",
+              sessionInfo.expired ? "text-red-400" : "text-primary",
+            )}
+          >
+            <Clock className="h-3 w-3" />
+            {sessionInfo.remaining}
+          </Badge>
+        </HeaderSlot>
+      )}
+      {/* Wraps on phones: name + number get the first row in full, the
+          action buttons drop to a second row when they don't fit. */}
+      <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-2 border-b border-border bg-card px-3 py-3 sm:px-4 lg:flex-nowrap">
+        <div className="flex min-w-0 flex-1 basis-56 items-center gap-2 sm:gap-3 lg:basis-auto">
           {/* Back-to-list button — mobile only. Hidden on lg+ where the
               conversation list is always visible next to the thread. */}
           {onBack && (
@@ -1326,9 +1344,11 @@ export function MessageThread({
             {displayName.charAt(0).toUpperCase()}
           </div>
           <div className="min-w-0">
-            <h2 className="truncate text-sm font-semibold text-foreground">{displayName}</h2>
-            <p className="truncate text-xs text-muted-foreground">
-              {contactHandle(contact)}
+            <h2 className="break-words text-sm font-semibold text-foreground lg:truncate">{displayName}</h2>
+            <p className="break-all text-xs text-muted-foreground lg:truncate">
+              {/^d{7,15}$/.test(contactHandle(contact))
+                ? `+${contactHandle(contact)}`
+                : contactHandle(contact)}
             </p>
           </div>
           {/* Session timer badge — hidden on the narrowest phones so
@@ -1336,7 +1356,7 @@ export function MessageThread({
           <Badge
             variant="outline"
             className={cn(
-              "ml-1 hidden gap-1 border-border text-[10px] sm:inline-flex sm:ml-2",
+              "ml-2 hidden shrink-0 gap-1 border-border text-[10px] lg:inline-flex",
               sessionInfo.expired ? "text-red-400" : "text-primary"
             )}
           >
@@ -1345,7 +1365,7 @@ export function MessageThread({
           </Badge>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="ml-auto flex shrink-0 items-center gap-2">
           {/* Contact-panel toggle — desktop only. The contact sidebar
               eats a chunk of horizontal width that crowds the thread on
               smaller laptops; this lets agents reclaim it when they just
@@ -1386,7 +1406,8 @@ export function MessageThread({
               aria-label={t("refreshConversation")}
               title={t("refresh")}
               className={cn(
-                "inline-flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:opacity-60",
+                // Phones/tablets use the refresh button in the top bar.
+                "hidden h-7 w-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:opacity-60 lg:inline-flex",
               )}
             >
               <RefreshCw
