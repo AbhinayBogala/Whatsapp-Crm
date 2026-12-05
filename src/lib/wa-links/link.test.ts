@@ -5,6 +5,7 @@ import {
   conversionRate,
   extractLinkRef,
   generateLinkCode,
+  matchLinkByMessage,
   isValidLinkCode,
   normalizeLinkPhone,
   shortLinkUrl,
@@ -39,14 +40,22 @@ describe('normalizeLinkPhone', () => {
   });
 });
 
-describe('ref tag round trip', () => {
-  it('adds the ref and reads it back', () => {
-    const text = buildLinkMessage('Hi there', 'Ab3xYz9');
-    expect(text).toBe('Hi there\n\n(ref: Ab3xYz9)');
-    expect(extractLinkRef(text)).toBe('Ab3xYz9');
+describe('link message', () => {
+  it('pre-fills only the message, no ref tag', () => {
+    expect(buildLinkMessage('  Hi there ')).toBe('Hi there');
+    expect(buildLinkMessage('')).toBe('');
   });
-  it('works with an empty message', () => {
-    expect(buildLinkMessage('  ', 'Ab3xYz9')).toBe('(ref: Ab3xYz9)');
+  it('matches the link whose message was sent', () => {
+    const links = [
+      { code: 'a', message: '' },
+      { code: 'b', message: 'Hi, I want the  offer' },
+    ];
+    expect(matchLinkByMessage(links, 'hi, i want the offer\n')?.code).toBe('b');
+    expect(matchLinkByMessage(links, 'hello')).toBeNull();
+    expect(matchLinkByMessage(links, '   ')).toBeNull();
+  });
+  it('still reads refs from older links', () => {
+    expect(extractLinkRef('Hi there\n\n(ref: Ab3xYz9)')).toBe('Ab3xYz9');
   });
   it('returns null without a ref', () => {
     expect(extractLinkRef('hello')).toBeNull();

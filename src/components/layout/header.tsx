@@ -45,7 +45,7 @@ interface HeaderProps {
 }
 
 import { useTranslations } from "next-intl";
-import { HEADER_SLOT_ID } from "./header-slot";
+import { HEADER_SLOT_ID, HEADER_SLOT_RIGHT_ID } from "./header-slot";
 
 export function Header({ onOpenSidebar }: HeaderProps) {
   const t = useTranslations("Header");
@@ -78,6 +78,7 @@ export function Header({ onOpenSidebar }: HeaderProps) {
       </div>
 
       <div className="flex items-center gap-1 sm:gap-2">
+        <div id={HEADER_SLOT_RIGHT_ID} className="flex items-center lg:hidden" />
         <ModeToggle />
 
         <DropdownMenu>

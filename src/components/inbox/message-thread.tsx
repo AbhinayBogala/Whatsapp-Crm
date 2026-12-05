@@ -21,6 +21,7 @@ import type {
 } from "@/types";
 import { HeaderSlot } from "@/components/layout/header-slot";
 import { NoteBubble } from "./note-composer";
+import { SnoozeMenu } from "./snooze-menu";
 import { ScheduledMessages } from "./scheduled-messages";
 import { StarredDialog } from "./starred-dialog";
 import { commercePreviewText } from "@/lib/commerce/catalog";
@@ -1628,13 +1629,19 @@ export function MessageThread({
           )}
 
 
-          {/* This teammate's starred messages in the chat. */}
+          {/* Laptop: snooze and starred messages up here. Phones have
+              them beside the AI button in the composer. */}
+          <SnoozeMenu
+            snoozedUntil={conversation.snoozed_until}
+            onSnooze={handleSnooze}
+            className="hidden lg:inline-flex"
+          />
           <button
             type="button"
             onClick={() => setStarredOpen(true)}
             aria-label={tX("starredTitle")}
             title={tX("starredTitle")}
-            className="inline-flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+            className="hidden h-7 w-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground lg:inline-flex"
           >
             <Star className="h-3.5 w-3.5" />
           </button>
@@ -1966,6 +1973,7 @@ export function MessageThread({
         onTranslateDraft={handleTranslateDraft}
         snoozedUntil={conversation.snoozed_until}
         onSnooze={handleSnooze}
+        onOpenStarred={() => setStarredOpen(true)}
         conversationId={conversation.id}
         sessionExpired={sessionInfo.expired}
         onSend={handleSend}

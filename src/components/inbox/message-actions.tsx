@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { CornerUpLeft, Copy, FileAudio, Languages, SmilePlus, Star } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
@@ -66,11 +66,43 @@ export function MessageActions({
   const [swipeX, setSwipeX] = useState(0);
   const swipe = useRef<{ x: number; y: number; dir: "h" | "v" | null; armed: boolean } | null>(null);
 
+  // Long-press opens the toolbar (star, reply, copy…). Our own timer,
+  // because iPhones never send the "contextmenu" event on long-press.
+  const pressTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const rowRef = useRef<HTMLDivElement>(null);
+  const clearPress = () => {
+    if (pressTimer.current) clearTimeout(pressTimer.current);
+    pressTimer.current = null;
+  };
+
   const handleTouchStart = (e: React.TouchEvent) => {
     if (e.touches.length !== 1) return;
     const touch = e.touches[0];
     swipe.current = { x: touch.clientX, y: touch.clientY, dir: null, armed: false };
+    clearPress();
+    const onLink = e.target instanceof Element && !!e.target.closest("a[href], button, audio, video");
+    if (onLink) return;
+    pressTimer.current = setTimeout(() => {
+      pressTimer.current = null;
+      navigator.vibrate?.(15);
+      setTouchOpen(true);
+    }, 450);
   };
+
+  // Tapping anywhere else closes the long-press toolbar.
+  useEffect(() => {
+    if (!touchOpen) return;
+    const close = (e: Event) => {
+      if (rowRef.current && e.target instanceof Node && rowRef.current.contains(e.target)) return;
+      setTouchOpen(false);
+    };
+    document.addEventListener("touchstart", close, { passive: true });
+    document.addEventListener("mousedown", close);
+    return () => {
+      document.removeEventListener("touchstart", close);
+      document.removeEventListener("mousedown", close);
+    };
+  }, [touchOpen]);
 
   const handleTouchMove = (e: React.TouchEvent) => {
     const s = swipe.current;
@@ -80,6 +112,7 @@ export function MessageActions({
     const dy = touch.clientY - s.y;
     if (!s.dir) {
       if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+      clearPress();
       // Vertical first means the user is scrolling: leave it alone.
       s.dir = Math.abs(dx) > Math.abs(dy) && dx > 0 ? "h" : "v";
     }
@@ -92,6 +125,7 @@ export function MessageActions({
   };
 
   const handleTouchEnd = () => {
+    clearPress();
     const s = swipe.current;
     swipe.current = null;
     if (s?.dir === "h" && s.armed) onReply();
@@ -149,9 +183,11 @@ export function MessageActions({
   // in the row no longer reveals the toolbar.
   return (
     <div
+      ref={rowRef}
       id={`msg-${message.id}`}
       className={cn(
-        "flex w-full scroll-mt-20",
+        // Phones: no text-selection pop-up fighting the long-press.
+        "flex w-full scroll-mt-20 [@media(pointer:coarse)]:select-none",
         isAgent ? "justify-end" : "justify-start",
       )}
       onPointerDown={(e) => {
@@ -164,7 +200,7 @@ export function MessageActions({
       onTouchEnd={handleTouchEnd}
       onTouchCancel={handleTouchEnd}
       // Let the browser scroll vertically; horizontal moves are the swipe.
-      style={{ touchAction: "pan-y" }}
+      style={{ touchAction: "pan-y", WebkitTouchCallout: "none" }}
     >
       {/* `min-w-0` lets this flex child actually respect the 75% cap.
        *  Default `min-width: auto` lets content (a long quote preview,
@@ -207,6 +243,8 @@ export function MessageActions({
         data-touch-open={touchOpen || pickerOpen ? "true" : undefined}
         className={cn(
           "absolute -top-3 z-10 flex h-7 items-center gap-0.5 rounded-full border border-border bg-popover/95 px-1 shadow-md backdrop-blur-sm transition-opacity",
+          // Opened by long-press: bigger buttons for fingers, above the bubble.
+          "data-[touch-open=true]:-top-11 data-[touch-open=true]:h-10 data-[touch-open=true]:gap-1 data-[touch-open=true]:px-2 [&[data-touch-open=true]>*]:h-8 [&[data-touch-open=true]>*]:w-8 [&[data-touch-open=true]_svg]:h-4 [&[data-touch-open=true]_svg]:w-4",
           "opacity-0 group-hover/actions:opacity-100 group-focus-within/actions:opacity-100",
           "data-[touch-open=true]:opacity-100",
           isAgent ? "right-3" : "left-3",

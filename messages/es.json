@@ -3454,7 +3454,7 @@
     "copy": "Copiar enlace",
     "qrCode": "Código QR",
     "test": "Probar",
-    "howItWorks": "Cómo funciona el seguimiento: el enlace corto cuenta cada visita y abre WhatsApp con tu mensaje y un código corto «(ref: …)». Cuando el cliente lo envía, el chat se cuenta para ese enlace.",
+    "howItWorks": "Cómo funciona el seguimiento: el enlace corto cuenta cada visita y abre WhatsApp con tu mensaje. Cuando un cliente nuevo envía ese mensaje, el chat se cuenta para ese enlace y recibe su etiqueta. Escribe un mensaje para que se puedan contar los chats.",
     "editTitle": "Editar enlace",
     "newTitle": "Nuevo enlace de WhatsApp",
     "formDesc": "Quien abra este enlace llega a un chat de WhatsApp con tu mensaje ya escrito.",

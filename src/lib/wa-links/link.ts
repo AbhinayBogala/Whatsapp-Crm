@@ -4,8 +4,9 @@
 // webhook, so they are unit-tested directly.
 //
 // How tracking works: /w/<code> counts the click and opens WhatsApp
-// with the link's message plus a "(ref: <code>)" tag. When a chat's
-// first message carries that tag, the chat is credited to the link.
+// with the link's message, nothing added. When a new chat's first
+// message matches a link's message, the chat is credited to the link.
+// Older links shared a "(ref: <code>)" tag; that is still read.
 // ============================================================
 
 const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789';
@@ -37,14 +38,27 @@ export function normalizeLinkPhone(raw: string): string | null {
   return digits.length >= 7 && digits.length <= 15 ? digits : null;
 }
 
-/** The message the customer sees pre-filled, ending in the ref tag. */
-export function buildLinkMessage(message: string, code: string): string {
-  const text = (message || '').trim();
-  const ref = `(ref: ${code})`;
-  return text ? `${text}\n\n${ref}` : ref;
+/** The message the customer sees pre-filled: just the link's message. */
+export function buildLinkMessage(message: string): string {
+  return (message || '').trim();
 }
 
-/** The ref code in a customer's message, if it has one. */
+/** Text compared loosely: case, spacing and line breaks ignored. */
+export function normalizeLinkText(text: string | null | undefined): string {
+  return (text ?? '').trim().replace(/\s+/g, ' ').toLowerCase();
+}
+
+/** The link whose message the customer sent unchanged, if any. */
+export function matchLinkByMessage<T extends { message: string }>(
+  links: T[],
+  text: string | null | undefined,
+): T | null {
+  const sent = normalizeLinkText(text);
+  if (!sent) return null;
+  return links.find((l) => normalizeLinkText(l.message) === sent) ?? null;
+}
+
+/** The ref code in a customer's message (older links), if it has one. */
 export function extractLinkRef(text: string | null | undefined): string | null {
   const match = /\(ref:\s*([A-Za-z0-9]{4,16})\)/i.exec(text ?? '');
   return match ? match[1] : null;

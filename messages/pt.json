@@ -3454,7 +3454,7 @@
     "copy": "Copiar link",
     "qrCode": "QR code",
     "test": "Testar",
-    "howItWorks": "Como o rastreamento funciona: o link curto conta cada visita e abre o WhatsApp com sua mensagem e um código curto “(ref: …)”. Quando o cliente envia, a conversa é contada para esse link.",
+    "howItWorks": "Como o rastreamento funciona: o link curto conta cada visita e abre o WhatsApp com sua mensagem. Quando um novo cliente envia essa mensagem, a conversa é contada para esse link e recebe a etiqueta. Defina uma mensagem para que as conversas possam ser contadas.",
     "editTitle": "Editar link",
     "newTitle": "Novo link do WhatsApp",
     "formDesc": "Quem abrir este link cai numa conversa do WhatsApp com sua mensagem já digitada.",

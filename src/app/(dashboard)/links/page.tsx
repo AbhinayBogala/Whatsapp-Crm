@@ -312,7 +312,7 @@ export default function LinksPage() {
                     size="sm"
                     className="flex-1"
                     onClick={() =>
-                      window.open(waMeUrl(link.phone, buildLinkMessage(link.message, link.code)), "_blank", "noopener")
+                      window.open(waMeUrl(link.phone, buildLinkMessage(link.message)), "_blank", "noopener")
                     }
                   >
                     <MessageCircle className="h-4 w-4" />

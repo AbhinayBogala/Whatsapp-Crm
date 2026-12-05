@@ -651,14 +651,14 @@ function InboxPageInner() {
 
   return (
     <div className="-m-4 flex h-[calc(100dvh-3.5rem)] flex-col overflow-hidden sm:-m-6">
-      <HeaderSlot>
+      <HeaderSlot side="right">
         <button
           type="button"
           onClick={handleTopRefresh}
           disabled={topRefreshing}
           aria-label={tList("refresh")}
           title={tList("refresh")}
-          className="order-3 inline-flex h-9 w-9 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:opacity-60"
+          className="inline-flex h-9 w-9 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:opacity-60"
         >
           <RefreshCw className={cn("h-4 w-4", topRefreshing && "animate-spin")} />
         </button>

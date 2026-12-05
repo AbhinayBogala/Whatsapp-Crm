@@ -25,6 +25,7 @@ import {
   ShoppingBag,
   CalendarClock,
   Languages,
+  Star,
   StickyNote,
   MessageCircle,
 } from "lucide-react";
@@ -141,6 +142,8 @@ interface MessageComposerProps {
   /** Snooze button beside ✨ (migration 065). */
   snoozedUntil?: string | null;
   onSnooze?: (until: Date | null) => Promise<void>;
+  /** Opens this teammate's starred messages (migration 066). */
+  onOpenStarred?: () => void;
 }
 
 function formatDuration(seconds: number): string {
@@ -170,6 +173,7 @@ export function MessageComposer({
   onTranslateDraft,
   snoozedUntil,
   onSnooze,
+  onOpenStarred,
 }: MessageComposerProps) {
   const t = useTranslations("Inbox.composer");
   const tNotes = useTranslations("Notes");
@@ -882,14 +886,26 @@ export function MessageComposer({
             )}
           </GatedButton>
 
-          {/* Snooze the chat, right next to the AI button. */}
+          {/* Phones/tablets: snooze and starred messages beside the AI
+              button. On a laptop they sit in the chat header instead. */}
           {onSnooze && (
             <SnoozeMenu
               snoozedUntil={snoozedUntil}
               disabled={readOnly}
               onSnooze={onSnooze}
-              className="h-9 w-9 shrink-0 px-0"
+              className="h-9 w-9 shrink-0 px-0 lg:hidden"
             />
+          )}
+          {onOpenStarred && (
+            <button
+              type="button"
+              onClick={onOpenStarred}
+              aria-label={tX("starredTitle")}
+              title={tX("starredTitle")}
+              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:text-foreground lg:hidden"
+            >
+              <Star className="h-4 w-4" />
+            </button>
           )}
           </div>
 

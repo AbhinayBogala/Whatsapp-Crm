@@ -32,7 +32,7 @@ export async function GET(request: Request, { params }: Params) {
   }
   if (!link) return notFound()
 
-  const target = waMeUrl(link.phone, buildLinkMessage(link.message, code))
+  const target = waMeUrl(link.phone, buildLinkMessage(link.message))
   const response = NextResponse.redirect(target, 302)
   response.headers.set('Cache-Control', 'no-store')
   return response

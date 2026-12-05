@@ -3454,7 +3454,7 @@
     "copy": "Copy link",
     "qrCode": "QR code",
     "test": "Try it",
-    "howItWorks": "How tracking works: the short link counts each visit, then opens WhatsApp with your message and a short “(ref: …)” code. When the customer sends it, the chat is counted for that link.",
+    "howItWorks": "How tracking works: the short link counts each visit, then opens WhatsApp with your message. When a new customer sends that message, the chat is counted for that link and gets its tag. Set a message so chats can be counted.",
     "editTitle": "Edit link",
     "newTitle": "New WhatsApp link",
     "formDesc": "Customers who open this link land in a WhatsApp chat with your message already typed.",
