@@ -26,6 +26,11 @@ import {
   isRecipientNotAllowedError,
 } from '@/lib/whatsapp/phone-utils';
 import { resolveTemplateRow } from '@/lib/whatsapp/template-body';
+import type { SendTimeParams } from '@/lib/whatsapp/template-send-builder';
+import {
+  OPTED_OUT_ERROR,
+  fetchOptedOutContactIds,
+} from '@/lib/messaging/opted-out-contacts';
 import type { MessageTemplate } from '@/types';
 import { findOrCreateContact } from '@/lib/api/v1/contacts';
 import { recordBroadcastMessageInChat } from '@/lib/whatsapp/broadcast-chat';
@@ -80,6 +85,12 @@ export interface BroadcastPlan {
   accessToken: string;
   templateRow: MessageTemplate | null;
   planned: PlannedRecipient[];
+  /**
+   * Per-send template values shared by every recipient — today only the
+   * header media URL of an image/video/document template, stored on the
+   * broadcast so a scheduled or resumed send can still attach it.
+   */
+  messageParams?: SendTimeParams;
   /** Phones rejected up front (invalid E.164) — counted as failed. */
   rejected: number;
 }
@@ -292,7 +303,23 @@ export async function deliverBroadcast(
   db: SupabaseClient,
   plan: BroadcastPlan
 ): Promise<void> {
+  // Contacts who replied STOP are never messaged (migration 063). Checked
+  // here, at send time, so it also covers scheduled and resumed sends
+  // where the contact opted out after the broadcast was created.
+  const optedOut = await fetchOptedOutContactIds(
+    db,
+    plan.planned.map((r) => r.contactId).filter((id): id is string => !!id),
+  );
+
   for (const recipient of plan.planned) {
+    if (recipient.contactId && optedOut.has(recipient.contactId)) {
+      await db
+        .from('broadcast_recipients')
+        .update({ status: 'failed', error_message: OPTED_OUT_ERROR })
+        .eq('id', recipient.recipientRowId);
+      continue;
+    }
+
     const variants = phoneVariants(recipient.phone);
     let sentMessageId: string | null = null;
     let lastError: string | null = null;
@@ -307,6 +334,7 @@ export async function deliverBroadcast(
           language: plan.templateLanguage,
           template: plan.templateRow ?? undefined,
           params: recipient.params,
+          messageParams: plan.messageParams,
         });
         sentMessageId = result.messageId;
         lastError = null;
@@ -340,6 +368,7 @@ export async function deliverBroadcast(
           templateName: plan.templateName,
           templateRow: plan.templateRow,
           params: recipient.params,
+          messageParams: plan.messageParams,
           auditUserId: plan.auditUserId,
         });
       }

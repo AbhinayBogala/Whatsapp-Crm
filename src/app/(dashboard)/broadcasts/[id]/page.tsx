@@ -35,6 +35,7 @@ import {
   Trash2,
   PlayCircle,
   RotateCcw,
+  CalendarClock,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import {
@@ -332,6 +333,13 @@ export default function BroadcastDetailPage() {
   // still pending and nothing left to move them. Name that state rather
   // than leaving a permanently pulsing "sending" badge.
   const isStalled = broadcast.status === 'sending' && pendingCount > 0;
+  const isScheduled = broadcast.status === 'scheduled';
+  const scheduledLabel = broadcast.scheduled_at
+    ? new Date(broadcast.scheduled_at).toLocaleString(undefined, {
+        dateStyle: 'medium',
+        timeStyle: 'short',
+      })
+    : '';
 
   const funnelSteps: FunnelStep[] = [
     { label: t('stats.sent'), value: broadcast.sent_count, color: 'bg-primary' },
@@ -368,6 +376,12 @@ export default function BroadcastDetailPage() {
               <span>
                 {t('createdAt', { date: new Date(broadcast.created_at).toLocaleDateString() })}
               </span>
+              {isScheduled && scheduledLabel && (
+                <>
+                  <span>-</span>
+                  <span className="text-blue-500">{t('scheduledFor', { when: scheduledLabel })}</span>
+                </>
+              )}
             </div>
           </div>
         </div>
@@ -416,9 +430,37 @@ export default function BroadcastDetailPage() {
         )}
       </div>
 
+      {/* Scheduled (migration 063): sent by the cron at scheduled_at.
+          "Send now" hands it to the same server-side resume path. */}
+      {isScheduled && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-blue-500/20 bg-blue-500/5 p-4">
+          <div className="flex items-start gap-3 text-sm">
+            <CalendarClock className="mt-0.5 h-5 w-5 shrink-0 text-blue-500" />
+            <div>
+              <p className="font-medium text-foreground">{t('scheduledTitle')}</p>
+              <p className="mt-0.5 text-muted-foreground">
+                {t('scheduledHint', { when: scheduledLabel })}
+              </p>
+            </div>
+          </div>
+          <Button
+            size="sm"
+            onClick={() => handleResume('pending')}
+            disabled={resumingScope !== null || deliveryInFlight}
+          >
+            {resumingScope === 'pending' ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            ) : (
+              <Send className="h-3.5 w-3.5" />
+            )}
+            {t('sendNow')}
+          </Button>
+        </div>
+      )}
+
       {/* Resume / retry (issue #472). Only rendered when there is
           actually something outstanding. */}
-      {!deliveryInFlight && (pendingCount > 0 || retryableCount > 0) && (
+      {!isScheduled && !deliveryInFlight && (pendingCount > 0 || retryableCount > 0) && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card p-4">
           <div className="text-sm">
             <p className="font-medium text-foreground">

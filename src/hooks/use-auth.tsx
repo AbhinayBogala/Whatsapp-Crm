@@ -13,6 +13,7 @@ import {
 import { createClient } from "@/lib/supabase/client";
 import type { User } from "@supabase/supabase-js";
 import { DEFAULT_CURRENCY } from "@/lib/currency";
+import { disablePush } from "@/lib/push/client";
 import {
   canEditSettings as canEditSettingsFor,
   canManageMembers as canManageMembersFor,
@@ -382,6 +383,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signOut = useCallback(async () => {
     const supabase = createClient();
+    // Stop push notifications on this device first (needs the session
+    // to delete the subscription). Capped so a slow network can't hold
+    // up signing out.
+    await Promise.race([
+      disablePush().catch(() => undefined),
+      new Promise((resolve) => setTimeout(resolve, 3000)),
+    ]);
     await supabase.auth.signOut();
     setUser(null);
     setProfile(null);

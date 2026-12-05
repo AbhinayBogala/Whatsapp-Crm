@@ -10,7 +10,7 @@ import {
 import { applyInboxFilter, type InboxFilter } from "@/lib/inbox/inbox-filters";
 import { cn } from "@/lib/utils";
 import type { Conversation, ConversationStatus, Tag } from "@/types";
-import { Search, ChevronDown, X } from "lucide-react";
+import { Search, ChevronDown, X, RefreshCw } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { formatListTime } from "@/lib/inbox/format-time";
 import { Input } from "@/components/ui/input";
@@ -36,6 +36,9 @@ interface ConversationListProps {
    */
   resyncToken?: number;
   initialFilter?: InboxFilter;
+  /** Manual refresh — the parent bumps `resyncToken`, which refetches
+   *  this list and the open thread. */
+  onRefresh?: () => void;
 }
 
 const STATUS_COLORS: Record<ConversationStatus, string> = {
@@ -52,6 +55,7 @@ export function ConversationList({
   onConversationsLoaded,
   resyncToken = 0,
   initialFilter = "all",
+  onRefresh,
 }: ConversationListProps) {
   const t = useTranslations("Inbox.conversationList");
   
@@ -75,6 +79,9 @@ export function ConversationList({
     return () => window.clearInterval(id);
   }, []);
   const [loading, setLoading] = useState(true);
+  // Spin state for the refresh button; cleared when the refetch it
+  // triggered (via resyncToken) settles.
+  const [refreshing, setRefreshing] = useState(false);
   // Contact-based filters (issue #272). Tags use OR logic (a conversation
   // matches if its contact carries any selected tag), consistent with
   // Broadcast audience filtering. Company is an exact match on the field.
@@ -120,11 +127,13 @@ export function ConversationList({
           code: error.code,
         });
         setLoading(false);
+        setRefreshing(false);
         return;
       }
 
       onConversationsLoadedRef.current(normalizeConversations(data ?? []));
       setLoading(false);
+      setRefreshing(false);
     })();
 
     return () => {
@@ -221,6 +230,12 @@ export function ConversationList({
   );
 
   const activeFilter = FILTER_OPTIONS.find((o) => o.value === filter);
+
+  const handleRefresh = useCallback(() => {
+    if (refreshing || !onRefresh) return;
+    setRefreshing(true);
+    onRefresh();
+  }, [refreshing, onRefresh]);
 
   return (
     // w-full on mobile so the list occupies the whole viewport when it's
@@ -352,6 +367,21 @@ export function ConversationList({
                 ))}
               </DropdownMenuContent>
             </DropdownMenu>
+          )}
+
+          {onRefresh && (
+            <button
+              type="button"
+              onClick={handleRefresh}
+              disabled={refreshing}
+              aria-label={t("refresh")}
+              title={t("refresh")}
+              className="ml-auto inline-flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:opacity-60"
+            >
+              <RefreshCw
+                className={cn("h-3.5 w-3.5", refreshing && "animate-spin")}
+              />
+            </button>
           )}
         </div>
 

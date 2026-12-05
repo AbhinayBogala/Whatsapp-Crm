@@ -51,6 +51,12 @@ interface BroadcastPayload {
    * falls back to the template's stored URL only when this is empty.
    */
   headerMediaUrl?: string;
+  /**
+   * ISO time to send at. When set, the broadcast and its recipients are
+   * saved as 'scheduled' and nothing is sent now; the cron sends it
+   * server-side when the time comes (migration 063).
+   */
+  scheduledAt?: string;
 }
 
 export type BroadcastSendInterruption = 'lease_lost' | 'lease_error';
@@ -330,6 +336,8 @@ export function useBroadcastSending(): UseBroadcastSendingReturn {
 
       // ── Step 2: Create broadcast row ──────────────────────────────
       setProgress(10);
+      const scheduledAt = payload.scheduledAt ?? null;
+      const scheduledHeaderUrl = payload.headerMediaUrl?.trim();
       const { data: broadcast, error: broadcastError } = await supabase
         .from('broadcasts')
         .insert({
@@ -345,7 +353,14 @@ export function useBroadcastSending(): UseBroadcastSendingReturn {
             customField: payload.audience.customField,
             excludeTagIds: payload.audience.excludeTagIds,
           },
-          status: 'sending',
+          status: scheduledAt ? 'scheduled' : 'sending',
+          ...(scheduledAt ? { scheduled_at: scheduledAt } : {}),
+          // Kept only for scheduled sends, which run later without this
+          // tab. Not written otherwise so sending still works before
+          // migration 063 adds the column.
+          ...(scheduledAt && scheduledHeaderUrl
+            ? { header_media_url: scheduledHeaderUrl }
+            : {}),
           total_recipients: contacts.length,
           sent_count: 0,
           delivered_count: 0,
@@ -420,6 +435,12 @@ export function useBroadcastSending(): UseBroadcastSendingReturn {
             }),
           );
         }
+      }
+
+      // Scheduled: everything is saved; the cron sends it later.
+      if (scheduledAt) {
+        setProgress(100);
+        return { broadcastId: broadcast.id, interruption: null };
       }
 
       // ── Step 4: Fetch recipients back (joined contact) ────────────

@@ -7,6 +7,7 @@ import { useAuth } from '@/hooks/use-auth';
 import { canEditSettings } from '@/lib/auth/roles';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { PasswordInput } from '@/components/ui/password-input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Switch } from '@/components/ui/switch';
@@ -26,7 +27,12 @@ import {
 } from '@/components/ui/select';
 import { SettingsPanelHead } from './settings-panel-head';
 import { AiKnowledgeCard } from './ai-knowledge';
-import { AI_PROVIDER_DEFAULT_MODEL } from '@/lib/ai/defaults';
+import {
+  AI_PROVIDER_DEFAULT_MODEL,
+  MAX_AUTO_REPLY_DELAY_SECONDS,
+  clampAutoReplyDelay,
+} from '@/lib/ai/defaults';
+import { cn } from '@/lib/utils';
 import type { AiProvider } from '@/lib/ai/types';
 import type { AccountMember } from '@/types';
 import { fetchAccountMembers, memberLabel } from '@/lib/account/members';
@@ -38,6 +44,10 @@ const MASKED_KEY = '••••••••••••••••';
 // Radix Select can't use an empty-string item value, so the "leave
 // unassigned" choice gets a sentinel that maps to null in the payload.
 const HANDOFF_QUEUE = '__queue__';
+
+/** One-tap choices for the auto-reply wait, in seconds; any other value
+ *  can be typed into the box. */
+const REPLY_DELAY_PRESETS = [0, 5, 10, 30, 60, 120];
 
 const PROVIDER_LABEL: Record<Exclude<AiProvider, 'openai_compatible'>, string> = {
   openai: 'OpenAI',
@@ -75,6 +85,8 @@ export function AiConfig() {
   const [isActive, setIsActive] = useState(false);
   const [autoReplyEnabled, setAutoReplyEnabled] = useState(false);
   const [maxPerConversation, setMaxPerConversation] = useState(3);
+  // Seconds the bot waits before replying (0 = straight away).
+  const [replyDelay, setReplyDelay] = useState(0);
   // Empty string = leave unassigned (shared queue).
   const [handoffAgentId, setHandoffAgentId] = useState('');
   const [members, setMembers] = useState<AccountMember[]>([]);
@@ -103,6 +115,7 @@ export function AiConfig() {
         setIsActive(data.is_active);
         setAutoReplyEnabled(data.auto_reply_enabled);
         setMaxPerConversation(data.auto_reply_max_per_conversation ?? 3);
+        setReplyDelay(data.auto_reply_delay_seconds ?? 0);
         setHandoffAgentId(data.handoff_agent_id ?? '');
         setHasStoredKey(Boolean(data.has_key));
         setApiKey(data.has_key ? MASKED_KEY : '');
@@ -156,6 +169,7 @@ export function AiConfig() {
     is_active: isActive,
     auto_reply_enabled: autoReplyEnabled,
     auto_reply_max_per_conversation: maxPerConversation,
+    auto_reply_delay_seconds: replyDelay,
     handoff_agent_id: handoffAgentId || null,
   });
 
@@ -389,9 +403,8 @@ export function AiConfig() {
                   {t('optionalSemanticSearch')}
                 </span>
               </Label>
-              <Input
+              <PasswordInput
                 id="ai-embeddings-key"
-                type="password"
                 value={embeddingsKey}
                 onChange={(e) => {
                   setEmbeddingsKey(e.target.value);
@@ -489,6 +502,56 @@ export function AiConfig() {
                 disabled={disabled || !autoReplyEnabled}
                 className="w-20"
               />
+            </div>
+
+            <div className="space-y-2">
+              <div className="flex items-center justify-between gap-4">
+                <div>
+                  <Label htmlFor="ai-delay">{t('replyDelay')}</Label>
+                  <p className="text-xs text-muted-foreground">
+                    {t('replyDelayDesc', { max: MAX_AUTO_REPLY_DELAY_SECONDS })}
+                  </p>
+                </div>
+                <div className="flex shrink-0 items-center gap-2">
+                  <Input
+                    id="ai-delay"
+                    type="number"
+                    min={0}
+                    max={MAX_AUTO_REPLY_DELAY_SECONDS}
+                    value={replyDelay}
+                    onChange={(e) =>
+                      setReplyDelay(clampAutoReplyDelay(e.target.value))
+                    }
+                    disabled={disabled || !autoReplyEnabled}
+                    className="w-20"
+                  />
+                  <span className="text-xs text-muted-foreground">
+                    {t('seconds')}
+                  </span>
+                </div>
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {REPLY_DELAY_PRESETS.map((s) => (
+                  <button
+                    key={s}
+                    type="button"
+                    onClick={() => setReplyDelay(s)}
+                    disabled={disabled || !autoReplyEnabled}
+                    className={cn(
+                      'rounded-full border px-2.5 py-0.5 text-xs transition-colors disabled:cursor-not-allowed disabled:opacity-50',
+                      replyDelay === s
+                        ? 'border-primary bg-primary/10 text-primary'
+                        : 'border-border text-muted-foreground hover:text-foreground',
+                    )}
+                  >
+                    {s === 0
+                      ? t('replyDelayInstant')
+                      : s < 60
+                        ? t('replyDelaySecondsShort', { count: s })
+                        : t('replyDelayMinutesShort', { count: s / 60 })}
+                  </button>
+                ))}
+              </div>
             </div>
 
             <div className="space-y-2">

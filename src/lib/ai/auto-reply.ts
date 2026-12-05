@@ -36,6 +36,11 @@ interface DispatchArgs {
  * runner's contract: it owns its try/catch and NEVER throws — a failing
  * or slow LLM call must not affect the webhook's 200 to Meta.
  *
+ * With a configured wait (`autoReplyDelaySeconds`) it sleeps first, then
+ * stands down if a newer message or a human took over meanwhile — the
+ * webhook schedules this in its own `after()` so the wait never holds
+ * up the rest of the inbound processing.
+ *
  * Eligibility gates (any → silent no-op):
  *   - AI off / auto-reply disabled for the account
  *   - a human agent is assigned (they own the thread)
@@ -92,6 +97,26 @@ export async function dispatchInboundToAiReply(
     // Cheap early-out; the authoritative cap check is the atomic claim
     // below (this read can race a concurrent inbound).
     if (conv.ai_reply_count >= config.autoReplyMaxPerConversation) return
+
+    // Configured wait before replying. Afterwards, stand down if anything
+    // happened in the thread meanwhile: a newer customer message gets its
+    // own dispatch (which answers everything, with the full context), and
+    // a human reply or assignment means the thread is being handled.
+    if (config.autoReplyDelaySeconds > 0) {
+      await sleep(config.autoReplyDelaySeconds * 1000)
+      if (
+        inboundMessageId &&
+        (await hasNewerMessage(db, conversationId, inboundMessageId))
+      ) {
+        return
+      }
+      const { data: fresh } = await db
+        .from('conversations')
+        .select('assigned_agent_id, ai_autoreply_disabled')
+        .eq('id', conversationId)
+        .maybeSingle()
+      if (!fresh || fresh.assigned_agent_id || fresh.ai_autoreply_disabled) return
+    }
 
     const messages = await buildConversationContext(db, conversationId)
     if (messages.length === 0) return
@@ -224,6 +249,29 @@ export async function dispatchInboundToAiReply(
   } catch (err) {
     console.error('[ai auto-reply] dispatch failed:', err)
   }
+}
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms))
+}
+
+/**
+ * True when the newest message in the thread — from anyone: customer,
+ * agent, automation — is not the inbound we were asked to answer.
+ */
+async function hasNewerMessage(
+  db: ReturnType<typeof supabaseAdmin>,
+  conversationId: string,
+  inboundMessageId: string,
+): Promise<boolean> {
+  const { data, error } = await db
+    .from('messages')
+    .select('message_id')
+    .eq('conversation_id', conversationId)
+    .order('created_at', { ascending: false })
+    .limit(1)
+  if (error || !data || data.length === 0) return false
+  return data[0].message_id !== inboundMessageId
 }
 
 async function hasNewerInbound(

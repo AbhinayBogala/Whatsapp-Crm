@@ -187,3 +187,23 @@ html[data-theme="red"] {
     @apply font-sans;
   }
 }
+/* Scrollable, but with the scrollbar hidden (e.g. the inbox composer). */
+@utility scrollbar-none {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* iOS Safari zooms the page in when a form field with text under 16px
+   gets focus, and doesn't zoom back out. Keep every field at 16px on
+   phone-sized screens. Unlayered on purpose, so it wins over Tailwind's
+   text-sm/text-xs utilities. Pinch-zoom stays enabled for accessibility. */
+@media (max-width: 767px) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  textarea,
+  select {
+    font-size: 16px;
+  }
+}

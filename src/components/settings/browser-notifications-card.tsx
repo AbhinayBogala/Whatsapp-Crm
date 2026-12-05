@@ -105,7 +105,7 @@ export function BrowserNotificationsCard({ className }: { className?: string }) 
       new Notification(t('testTitle'), {
         body: t('testBody'),
         icon: '/icon',
-        tag: 'wacrm-test-notification',
+        tag: 'devilx-test-notification',
       });
     } catch {
       toast.error(t('unsupported'));

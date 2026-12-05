@@ -1,20 +1,20 @@
 {
-  "name": "wacrm-mcp",
+  "name": "devilx-mcp",
   "version": "0.1.1",
-  "mcpName": "io.github.ArnasDon/wacrm-mcp",
-  "description": "Model Context Protocol (MCP) server for wacrm — drive your self-hosted WhatsApp CRM from Claude, Cursor, and other MCP clients.",
+  "mcpName": "io.github.Abhinay5785/devilx-mcp",
+  "description": "Model Context Protocol (MCP) server for DevilX — drive your self-hosted WhatsApp CRM from Claude, Cursor, and other MCP clients.",
   "license": "MIT",
-  "author": "Arnas Donauskas",
-  "homepage": "https://github.com/ArnasDon/wacrm",
+  "author": "DevilX",
+  "homepage": "https://github.com/Abhinay5785/DevilX-Connect",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/ArnasDon/wacrm.git",
+    "url": "git+https://github.com/Abhinay5785/DevilX-Connect.git",
     "directory": "mcp-server"
   },
   "keywords": [
     "mcp",
     "model-context-protocol",
-    "wacrm",
+    "DevilX",
     "whatsapp",
     "crm",
     "claude",
@@ -25,7 +25,7 @@
     "node": ">=22.0.0"
   },
   "bin": {
-    "wacrm-mcp": "./dist/index.js"
+    "devilx-mcp": "./dist/index.js"
   },
   "files": [
     "dist",

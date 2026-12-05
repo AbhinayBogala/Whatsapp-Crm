@@ -2,6 +2,8 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 
 import { fetchAllInChunks, fetchAllPages } from '@/lib/supabase/paged-query';
 import type { Contact } from '@/types';
+import { isOptedOut } from '@/lib/messaging/opt-out';
+import { fetchAllOptedOutContactIds } from '@/lib/messaging/opted-out-contacts';
 
 export type CustomFieldOperator = 'is' | 'is_not' | 'contains';
 
@@ -128,7 +130,9 @@ export async function resolveAudienceContacts(
   resolveCsv: (rows: CsvAudienceRow[]) => Promise<Contact[]>,
 ): Promise<Contact[]> {
   const excluded = await fetchExcludedIds(db, audience);
-  const keep = (contact: Contact) => !excluded.has(contact.id);
+  // Contacts who replied STOP are never part of a broadcast audience.
+  const keep = (contact: Contact) =>
+    !excluded.has(contact.id) && !isOptedOut(contact);
 
   if (audience.type === 'all') {
     return (await fetchAllContacts(db)).filter(keep);
@@ -142,7 +146,7 @@ export async function resolveAudienceContacts(
   if (!ids) return [];
   const wanted = [...ids].filter((id) => !excluded.has(id));
   if (wanted.length === 0) return [];
-  return fetchContactsByIds(db, wanted);
+  return (await fetchContactsByIds(db, wanted)).filter(keep);
 }
 
 export async function countAudience(
@@ -162,6 +166,8 @@ export async function countAudience(
     if (error) throw new Error(`Failed to count contacts: ${error.message}`);
     const total = count ?? 0;
     const excluded = await fetchExcludedIds(db, audience);
+    const optedOut = await fetchAllOptedOutContactIds(db);
+    for (const id of optedOut) excluded.add(id);
     return Math.max(0, total - excluded.size);
   }
 
@@ -172,6 +178,8 @@ export async function countAudience(
   const ids = await fetchAudienceContactIds(db, audience);
   if (!ids) return null;
   const excluded = await fetchExcludedIds(db, audience);
+  const optedOut = await fetchAllOptedOutContactIds(db);
+  for (const id of optedOut) excluded.add(id);
   let size = 0;
   for (const id of ids) if (!excluded.has(id)) size++;
   return size;

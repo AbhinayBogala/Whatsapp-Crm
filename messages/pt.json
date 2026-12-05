@@ -14,7 +14,14 @@
     "noAccount": "Não tem uma conta?",
     "createAccount": "Criar conta",
     "linkExpired": "Esse link expirou. Para redefinir a senha, use “Esqueceu a senha?” para pedir um novo; se estava confirmando seu e-mail, cadastre-se novamente.",
-    "linkInvalid": "Não foi possível entrar com esse link. Se estava confirmando seu e-mail, ele já pode estar verificado — basta entrar abaixo. Para redefinir a senha, peça um novo link e abra-o no mesmo navegador em que o solicitou."
+    "linkInvalid": "Não foi possível entrar com esse link. Se estava confirmando seu e-mail, ele já pode estar verificado — basta entrar abaixo. Para redefinir a senha, peça um novo link e abra-o no mesmo navegador em que o solicitou.",
+    "heroEyebrow": "DevilX Connect",
+    "heroTitle": "Todas as conversas do WhatsApp, uma caixa de entrada inteligente.",
+    "heroSubtitle": "Responda mais rápido, feche mais negócios e deixe as automações cuidarem do resto.",
+    "featureInbox": "Caixa de entrada compartilhada em tempo real",
+    "featureAi": "Respostas com IA no tom do seu negócio",
+    "featureBroadcast": "Disparos, funis e fluxos sem código",
+    "copyright": "© {year} DevilX. Todos os direitos reservados."
   },
   "Sidebar": {
     "title": "DevilX Connect",
@@ -343,6 +350,7 @@
       "whatsappRevoked": "O administrador da plataforma revogou o acesso ao WhatsApp®. Você não pode enviar nem receber mensagens até que ele seja restaurado."
     },
     "conversationList": {
+      "refresh": "Atualizar caixa de entrada",
       "yesterday": "Ontem",
       "searchPlaceholder": "Buscar conversas...",
       "filterAll": "Todas",
@@ -413,7 +421,7 @@
       "noCustomerMessages": "Nenhuma mensagem do cliente"
     },
     "composer": {
-      "draftHint": "Toque em ✨ para redigir uma resposta com IA — você pode editá-la antes de enviar",
+      "draftHint": "Toque em ✨ para redigir uma resposta com IA ou deixar o que você digitou profissional e sem erros — você pode editá-la antes de enviar",
       "sessionExpiredHint": "A sessão de 24 horas expirou. Use um modelo para retomar o contato.",
       "templates": "Modelos",
       "readOnlyPlaceholder": "Somente leitura — visualizadores podem navegar, mas não responder",
@@ -976,7 +984,11 @@
       "toastResumeStartedCapped": "Enviando para {count} destinatários em segundo plano. Outros {remaining} precisarão de mais uma execução.",
       "toastResumeFailed": "Não foi possível retomar: {error}",
       "unknownError": "Erro desconhecido",
-      "unknownContact": "Desconhecido"
+      "unknownContact": "Desconhecido",
+      "scheduledFor": "Agendado para {when}",
+      "scheduledTitle": "Agendado",
+      "scheduledHint": "Este disparo será enviado automaticamente em {when}. Envie agora ou exclua-o para cancelar.",
+      "sendNow": "Enviar agora"
     },
     "new": {
       "title": "Novo disparo",
@@ -994,7 +1006,8 @@
       "toastDraftSaved": "Rascunho salvo",
       "broadcastFailed": "Falha no disparo",
       "toastSendTakenOver": "Outro envio assumiu esta transmissão, então esta aba parou de enviar. Abra a transmissão para acompanhar o progresso.",
-      "toastSendInterrupted": "O envio parou porque a conexão com o servidor caiu. Abra a transmissão e use Retomar envio para enviar aos destinatários restantes. O botão aparece em até 5 minutos."
+      "toastSendInterrupted": "O envio parou porque a conexão com o servidor caiu. Abra a transmissão e use Retomar envio para enviar aos destinatários restantes. O botão aparece em até 5 minutos.",
+      "toastScheduled": "Disparo agendado para {when}."
     },
     "wizard": {
       "next": "Avançar",
@@ -1106,7 +1119,21 @@
         "estimatedReach": "Alcance estimado",
         "language": "Idioma",
         "confirmTitle": "Confirmar disparo",
-        "confirmDesc": "Você está prestes a enviar este disparo para <b>{count, number}</b> {count, plural, =1 {contato} other {contatos}} usando o modelo <b>{template}</b>. Esta ação não pode ser desfeita."
+        "confirmDesc": "Você está prestes a enviar este disparo para <b>{count, number}</b> {count, plural, =1 {contato} other {contatos}} usando o modelo <b>{template}</b>. Esta ação não pode ser desfeita.",
+        "whenTitle": "Quando deve ser enviado?",
+        "sendNowOption": "Enviar agora",
+        "sendNowOptionDesc": "O envio começa assim que você confirmar.",
+        "scheduleOption": "Agendar para depois",
+        "scheduleOptionDesc": "Escolha data e hora. O envio é automático.",
+        "scheduleLabel": "Data e hora",
+        "scheduleHint": "No seu fuso horário ({tz}).",
+        "scheduleButton": "Agendar disparo",
+        "confirmScheduleTitle": "Agendar este disparo?",
+        "confirmScheduleDesc": "<b>{count, number}</b> {count, plural, =1 {contato receberá} other {contatos receberão}} o modelo <b>{template}</b> em <b>{when}</b>.",
+        "errTooSoon": "Escolha um horário pelo menos 5 minutos a partir de agora.",
+        "errTooFar": "Escolha um horário dentro dos próximos 60 dias.",
+        "errInvalid": "Escolha uma data e hora válidas.",
+        "optedOutNote": "Contatos que responderam STOP são ignorados automaticamente."
       }
     },
     "sending": {
@@ -2154,7 +2181,9 @@
       "deals": "Negócios e moeda",
       "inbox": "Caixa de entrada",
       "members": "Membros da equipe",
-      "api": "Chaves de API"
+      "api": "Chaves de API",
+      "business-hours": "Horário de atendimento",
+      "opt-out": "Descadastro (STOP)"
     },
     "groups": {
       "account": "Conta",
@@ -2348,6 +2377,12 @@
       "autoReplyDesc": "O bot responde automaticamente a novas mensagens recebidas (apenas quando nenhum fluxo as trata e nenhum agente está atribuído). Transfere para um humano quando não consegue ajudar.",
       "maxAutoReplies": "Máximo de respostas automáticas por conversa",
       "maxAutoRepliesDesc": "Após esta quantidade de respostas do bot em uma mesma conversa, o bot fica em silêncio.",
+      "replyDelay": "Tempo de espera da resposta",
+      "replyDelayDesc": "Quanto tempo o bot espera antes de responder, para não parecer instantâneo. Se o cliente enviar outra mensagem ou um agente responder durante a espera, o bot responde a isso. 0 = responder na hora; até {max} segundos.",
+      "seconds": "seg",
+      "replyDelayInstant": "Imediato",
+      "replyDelaySecondsShort": "{count} s",
+      "replyDelayMinutesShort": "{count} min",
       "handoffTo": "Transferir para",
       "handoffToDesc": "Quando o bot não consegue ajudar — ou atinge o limite de respostas — ele pausa e encaminha a conversa para aqui, com uma breve nota do que aconteceu.",
       "handoffQueue": "Fila sem atribuição (qualquer agente pode assumir)",
@@ -2414,6 +2449,68 @@
       "textPlaceholder": "O texto da mensagem a inserir",
       "cancel": "Cancelar",
       "save": "Salvar"
+    },
+    "businessHours": {
+      "title": "Horário de atendimento",
+      "description": "Defina seu horário e uma mensagem de ausência para clientes que escrevem quando você está fechado.",
+      "unavailable": "Este recurso precisa de uma atualização do banco de dados. Execute a migração 063 no Supabase e recarregue esta página.",
+      "awayTitle": "Mensagem de ausência",
+      "awayDesc": "Enviada automaticamente quando um cliente escreve fora do seu horário. No máximo uma vez a cada 12 horas por conversa.",
+      "enable": "Enviar mensagem de ausência",
+      "enableDesc": "Ative para responder automaticamente quando estiver fechado.",
+      "messageLabel": "Mensagem",
+      "messageHint": "{count} / {max} caracteres. Deixe vazio para usar o texto padrão.",
+      "aiNote": "Se o seu agente de IA responde automaticamente, ele responde e a mensagem de ausência não é enviada.",
+      "hoursTitle": "Horário de trabalho",
+      "hoursDesc": "Quando sua equipe está disponível.",
+      "openNow": "Você está aberto agora.",
+      "closedNow": "Você está fechado agora — quem escrever agora recebe a mensagem de ausência.",
+      "timezone": "Fuso horário",
+      "days": {
+        "mon": "Segunda-feira",
+        "tue": "Terça-feira",
+        "wed": "Quarta-feira",
+        "thu": "Quinta-feira",
+        "fri": "Sexta-feira",
+        "sat": "Sábado",
+        "sun": "Domingo"
+      },
+      "opensAt": "Abertura de {day}",
+      "closesAt": "Fechamento de {day}",
+      "to": "às",
+      "closed": "Fechado",
+      "overnightHint": "Um fechamento anterior à abertura passa da meia-noite, ex.: 20:00 às 02:00.",
+      "allClosedWarning": "Todos os dias estão fechados, então toda mensagem receberá a mensagem de ausência.",
+      "adminOnlyHint": "Apenas administradores podem alterar o horário.",
+      "saving": "Salvando...",
+      "save": "Salvar alterações",
+      "saveSuccess": "Horário salvo",
+      "saveFailed": "Não foi possível salvar o horário",
+      "invalidTimes": "Confira os horários de abertura e fechamento.",
+      "invalidTimezone": "Escolha um fuso horário válido."
+    },
+    "optOut": {
+      "title": "Descadastro (STOP)",
+      "description": "Permita que clientes parem de receber suas mensagens promocionais respondendo STOP. Isso protege a classificação de qualidade do seu número.",
+      "unavailable": "Este recurso precisa de uma atualização do banco de dados. Execute a migração 063 no Supabase e recarregue esta página.",
+      "keywordsTitle": "Respostas STOP e START",
+      "keywordsDesc": "Quando um cliente responde STOP, ele é marcado como descadastrado e todos os disparos o ignoram. START o cadastra novamente.",
+      "enable": "Tratar respostas STOP",
+      "enableDesc": "Recomendado. Desative apenas se outra ferramenta cuida dos descadastros.",
+      "stopWords": "Descadastrar",
+      "startWords": "Cadastrar novamente",
+      "exactMatchNote": "Só conta uma mensagem que seja apenas a palavra-chave, em maiúsculas ou minúsculas. \"Por favor, stop ligações\" é tratada como mensagem normal.",
+      "optedOutCount": "{count, plural, =0 {Nenhum contato se descadastrou ainda.} =1 {1 contato se descadastrou.} other {# contatos se descadastraram.}}",
+      "repliesTitle": "Mensagens de confirmação",
+      "repliesDesc": "Enviadas uma vez, logo depois que o cliente responde STOP ou START.",
+      "optOutReplyLabel": "Depois de STOP",
+      "optInReplyLabel": "Depois de START",
+      "emptyUsesDefault": "Deixe um campo vazio para usar o texto padrão.",
+      "adminOnlyHint": "Apenas administradores podem alterar estas configurações.",
+      "saving": "Salvando...",
+      "save": "Salvar alterações",
+      "saveSuccess": "Configurações de descadastro salvas",
+      "saveFailed": "Não foi possível salvar as configurações de descadastro"
     }
   },
   "SignupPage": {
@@ -3199,5 +3296,59 @@
     "pendingUnlabelled": "Convite sem rótulo",
     "pendingBy": "convidado por {name} · expira em {date}",
     "pendingExpires": "expira em {date}"
+  },
+  "PasswordInput": {
+    "show": "Mostrar senha",
+    "hide": "Ocultar senha"
+  },
+  "OptOut": {
+    "optedOut": "Descadastrado",
+    "subscribed": "Cadastrado",
+    "optedOutDetail": "{source} em {date}. Os disparos ignoram este contato.",
+    "subscribedDetail": "Pode receber disparos.",
+    "sourceKeyword": "Respondeu STOP",
+    "sourceManual": "Marcado por um agente",
+    "sourceApi": "Definido pela API",
+    "markOptedOut": "Marcar como descadastrado",
+    "resubscribe": "Cadastrar novamente",
+    "toastOptedOut": "Contato descadastrado dos disparos",
+    "toastOptedIn": "Contato cadastrado novamente",
+    "toastFailed": "Não foi possível atualizar o status de descadastro"
+  },
+  "Pwa": {
+    "title": "App móvel e notificações push",
+    "description": "Instale o DevilX no seu telefone e receba alertas de novas mensagens de clientes, mesmo com o app fechado. Configure cada dispositivo separadamente.",
+    "installTitle": "Instalar o app",
+    "installedHere": "Instalado neste dispositivo",
+    "installDesc": "Adicione o DevilX à sua tela inicial. Ele abre em tela cheia, como um app normal.",
+    "installButton": "Instalar DevilX",
+    "iosStep1": "Toque em <icon></icon> Compartilhar no Safari",
+    "iosStep2": "Escolha <icon></icon> Adicionar à Tela de Início",
+    "iosStep3": "Abra o DevilX pela tela inicial",
+    "installManual": "Use o menu do navegador e escolha \"Instalar app\" ou \"Adicionar à tela inicial\".",
+    "pushTitle": "Notificações push",
+    "pushDesc": "Alertas de novas mensagens de clientes neste dispositivo.",
+    "notConfigured": "As notificações push ainda não estão configuradas neste servidor. Peça ao administrador para adicionar as chaves VAPID.",
+    "iosNeedsInstall": "No iPhone e iPad, instale primeiro o app na tela inicial e depois ative as notificações dentro dele.",
+    "unsupported": "Este navegador não suporta notificações push.",
+    "blocked": "As notificações estão bloqueadas para este site. Permita-as nas configurações do navegador ou do telefone e volte.",
+    "pushOnHere": "Ativadas neste dispositivo",
+    "sendTest": "Enviar teste",
+    "working": "Processando…",
+    "whoGetsIt": "Você é avisado sobre conversas atribuídas a você e conversas sem responsável. Os alertas não aparecem enquanto a conversa está aberta na tela.",
+    "installed": "DevilX instalado",
+    "toastDenied": "A permissão de notificações não foi concedida",
+    "toastEnabled": "Notificações push ativadas",
+    "toastDisabled": "Notificações push desativadas",
+    "toastFailed": "Algo deu errado: {error}",
+    "toastTestSent": "Notificação de teste enviada",
+    "bannerInstallTitle": "Baixe o app DevilX",
+    "bannerInstallDesc": "Instale para conversas em tela cheia e alertas instantâneos.",
+    "bannerIosDesc": "Toque em <icon></icon> Compartilhar e depois em Adicionar à Tela de Início.",
+    "bannerInstallButton": "Instalar",
+    "bannerPushTitle": "Ative as notificações",
+    "bannerPushDesc": "Saiba na hora de novas mensagens de clientes.",
+    "bannerPushButton": "Ativar",
+    "dismiss": "Dispensar"
   }
 }

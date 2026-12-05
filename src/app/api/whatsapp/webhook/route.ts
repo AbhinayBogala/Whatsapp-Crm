@@ -24,6 +24,14 @@ import { dispatchInboundToFlows } from '@/lib/flows/engine'
 import { dispatchInboundToAiReply } from '@/lib/ai/auto-reply'
 import { dispatchWebhookEvent } from '@/lib/webhooks/deliver'
 import {
+  handleOptKeyword,
+  loadMessagingSettings,
+  maybeSendAwayMessage,
+} from '@/lib/messaging/inbound'
+import { pushInboundMessage } from '@/lib/push/inbound'
+import { pickContactDisplayName } from '@/lib/notifications/browser-notify'
+import type { ContentType } from '@/types'
+import {
   applyBroadcastRecipientStatus,
   flagBroadcastReply,
 } from '@/lib/whatsapp/broadcast-recipient-webhook'
@@ -37,8 +45,9 @@ import { isWhatsappMessagingSuspended } from '@/lib/platform/access'
 // The `after()` callback in POST runs within this route's max duration.
 // Inbound processing can fan out to per-media Meta verification calls, so
 // give it headroom beyond the platform default (Vercel clamps this to the
-// plan's ceiling). Tune as needed.
-export const maxDuration = 60
+// plan's ceiling). Tune as needed. 300 s leaves room for the AI
+// auto-reply's configurable wait (up to 120 s) plus the AI call.
+export const maxDuration = 300
 
 // Lazy-initialized to avoid build-time crash when env vars are missing
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -791,6 +800,45 @@ async function processMessage(
   // trigger installed in migration 003).
   await flagBroadcastReplyIfAny(accountId, contactRecord.id)
 
+  // Phone push notification to the assigned agent (or the whole team)
+  // — migration 064. Its own after() so a slow push service never holds
+  // up flows, automations or the AI below. Never throws.
+  after(() =>
+    pushInboundMessage(supabaseAdmin(), {
+      accountId,
+      conversationId: conversation.id,
+      message: {
+        id: insertedRows[0].id as string,
+        conversation_id: conversation.id,
+        sender_type: 'customer',
+        content_type: contentType as ContentType,
+        content_text: contentText,
+      },
+      contactName: pickContactDisplayName(contactRecord),
+    }),
+  )
+
+  // ============================================================
+  // Opt-out keywords (STOP / START) — migration 063.
+  //
+  // Handled before flows, automations and the AI so a customer who
+  // replies STOP gets one confirmation and nothing else. A handled
+  // keyword counts as consumed below, exactly like a flow consuming
+  // the message. Never throws.
+  // ============================================================
+  const messagingSettings = await loadMessagingSettings(supabaseAdmin(), accountId)
+  const optKeywordConsumed =
+    !interactiveReplyId &&
+    (await handleOptKeyword({
+      db: supabaseAdmin(),
+      accountId,
+      userId: configOwnerUserId,
+      conversationId: conversation.id,
+      contactId: contactRecord.id,
+      settings: messagingSettings,
+      text: contentText ?? message.text?.body ?? '',
+    }))
+
   // ============================================================
   // Flow runner dispatch.
   //
@@ -810,7 +858,9 @@ async function processMessage(
   // no active flows take the runner's early-exit "no_match" path
   // basically for free (one indexed SELECT for the active run).
   // ============================================================
-  const flowResult = await dispatchInboundToFlows({
+  const flowResult = optKeywordConsumed
+    ? { consumed: false }
+    : await dispatchInboundToFlows({
     accountId,
     userId: configOwnerUserId,
     contactId: contactRecord.id,
@@ -847,7 +897,7 @@ async function processMessage(
   // BEFORE the trigger dispatch so the message that parks a run can
   // never also resume it. Flows still win: only checked if no flow
   // consumed the message. Never throws.
-  const automationConsumed = flowConsumed
+  const automationConsumed = flowConsumed || optKeywordConsumed
     ? false
     : await resumeAwaitingReply({
         accountId,
@@ -858,7 +908,7 @@ async function processMessage(
           interactive_reply_id: interactiveReplyId ?? undefined,
         },
       })
-  const contentConsumed = flowConsumed || automationConsumed
+  const contentConsumed = flowConsumed || automationConsumed || optKeywordConsumed
 
   const automationTriggers: (
     | 'new_contact_created'
@@ -912,18 +962,40 @@ async function processMessage(
 
   // AI auto-reply. Runs only for plain-text inbound the deterministic
   // flow runner did NOT consume (flows win over the LLM), and only when
-  // the account has enabled it. Awaited inside `after()` (same reason as
-  // the webhook dispatch below); `dispatchInboundToAiReply` owns its
+  // the account has enabled it. `dispatchInboundToAiReply` owns its
   // eligibility gates + try/catch and never throws.
+  //
+  // Scheduled in its own nested `after()` rather than awaited inline:
+  // the account may have set a wait of up to two minutes before the bot
+  // replies, and that must not hold up the public webhook below or the
+  // other messages in this batch. The runtime still keeps the function
+  // alive until it resolves (within maxDuration).
   if (!contentConsumed && !interactiveReplyId && inboundText.trim()) {
-    await dispatchInboundToAiReply({
+    after(() =>
+      dispatchInboundToAiReply({
+        accountId,
+        conversationId: conversation.id,
+        contactId: contactRecord.id,
+        configOwnerUserId,
+        // Lets the bot show "typing…" (and mark the message read) while
+        // the reply is generated.
+        inboundMessageId: message.id,
+      }),
+    )
+  }
+
+  // Away message outside business hours (migration 063). Skipped when a
+  // flow, a waiting automation or an opt keyword already answered, and
+  // when the AI agent auto-replies. At most once per conversation every
+  // 12 hours. Never throws.
+  if (!contentConsumed) {
+    await maybeSendAwayMessage({
+      db: supabaseAdmin(),
       accountId,
+      userId: configOwnerUserId,
       conversationId: conversation.id,
       contactId: contactRecord.id,
-      configOwnerUserId,
-      // Lets the bot show "typing…" (and mark the message read) while
-      // the reply is generated.
-      inboundMessageId: message.id,
+      settings: messagingSettings,
     })
   }
 

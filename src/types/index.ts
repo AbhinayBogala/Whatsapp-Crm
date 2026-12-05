@@ -119,6 +119,11 @@ export interface Contact {
   email?: string;
   company?: string;
   avatar_url?: string;
+  /** Set when the contact opted out (replied STOP). Broadcasts skip
+   *  them. Migration 063. */
+  opted_out_at?: string | null;
+  /** How they opted out: by keyword, by an agent, or through the API. */
+  opt_out_source?: 'keyword' | 'manual' | 'api' | null;
   created_at: string;
   updated_at: string;
   /** Hydrated by queries that embed `contact_tags(tags(*))` (e.g. the
@@ -424,7 +429,9 @@ export interface Broadcast {
   template_language: string;
   template_variables?: Record<string, unknown>;
   audience_filter?: Record<string, unknown>;
-  scheduled_at?: string;
+  scheduled_at?: string | null;
+  /** Header image/video/document URL, kept for scheduled sends. Migration 063. */
+  header_media_url?: string | null;
   status: BroadcastStatus;
   total_recipients: number;
   sent_count: number;

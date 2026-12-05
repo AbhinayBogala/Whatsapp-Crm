@@ -9,7 +9,11 @@ import { MessageTemplate } from '@/types';
 import { Step1ChooseTemplate } from '@/components/broadcasts/step1-choose-template';
 import { Step2SelectAudience } from '@/components/broadcasts/step2-select-audience';
 import { Step3Personalize } from '@/components/broadcasts/step3-personalize';
-import { Step4ScheduleSend } from '@/components/broadcasts/step4-schedule-send';
+import {
+  Step4ScheduleSend,
+  defaultScheduleValue,
+  type SendTiming,
+} from '@/components/broadcasts/step4-schedule-send';
 import { useBroadcastSending } from '@/hooks/use-broadcast-sending';
 import { Check } from 'lucide-react';
 import { useTranslations } from 'next-intl';
@@ -45,9 +49,15 @@ export default function NewBroadcastPage() {
   >({});
   const [headerMediaUrl, setHeaderMediaUrl] = useState('');
   const [name, setName] = useState('');
+  const [timing, setTiming] = useState<SendTiming>('now');
+  const [scheduleValue, setScheduleValue] = useState(() => defaultScheduleValue());
 
   async function handleSend() {
     if (!template) return;
+
+    // The picker is in the browser's local time; store it as UTC.
+    const scheduledAt =
+      timing === 'later' ? new Date(scheduleValue).toISOString() : undefined;
 
     try {
       const { broadcastId, interruption } = await createAndSendBroadcast({
@@ -62,7 +72,18 @@ export default function NewBroadcastPage() {
         },
         variables,
         headerMediaUrl,
+        scheduledAt,
       });
+      if (scheduledAt) {
+        toast.success(
+          t('toastScheduled', {
+            when: new Date(scheduledAt).toLocaleString(undefined, {
+              dateStyle: 'medium',
+              timeStyle: 'short',
+            }),
+          }),
+        );
+      }
       if (interruption === 'lease_lost') toast.warning(t('toastSendTakenOver'));
       if (interruption === 'lease_error') toast.error(t('toastSendInterrupted'));
       router.push(`/broadcasts/${broadcastId}`);
@@ -228,6 +249,10 @@ export default function NewBroadcastPage() {
               onBack={() => setCurrentStep(2)}
               isProcessing={isProcessing}
               progress={progress}
+              timing={timing}
+              onTimingChange={setTiming}
+              scheduleValue={scheduleValue}
+              onScheduleValueChange={setScheduleValue}
             />
           )}
         </div>

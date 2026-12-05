@@ -21,6 +21,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { format } from "date-fns";
 import { useTranslations } from "next-intl";
 import { contactHandle } from "@/lib/whatsapp/wa-identity";
+import { OptOutControl } from "@/components/contacts/opt-out-control";
 
 interface ContactSidebarProps {
   contact: Contact | null;
@@ -182,6 +183,8 @@ export function ContactSidebar({ contact }: ContactSidebarProps) {
                 <span className="truncate">{contact.email}</span>
               </div>
             )}
+
+            <OptOutControl key={contact.id} contactId={contact.id} compact />
           </div>
 
           {/* Divider */}

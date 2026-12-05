@@ -14,7 +14,14 @@
     "noAccount": "Don't have an account?",
     "createAccount": "Create account",
     "linkExpired": "That link has expired. For a password reset, use “Forgot password?” to request a new one; if you were confirming your email, sign up again.",
-    "linkInvalid": "That link couldn’t be used to sign you in. If you were confirming your email, it may already be verified — just sign in below. For a password reset, request a new link and open it in the same browser you requested it from."
+    "linkInvalid": "That link couldn’t be used to sign you in. If you were confirming your email, it may already be verified — just sign in below. For a password reset, request a new link and open it in the same browser you requested it from.",
+    "heroEyebrow": "DevilX Connect",
+    "heroTitle": "Every WhatsApp conversation, one smart inbox.",
+    "heroSubtitle": "Reply faster, close more deals and let automations handle the rest.",
+    "featureInbox": "Shared team inbox with live updates",
+    "featureAi": "AI replies that sound like your business",
+    "featureBroadcast": "Broadcasts, pipelines and no-code flows",
+    "copyright": "© {year} DevilX. All rights reserved."
   },
   "Sidebar": {
     "title": "DevilX Connect",
@@ -343,6 +350,7 @@
       "whatsappRevoked": "WhatsApp® access has been revoked by the platform admin. You cannot send or receive messages until it is restored."
     },
     "conversationList": {
+      "refresh": "Refresh inbox",
       "yesterday": "Yesterday",
       "searchPlaceholder": "Search conversations...",
       "filterAll": "All",
@@ -413,7 +421,7 @@
       "noCustomerMessages": "No customer messages"
     },
     "composer": {
-      "draftHint": "Tap the ✨ to draft a reply with AI — you can edit it before sending",
+      "draftHint": "Tap the ✨ to draft a reply with AI, or to polish what you typed into a professional, error-free message — you can edit it before sending",
       "sessionExpiredHint": "24-hour session expired. Use a template to re-engage.",
       "templates": "Templates",
       "readOnlyPlaceholder": "Read-only — viewers can browse but not reply",
@@ -976,7 +984,11 @@
       "toastResumeStartedCapped": "Sending {count} recipients in the background. {remaining} more will need another run.",
       "toastResumeFailed": "Could not resume: {error}",
       "unknownError": "Unknown error",
-      "unknownContact": "Unknown"
+      "unknownContact": "Unknown",
+      "scheduledFor": "Scheduled for {when}",
+      "scheduledTitle": "Scheduled",
+      "scheduledHint": "This broadcast will be sent automatically on {when}. Send it now instead, or delete it to cancel.",
+      "sendNow": "Send now"
     },
     "new": {
       "title": "New Broadcast",
@@ -994,7 +1006,8 @@
       "toastDraftSaved": "Draft saved",
       "broadcastFailed": "Broadcast failed",
       "toastSendTakenOver": "Another delivery took over this broadcast, so this tab stopped sending. Open the broadcast to follow its progress.",
-      "toastSendInterrupted": "Sending stopped because the connection to the server dropped. Open the broadcast and select Resume sending to reach the remaining recipients. The button appears within 5 minutes."
+      "toastSendInterrupted": "Sending stopped because the connection to the server dropped. Open the broadcast and select Resume sending to reach the remaining recipients. The button appears within 5 minutes.",
+      "toastScheduled": "Broadcast scheduled for {when}."
     },
     "wizard": {
       "next": "Next",
@@ -1106,7 +1119,21 @@
         "estimatedReach": "Estimated Reach",
         "language": "Language",
         "confirmTitle": "Confirm Broadcast",
-        "confirmDesc": "You are about to send this broadcast to <b>{count, number}</b> {count, plural, =1 {contact} other {contacts}} using the <b>{template}</b> template. This action cannot be undone."
+        "confirmDesc": "You are about to send this broadcast to <b>{count, number}</b> {count, plural, =1 {contact} other {contacts}} using the <b>{template}</b> template. This action cannot be undone.",
+        "whenTitle": "When should it go out?",
+        "sendNowOption": "Send now",
+        "sendNowOptionDesc": "Starts sending as soon as you confirm.",
+        "scheduleOption": "Schedule for later",
+        "scheduleOptionDesc": "Pick a date and time. It sends automatically.",
+        "scheduleLabel": "Date and time",
+        "scheduleHint": "In your time zone ({tz}).",
+        "scheduleButton": "Schedule Broadcast",
+        "confirmScheduleTitle": "Schedule this broadcast?",
+        "confirmScheduleDesc": "<b>{count, number}</b> {count, plural, =1 {contact} other {contacts}} will get the <b>{template}</b> template on <b>{when}</b>.",
+        "errTooSoon": "Pick a time at least 5 minutes from now.",
+        "errTooFar": "Pick a time within the next 60 days.",
+        "errInvalid": "Pick a valid date and time.",
+        "optedOutNote": "Contacts who replied STOP are skipped automatically."
       }
     },
     "sending": {
@@ -2154,7 +2181,9 @@
       "deals": "Deals & currency",
       "inbox": "Inbox",
       "members": "Team members",
-      "api": "API keys"
+      "api": "API keys",
+      "business-hours": "Business hours",
+      "opt-out": "Opt-out (STOP)"
     },
     "groups": {
       "account": "Account",
@@ -2348,6 +2377,12 @@
       "autoReplyDesc": "The bot answers new inbound messages automatically (only when no flow handles them and no agent is assigned). Hands off to a human when it can’t help.",
       "maxAutoReplies": "Max auto-replies per conversation",
       "maxAutoRepliesDesc": "After this many bot replies in one thread, the bot goes quiet.",
+      "replyDelay": "Reply wait time",
+      "replyDelayDesc": "How long the bot waits before replying, so it feels less instant. If the customer sends another message or an agent replies during the wait, the bot answers that instead. 0 = reply straight away; up to {max} seconds.",
+      "seconds": "sec",
+      "replyDelayInstant": "Instant",
+      "replyDelaySecondsShort": "{count}s",
+      "replyDelayMinutesShort": "{count} min",
       "handoffTo": "Hand off to",
       "handoffToDesc": "When the bot can’t help — or hits the reply cap — it pauses and routes the chat here, with a short note on what happened.",
       "handoffQueue": "Unassigned queue (any agent can pick it up)",
@@ -2414,6 +2449,68 @@
       "textPlaceholder": "The message text to insert",
       "cancel": "Cancel",
       "save": "Save"
+    },
+    "businessHours": {
+      "title": "Business hours",
+      "description": "Set your working hours and an away message for customers who write in while you're closed.",
+      "unavailable": "This feature needs a database update. Run migration 063 in Supabase, then reload this page.",
+      "awayTitle": "Away message",
+      "awayDesc": "Sent automatically when a customer writes outside your business hours. At most once every 12 hours per chat.",
+      "enable": "Send away message",
+      "enableDesc": "Turn on to reply automatically when you're closed.",
+      "messageLabel": "Message",
+      "messageHint": "{count} / {max} characters. Leave empty to use the default shown.",
+      "aiNote": "If your AI agent is set to auto-reply, it answers instead and no away message is sent.",
+      "hoursTitle": "Working hours",
+      "hoursDesc": "When your team is available.",
+      "openNow": "You're open right now.",
+      "closedNow": "You're closed right now — customers who write in now get the away message.",
+      "timezone": "Time zone",
+      "days": {
+        "mon": "Monday",
+        "tue": "Tuesday",
+        "wed": "Wednesday",
+        "thu": "Thursday",
+        "fri": "Friday",
+        "sat": "Saturday",
+        "sun": "Sunday"
+      },
+      "opensAt": "{day} opening time",
+      "closesAt": "{day} closing time",
+      "to": "to",
+      "closed": "Closed",
+      "overnightHint": "A closing time earlier than the opening time runs past midnight, e.g. 20:00 to 02:00.",
+      "allClosedWarning": "Every day is set to closed, so every customer message will get the away message.",
+      "adminOnlyHint": "Only admins can change business hours.",
+      "saving": "Saving...",
+      "save": "Save changes",
+      "saveSuccess": "Business hours saved",
+      "saveFailed": "Couldn't save business hours",
+      "invalidTimes": "Check the opening and closing times.",
+      "invalidTimezone": "Pick a valid time zone."
+    },
+    "optOut": {
+      "title": "Opt-out (STOP)",
+      "description": "Let customers stop your promotional messages by replying STOP. This protects your WhatsApp number's quality rating.",
+      "unavailable": "This feature needs a database update. Run migration 063 in Supabase, then reload this page.",
+      "keywordsTitle": "STOP and START replies",
+      "keywordsDesc": "When a customer replies STOP, they're marked as opted out and every broadcast skips them. START opts them back in.",
+      "enable": "Handle STOP replies",
+      "enableDesc": "Recommended. Turn off only if another tool handles opt-outs for you.",
+      "stopWords": "Opt out",
+      "startWords": "Opt back in",
+      "exactMatchNote": "Only a message that is just the keyword counts, in any letter case. \"Please stop calling\" is treated as a normal message.",
+      "optedOutCount": "{count, plural, =0 {No contacts have opted out yet.} =1 {1 contact has opted out.} other {# contacts have opted out.}}",
+      "repliesTitle": "Confirmation messages",
+      "repliesDesc": "Sent once, right after a customer replies STOP or START.",
+      "optOutReplyLabel": "After STOP",
+      "optInReplyLabel": "After START",
+      "emptyUsesDefault": "Leave a box empty to use the default shown.",
+      "adminOnlyHint": "Only admins can change opt-out settings.",
+      "saving": "Saving...",
+      "save": "Save changes",
+      "saveSuccess": "Opt-out settings saved",
+      "saveFailed": "Couldn't save opt-out settings"
     }
   },
   "SignupPage": {
@@ -3199,5 +3296,59 @@
     "pendingUnlabelled": "Unlabelled invite",
     "pendingBy": "invited by {name} · expires {date}",
     "pendingExpires": "expires {date}"
+  },
+  "PasswordInput": {
+    "show": "Show password",
+    "hide": "Hide password"
+  },
+  "OptOut": {
+    "optedOut": "Opted out",
+    "subscribed": "Subscribed",
+    "optedOutDetail": "{source} on {date}. Broadcasts skip this contact.",
+    "subscribedDetail": "Can receive broadcasts.",
+    "sourceKeyword": "Replied STOP",
+    "sourceManual": "Marked by an agent",
+    "sourceApi": "Set through the API",
+    "markOptedOut": "Mark as opted out",
+    "resubscribe": "Opt back in",
+    "toastOptedOut": "Contact opted out of broadcasts",
+    "toastOptedIn": "Contact opted back in",
+    "toastFailed": "Couldn't update opt-out status"
+  },
+  "Pwa": {
+    "title": "Mobile app & push notifications",
+    "description": "Install DevilX on your phone and get alerts for new customer messages, even when the app is closed. Set up each device separately.",
+    "installTitle": "Install the app",
+    "installedHere": "Installed on this device",
+    "installDesc": "Add DevilX to your home screen. It opens full screen, like a normal app.",
+    "installButton": "Install DevilX",
+    "iosStep1": "Tap <icon></icon> Share in Safari",
+    "iosStep2": "Choose <icon></icon> Add to Home Screen",
+    "iosStep3": "Open DevilX from your home screen",
+    "installManual": "Use your browser menu and choose \"Install app\" or \"Add to Home screen\".",
+    "pushTitle": "Push notifications",
+    "pushDesc": "Alerts for new customer messages on this device.",
+    "notConfigured": "Push isn't set up on this server yet. Ask your admin to add the VAPID keys.",
+    "iosNeedsInstall": "On iPhone and iPad, install the app to your home screen first, then turn on notifications from inside it.",
+    "unsupported": "This browser doesn't support push notifications.",
+    "blocked": "Notifications are blocked for this site. Allow them in your browser or phone settings, then come back.",
+    "pushOnHere": "On for this device",
+    "sendTest": "Send test",
+    "working": "Working…",
+    "whoGetsIt": "You're notified about chats assigned to you, and about unassigned chats. Alerts don't show while that chat is open on screen.",
+    "installed": "DevilX installed",
+    "toastDenied": "Notification permission was not granted",
+    "toastEnabled": "Push notifications turned on",
+    "toastDisabled": "Push notifications turned off",
+    "toastFailed": "Something went wrong: {error}",
+    "toastTestSent": "Test notification sent",
+    "bannerInstallTitle": "Get the DevilX app",
+    "bannerInstallDesc": "Install it for full-screen chats and instant alerts.",
+    "bannerIosDesc": "Tap <icon></icon> Share, then Add to Home Screen.",
+    "bannerInstallButton": "Install",
+    "bannerPushTitle": "Turn on notifications",
+    "bannerPushDesc": "Hear about new customer messages right away.",
+    "bannerPushButton": "Turn on",
+    "dismiss": "Dismiss"
   }
 }

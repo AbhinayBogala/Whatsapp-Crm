@@ -23,6 +23,10 @@ export interface AiConfig {
   isActive: boolean
   autoReplyEnabled: boolean
   autoReplyMaxPerConversation: number
+  /** Seconds auto-reply waits after a customer message before answering
+   *  (0 = straight away). A newer customer message or an agent reply
+   *  during the wait cancels it. */
+  autoReplyDelaySeconds: number
   /** Where auto-reply hands a conversation off when the model bails: an
    *  agent's `auth.users.id`, or null to leave it unassigned (drop into
    *  the shared queue). */

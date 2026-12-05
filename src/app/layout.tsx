@@ -6,6 +6,7 @@ import Script from "next/script";
 import "./globals.css";
 import { ThemeProvider } from "@/hooks/use-theme";
 import { ThemedToaster } from "@/components/themed-toaster";
+import { ServiceWorkerRegister } from "@/components/pwa/service-worker-register";
 import {
   DEFAULT_MODE,
   DEFAULT_THEME,
@@ -36,6 +37,14 @@ const metadata: Metadata = {
   robots: {
     index: false,
     follow: false,
+  },
+  applicationName: "DevilX Connect",
+  // Installed to an iPhone home screen: open full-screen, with the
+  // short name under the icon. The manifest covers Android/desktop.
+  appleWebApp: {
+    capable: true,
+    title: "DevilX",
+    statusBarStyle: "black",
   },
   // Icons come from the file conventions: src/app/icon.png and
   // src/app/apple-icon.png are picked up and linked automatically.
@@ -118,6 +127,7 @@ export default async function RootLayout({
           <ThemeProvider>
             {children}
             <ThemedToaster />
+            <ServiceWorkerRegister />
           </ThemeProvider>
         </NextIntlClientProvider>
       </body>

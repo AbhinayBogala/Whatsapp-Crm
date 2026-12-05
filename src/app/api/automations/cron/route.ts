@@ -1,5 +1,5 @@
 import { timingSafeEqual } from 'node:crypto'
-import { NextResponse } from 'next/server'
+import { NextResponse, after } from 'next/server'
 import { supabaseAdmin } from '@/lib/automations/admin-client'
 import {
   claimPendingExecution,
@@ -8,6 +8,11 @@ import {
   resumePendingExecution,
 } from '@/lib/automations/engine'
 import type { AutomationContext } from '@/lib/automations/engine'
+import { dispatchDueScheduledBroadcasts } from '@/lib/whatsapp/broadcast-schedule'
+
+// Scheduled broadcasts are sent in after() below and can take a couple
+// of minutes, so allow the longer run time.
+export const maxDuration = 300
 
 /**
  * Drain due `automation_pending_executions` rows. Meant to be hit
@@ -40,6 +45,21 @@ export async function GET(request: Request) {
   // status and explains the outcome on the log.
   const expired = await expireAwaitingReplies()
   const requeued = await requeueStalledExecutions()
+
+  // Scheduled broadcasts ride on this same cron so self-hosters don't
+  // need a second pinger. Sent after the response so a big send never
+  // delays the automation work or times out the pinger.
+  after(async () => {
+    try {
+      const sent = await dispatchDueScheduledBroadcasts(supabaseAdmin())
+      if (sent.started > 0) console.info('[cron] scheduled broadcasts:', sent)
+    } catch (err) {
+      console.error(
+        '[cron] scheduled broadcasts failed:',
+        err instanceof Error ? err.message : err,
+      )
+    }
+  })
 
   const admin = supabaseAdmin()
   const { data: due, error } = await admin

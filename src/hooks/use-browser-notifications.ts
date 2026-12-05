@@ -17,6 +17,7 @@ import {
   viewedConversationFromLocation,
   type NotificationLabels,
 } from "@/lib/notifications/browser-notify";
+import { isPushEnabledOnDevice } from "@/lib/push/client";
 
 const serverSnapshot = () => false;
 
@@ -128,6 +129,9 @@ export function useBrowserNotifications(): void {
           // Re-check every time: the user can revoke permission in the
           // browser without the preference flipping.
           if (getNotificationPermission() !== "granted") return;
+          // Push is on for this device: the service worker shows the
+          // alert, so showing one here too would double it.
+          if (isPushEnabledOnDevice()) return;
           const msg = payload.new as Message;
           const shouldNotify = shouldNotifyForMessage(msg, {
             documentVisible: document.visibilityState === "visible",

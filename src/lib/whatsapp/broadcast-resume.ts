@@ -149,7 +149,9 @@ export async function planBroadcastResume(
 ): Promise<ResumePlan> {
   const { data: broadcast, error: bcError } = await db
     .from('broadcasts')
-    .select('id, template_name, template_language')
+    // '*' rather than a column list so this still works before migration
+    // 063 adds header_media_url.
+    .select('*')
     .eq('id', broadcastId)
     .eq('account_id', accountId)
     .maybeSingle();
@@ -274,6 +276,7 @@ export async function planBroadcastResume(
     phoneNumberId: config.phone_number_id,
     accessToken: decrypt(config.access_token),
     templateRow: resolvedTemplate.row,
+    messageParams: headerMediaParams(broadcast),
     planned: slice.map((row) => ({
       recipientRowId: row.id,
       contactId: row.contact_id,
@@ -286,6 +289,17 @@ export async function planBroadcastResume(
   };
 
   return { plan, remaining, unsendable: unsendable.length };
+}
+
+/** The stored header media URL (migration 063) as send-time params. */
+function headerMediaParams(broadcast: {
+  header_media_url?: unknown;
+}): BroadcastPlan['messageParams'] {
+  const url =
+    typeof broadcast.header_media_url === 'string'
+      ? broadcast.header_media_url.trim()
+      : '';
+  return url ? { headerMediaUrl: url } : undefined;
 }
 
 /**

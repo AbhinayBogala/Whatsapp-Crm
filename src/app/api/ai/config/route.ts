@@ -12,6 +12,7 @@ import { AiError, type AiProvider } from '@/lib/ai/types'
 import { normalizeOpenAiCompatibleBaseUrl } from '@/lib/ai/providers/openai-compatible'
 import { canReuseStoredAiKey } from '@/lib/ai/stored-key'
 import { getT } from '@/lib/i18n/translate'
+import { clampAutoReplyDelay } from '@/lib/ai/defaults'
 
 const t = getT('Api')
 
@@ -35,7 +36,9 @@ export async function GET() {
       // `api_key` is selected only to derive `has_key` — it is stripped
       // out below and never returned to the client.
       .select(
-        'provider, model, base_url, system_prompt, is_active, auto_reply_enabled, auto_reply_max_per_conversation, handoff_agent_id, api_key, embeddings_api_key',
+        // `*` so the page still loads before migration 062 adds
+        // auto_reply_delay_seconds; only the fields below are returned.
+        '*',
       )
       .eq('account_id', accountId)
       .maybeSingle()
@@ -51,12 +54,19 @@ export async function GET() {
     if (!data) return NextResponse.json({ configured: false })
     // The keys are selected only to derive the has_* flags; neither is
     // returned to the client.
-    const { api_key, embeddings_api_key, ...safe } = data
     return NextResponse.json({
       configured: true,
-      has_key: !!api_key,
-      has_embeddings_key: !!embeddings_api_key,
-      ...safe,
+      has_key: !!data.api_key,
+      has_embeddings_key: !!data.embeddings_api_key,
+      provider: data.provider,
+      model: data.model,
+      base_url: data.base_url,
+      system_prompt: data.system_prompt,
+      is_active: data.is_active,
+      auto_reply_enabled: data.auto_reply_enabled,
+      auto_reply_max_per_conversation: data.auto_reply_max_per_conversation,
+      auto_reply_delay_seconds: clampAutoReplyDelay(data.auto_reply_delay_seconds),
+      handoff_agent_id: data.handoff_agent_id,
     })
   } catch (err) {
     return toErrorResponse(err)
@@ -102,6 +112,10 @@ export async function POST(request: Request) {
     let maxPer = Number(body.auto_reply_max_per_conversation)
     if (!Number.isFinite(maxPer)) maxPer = 3
     maxPer = Math.min(20, Math.max(1, Math.floor(maxPer)))
+
+    // Wait before auto-replying, in seconds (0 = straight away).
+    const delayProvided = 'auto_reply_delay_seconds' in body
+    const delaySeconds = clampAutoReplyDelay(body.auto_reply_delay_seconds)
 
     // Handoff routing target for auto-reply. A non-empty string must be a
     // member of this account (else the conversation would be assigned to a
@@ -190,6 +204,7 @@ export async function POST(request: Request) {
           isActive,
           autoReplyEnabled,
           autoReplyMaxPerConversation: maxPer,
+          autoReplyDelaySeconds: delaySeconds,
           handoffAgentId: null,
           embeddingsApiKey: null,
         })
@@ -235,6 +250,9 @@ export async function POST(request: Request) {
     // Only touch the handoff target when the form actually sent the field,
     // so a partial save (e.g. flipping a toggle) doesn't wipe it.
     if (handoffProvided) shared.handoff_agent_id = handoffAgentId
+    // Same for the wait, so an older client that doesn't know the field
+    // can't reset it to 0.
+    if (delayProvided) shared.auto_reply_delay_seconds = delaySeconds
     if (rawEmbeddingsKey) {
       shared.embeddings_api_key = encrypt(rawEmbeddingsKey)
     } else if (clearEmbeddingsKey) {

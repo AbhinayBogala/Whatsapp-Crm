@@ -21,6 +21,9 @@ const tablesWithoutDomainData = new Set([
   "account_access",
   "account_invite_lineage",
   "platform_audit_log",
+  // Device push registrations (migration 064): cascade-deleted with the
+  // old account. The user turns push on again in their new team.
+  "push_subscriptions",
 ]);
 
 function accountScopedTables(): Set<string> {

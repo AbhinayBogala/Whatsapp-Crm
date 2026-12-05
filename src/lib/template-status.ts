@@ -31,7 +31,9 @@ export const templateStatusConfig: Record<
   },
   APPROVED: {
     label: t('APPROVED'),
-    classes: 'bg-primary/20 text-primary border-primary/30',
+    // Fixed green, not the theme accent — with a red accent "approved"
+    // read like an error.
+    classes: 'bg-green-600/20 text-green-500 border-green-600/30',
   },
   REJECTED: {
     label: t('REJECTED'),

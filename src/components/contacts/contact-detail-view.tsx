@@ -44,6 +44,7 @@ import { useTranslations } from 'next-intl';
 import { planCustomValueWrites } from '@/lib/contacts/custom-value-writes';
 import { contactHandle } from '@/lib/whatsapp/wa-identity';
 import { parseInternationalPhone } from '@/lib/whatsapp/phone-utils';
+import { OptOutControl } from '@/components/contacts/opt-out-control';
 
 interface ContactDetailViewProps {
   open: boolean;
@@ -547,6 +548,7 @@ export function ContactDetailView({
                     )}
                     {t('saveChangesBtn')}
                   </Button>
+                  {contactId && <OptOutControl contactId={contactId} className="mt-2" />}
                 </div>
               </TabsContent>
 

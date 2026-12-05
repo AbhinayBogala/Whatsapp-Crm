@@ -24,6 +24,10 @@ import {
   WHATSAPP_SUSPENDED_MESSAGE,
   isWhatsappMessagingSuspended,
 } from '@/lib/platform/access'
+import {
+  OPTED_OUT_ERROR,
+  fetchOptedOutContactIds,
+} from '@/lib/messaging/opted-out-contacts'
 
 const t = getT('Api')
 
@@ -196,7 +200,25 @@ export async function POST(request: Request) {
       recipients,
     )
 
+    // Never message a contact who replied STOP (migration 063). The
+    // wizard already leaves them out of the audience; this is the
+    // server-side backstop for anything that slips through.
+    const optedOut = await fetchOptedOutContactIds(supabase, [
+      ...contactIdByPhone.values(),
+    ])
+
     for (const recipient of recipients) {
+      const recipientContactId = contactIdByPhone.get(recipient.phone)
+      if (recipientContactId && optedOut.has(recipientContactId)) {
+        results.push({
+          phone: recipient.phone,
+          status: 'failed',
+          error: OPTED_OUT_ERROR,
+        })
+        failedCount++
+        continue
+      }
+
       const sanitized = sanitizePhoneForMeta(recipient.phone)
 
       if (!isValidE164(sanitized)) {

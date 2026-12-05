@@ -1,6 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { decrypt } from '@/lib/whatsapp/encryption'
 import type { AiConfig } from './types'
+import { clampAutoReplyDelay } from './defaults'
 
 interface AiConfigRow {
   provider: 'openai' | 'anthropic' | 'openai_compatible'
@@ -11,12 +12,16 @@ interface AiConfigRow {
   is_active: boolean
   auto_reply_enabled: boolean
   auto_reply_max_per_conversation: number
+  /** Absent until migration 062 is applied. */
+  auto_reply_delay_seconds?: number | null
   handoff_agent_id: string | null
   embeddings_api_key: string | null
 }
 
-const CONFIG_COLUMNS =
-  'provider, model, base_url, api_key, system_prompt, is_active, auto_reply_enabled, auto_reply_max_per_conversation, handoff_agent_id, embeddings_api_key'
+// `*` rather than a column list so a database that hasn't had migration
+// 062 (auto_reply_delay_seconds) applied yet keeps working — a named
+// missing column would fail the whole query and silently stop AI.
+const CONFIG_COLUMNS = '*'
 
 /**
  * Load and decrypt the account's AI config for *use* (draft or
@@ -79,6 +84,7 @@ export async function loadAiConfig(
     isActive: row.is_active,
     autoReplyEnabled: row.auto_reply_enabled,
     autoReplyMaxPerConversation: row.auto_reply_max_per_conversation,
+    autoReplyDelaySeconds: clampAutoReplyDelay(row.auto_reply_delay_seconds),
     handoffAgentId: row.handoff_agent_id,
     embeddingsApiKey,
   }
