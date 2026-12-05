@@ -93,3 +93,29 @@ describe("applyInboxFilter", () => {
     expect(list.map((c) => c.id)).toEqual(before);
   });
 });
+
+describe("snoozed filter", () => {
+  const later = new Date(NOW + 60 * 60_000).toISOString();
+  const sooner = new Date(NOW + 10 * 60_000).toISOString();
+  const list = [
+    conv("plain"),
+    conv("snoozedLater", { snoozed_until: later }),
+    conv("snoozedSooner", { snoozed_until: sooner }),
+    conv("expired", { snoozed_until: ago(5) }),
+  ];
+
+  it("lists only active snoozes, soonest first", () => {
+    expect(applyInboxFilter(list, "snoozed", NOW).map((c) => c.id)).toEqual([
+      "snoozedSooner",
+      "snoozedLater",
+    ]);
+  });
+
+  it("hides snoozed chats from every other filter", () => {
+    expect(applyInboxFilter(list, "all", NOW).map((c) => c.id)).toEqual(["plain", "expired"]);
+  });
+
+  it("is a known filter", () => {
+    expect(parseInboxFilter("snoozed")).toBe("snoozed");
+  });
+});

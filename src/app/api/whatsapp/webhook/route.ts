@@ -1,7 +1,15 @@
 import { NextResponse, after } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import { decrypt, encrypt, isLegacyFormat } from '@/lib/whatsapp/encryption'
-import { getMediaUrl, downloadMedia } from '@/lib/whatsapp/meta-api'
+import { getMediaUrl, downloadMedia, listCatalogProducts } from '@/lib/whatsapp/meta-api'
+import {
+  commercePreviewText,
+  parseWebhookOrder,
+  type OrderPayload,
+  type WebhookOrder,
+} from '@/lib/commerce/catalog'
+import { clearSnoozeOnInbound } from '@/lib/conversations/snooze-server'
+import { attributeInboundToLink } from '@/lib/wa-links/attribute'
 import { mirrorInboundMedia } from '@/lib/whatsapp/mirror-inbound-media'
 import { normalizePhone } from '@/lib/whatsapp/phone-utils'
 import {
@@ -106,6 +114,8 @@ interface WhatsAppMessage {
    * payload and mirrors the label into it).
    */
   button?: { text?: string; payload?: string }
+  /** Set when the customer sends their cart from the catalog (migration 065). */
+  order?: WebhookOrder
   /** Present when the customer swipe-replies to one of our messages. */
   context?: { id: string }
 }
@@ -671,6 +681,13 @@ async function processMessage(
       mirrorMedia ? { accountId } : null
     )
 
+  // Catalog order (migration 065): parsed here so the message row
+  // carries the items, with product names looked up from the catalog.
+  const orderPayload =
+    message.type === 'order'
+      ? await enrichOrderNames(parseWebhookOrder(message.order), accessToken)
+      : null
+
   // Resolve swipe-reply context if present. A missing parent is fine —
   // we just store NULL and the UI renders the message without a quote.
   let replyToInternalId: string | null = null
@@ -700,7 +717,7 @@ async function processMessage(
   // allowed value so the INSERT doesn't fail with a constraint error.
   const ALLOWED_CONTENT_TYPES = new Set([
     'text', 'image', 'document', 'audio', 'video',
-    'location', 'template', 'interactive',
+    'location', 'template', 'interactive', 'order',
   ])
   const contentType = ALLOWED_CONTENT_TYPES.has(message.type)
     ? message.type
@@ -742,6 +759,7 @@ async function processMessage(
         // the column; null for every other content_type so existing inserts
         // behave identically.
         interactive_reply_id: interactiveReplyId,
+        commerce_payload: orderPayload,
       },
       { onConflict: 'conversation_id,message_id', ignoreDuplicates: true }
     )
@@ -794,6 +812,30 @@ async function processMessage(
   // update above so the write can be gated on the row's CURRENT status in
   // SQL — see the helper for why that matters.
   await reopenClosedConversation(supabaseAdmin(), conversation)
+
+  // A snoozed chat comes back as soon as the customer writes (migration 065).
+  await clearSnoozeOnInbound(supabaseAdmin(), conversation)
+
+  // Chat opened from a WhatsApp link / QR code: credit the link and tag
+  // the contact. Only a new chat's first message can carry the credit.
+  if (isFirstInboundMessage || convResult.created) {
+    await attributeInboundToLink(supabaseAdmin(), {
+      conversationId: conversation.id,
+      contactId: contactRecord.id,
+      text: contentText ?? message.text?.body,
+    })
+  }
+
+  // Record the catalog order so the team can track it.
+  if (orderPayload) {
+    await saveOrder({
+      accountId,
+      conversationId: conversation.id,
+      contactId: contactRecord.id,
+      messageRowId: insertedRows[0].id as string,
+      order: orderPayload,
+    })
+  }
 
   // If this contact was a recent broadcast recipient, flag the reply
   // so the broadcast's `replied_count` advances (via the aggregate
@@ -1213,12 +1255,76 @@ async function parseMessageContent(
       }
     }
 
+    case 'order':
+      // Items are parsed (and saved) in processMessage; this is the
+      // one-line preview for the conversation list.
+      return { ...empty, contentText: commercePreviewText(parseWebhookOrder(message.order)) }
+
     default:
       return {
         ...empty,
         contentText: `[Unsupported message type: ${message.type}]`,
       }
   }
+}
+
+/**
+ * Add product names to an order's items from the catalog. Orders only
+ * carry retailer ids; names make the order card readable. Best-effort:
+ * on any failure the order keeps its ids.
+ */
+async function enrichOrderNames(order: OrderPayload, accessToken: string): Promise<OrderPayload> {
+  if (!order.catalog_id || order.items.length === 0) return order
+  try {
+    const { products } = await listCatalogProducts({
+      catalogId: order.catalog_id,
+      accessToken,
+      limit: 100,
+      retailerIds: order.items.map((i) => i.product_retailer_id),
+    })
+    const names = new Map(products.map((p) => [p.retailer_id, p.name]))
+    return {
+      ...order,
+      items: order.items.map((i) => ({ ...i, name: names.get(i.product_retailer_id) ?? i.name })),
+    }
+  } catch (err) {
+    console.warn('[orders] product name lookup failed:', err instanceof Error ? err.message : err)
+    return order
+  }
+}
+
+/** Save an inbound catalog order and link it from its message. Best-effort. */
+async function saveOrder(args: {
+  accountId: string
+  conversationId: string
+  contactId: string
+  messageRowId: string
+  order: OrderPayload
+}): Promise<void> {
+  const { data, error } = await supabaseAdmin()
+    .from('orders')
+    .insert({
+      account_id: args.accountId,
+      conversation_id: args.conversationId,
+      contact_id: args.contactId,
+      message_id: args.messageRowId,
+      catalog_id: args.order.catalog_id,
+      items: args.order.items,
+      total: args.order.total,
+      currency: args.order.currency,
+      note: args.order.text,
+    })
+    .select('id')
+    .single()
+  if (error || !data) {
+    // Most likely migration 065 isn't applied yet.
+    console.error('[orders] save failed:', error?.message)
+    return
+  }
+  await supabaseAdmin()
+    .from('messages')
+    .update({ commerce_payload: { ...args.order, order_id: data.id } })
+    .eq('id', args.messageRowId)
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any

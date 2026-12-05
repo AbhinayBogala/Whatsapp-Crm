@@ -23,6 +23,7 @@ import {
 import {
   isPushConfigured,
   sendPushToSubscriptions,
+  type PushPayload,
   type PushSubscriptionRow,
 } from './send';
 
@@ -55,6 +56,28 @@ export async function resolvePushRecipients(
   const assigned = (conv as { assigned_agent_id?: string | null } | null)?.assigned_agent_id;
   if (assigned) return memberIds.has(assigned) ? [assigned] : [];
   return [...memberIds];
+}
+
+/**
+ * Push to specific teammates' devices in an account — @mentions, snooze
+ * reminders. Best-effort and never throws.
+ */
+export async function sendPushToUsers(
+  db: SupabaseClient,
+  args: { accountId: string; userIds: string[]; payload: PushPayload },
+): Promise<void> {
+  if (!isPushConfigured() || args.userIds.length === 0) return;
+  try {
+    const { data: subs, error } = await db
+      .from('push_subscriptions')
+      .select('id, user_id, endpoint, p256dh, auth')
+      .eq('account_id', args.accountId)
+      .in('user_id', args.userIds);
+    if (error || !subs || subs.length === 0) return;
+    await sendPushToSubscriptions(db, subs as PushSubscriptionRow[], args.payload);
+  } catch (err) {
+    console.error('[push] push to users failed:', err instanceof Error ? err.message : err);
+  }
 }
 
 export async function pushInboundMessage(

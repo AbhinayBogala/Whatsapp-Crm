@@ -10,7 +10,8 @@ import {
 import { applyInboxFilter, type InboxFilter } from "@/lib/inbox/inbox-filters";
 import { cn } from "@/lib/utils";
 import type { Conversation, ConversationStatus, Tag } from "@/types";
-import { Search, ChevronDown, X, RefreshCw } from "lucide-react";
+import { Search, ChevronDown, X, RefreshCw, AlarmClock } from "lucide-react";
+import { isSnoozed } from "@/lib/conversations/snooze";
 import { useLocale, useTranslations } from "next-intl";
 import { formatListTime } from "@/lib/inbox/format-time";
 import { Input } from "@/components/ui/input";
@@ -68,6 +69,7 @@ export function ConversationList({
     { label: t("filterOpen"), value: "open" },
     { label: t("filterPending"), value: "pending" },
     { label: t("filterClosed"), value: "closed" },
+    { label: t("filterSnoozed"), value: "snoozed" },
   ], [t]);
 
   const [search, setSearch] = useState("");
@@ -536,6 +538,17 @@ function ConversationItem({
             {conversation.last_message_text || t("noMessagesYet")}
           </p>
           <div className="flex shrink-0 items-center gap-1.5">
+            {isSnoozed(conversation) && (
+              <span
+                className="flex items-center gap-0.5 text-[10px] text-amber-500"
+                title={new Date(conversation.snoozed_until!).toLocaleString(locale, {
+                  dateStyle: "medium",
+                  timeStyle: "short",
+                })}
+              >
+                <AlarmClock className="h-3 w-3" />
+              </span>
+            )}
             {conversation.unread_count > 0 && (
               <span className="flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-bold text-primary-foreground">
                 {conversation.unread_count}

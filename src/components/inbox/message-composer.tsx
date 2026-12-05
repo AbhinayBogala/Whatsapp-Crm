@@ -22,6 +22,9 @@ import {
   Plus,
   MessageSquareDashed,
   Zap,
+  ShoppingBag,
+  StickyNote,
+  MessageCircle,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { GatedButton } from "@/components/ui/gated-button";
@@ -55,6 +58,10 @@ import {
 import { validateInteractivePayload } from "@/lib/whatsapp/interactive";
 import type { InteractiveMessagePayload, QuickReply } from "@/types";
 import { QuickReplyPicker } from "./quick-reply-picker";
+import { ProductPicker } from "./product-picker";
+import { NoteComposer } from "./note-composer";
+import type { MentionableMember } from "@/lib/notes/mentions";
+import type { ProductMessagePayload } from "@/lib/commerce/catalog";
 
 /** Media content types an agent can send from the composer. */
 export type ComposerMediaKind = "image" | "video" | "document" | "audio";
@@ -118,6 +125,12 @@ interface MessageComposerProps {
   onOpenTemplates: () => void;
   replyTo?: ReplyDraft | null;
   onClearReply?: () => void;
+  /** Send product(s) from the WhatsApp catalog (migration 065). */
+  onSendProduct?: (payload: ProductMessagePayload) => void | Promise<void>;
+  /** Save a private team note; resolves true on success (migration 065). */
+  onSaveNote?: (body: string) => Promise<boolean>;
+  /** Teammates who can be @mentioned in a note. */
+  noteMembers?: MentionableMember[];
 }
 
 function formatDuration(seconds: number): string {
@@ -140,8 +153,16 @@ export function MessageComposer({
   onOpenTemplates,
   replyTo,
   onClearReply,
+  onSendProduct,
+  onSaveNote,
+  noteMembers = [],
 }: MessageComposerProps) {
   const t = useTranslations("Inbox.composer");
+  const tNotes = useTranslations("Notes");
+  const tCommerce = useTranslations("Commerce");
+  // "reply" writes to the customer; "note" is a private team note.
+  const [mode, setMode] = useState<"reply" | "note">("reply");
+  const [productPickerOpen, setProductPickerOpen] = useState(false);
   const tGate = useTranslations("GatedButton");
 
   const [text, setText] = useState("");
@@ -558,7 +579,48 @@ export function MessageComposer({
   // ---- Render --------------------------------------------------------
 
   return (
-    <div className="border-t border-border bg-card p-3">
+    <div className={cn("border-t border-border p-3", mode === "note" ? "bg-amber-500/5" : "bg-card")}>
+      {onSaveNote && (
+        <div className="mb-2 flex items-center gap-1" role="tablist">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={mode === "reply"}
+            onClick={() => setMode("reply")}
+            className={cn(
+              "inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium transition-colors",
+              mode === "reply" ? "bg-primary/10 text-primary" : "text-muted-foreground hover:bg-muted",
+            )}
+          >
+            <MessageCircle className="h-3.5 w-3.5" />
+            {tNotes("replyTab")}
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={mode === "note"}
+            onClick={() => setMode("note")}
+            className={cn(
+              "inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium transition-colors",
+              mode === "note"
+                ? "bg-amber-500/15 text-amber-700 dark:text-amber-300"
+                : "text-muted-foreground hover:bg-muted",
+            )}
+          >
+            <StickyNote className="h-3.5 w-3.5" />
+            {tNotes("noteTab")}
+          </button>
+        </div>
+      )}
+      {mode === "note" && onSaveNote ? (
+        <NoteComposer
+          members={noteMembers}
+          onSave={onSaveNote}
+          readOnly={readOnly}
+          enterSends={enterSends}
+        />
+      ) : (
+      <>
       {replyTo && (
         <div className="mb-2">
           <ReplyQuote
@@ -720,6 +782,12 @@ export function MessageComposer({
                 <Zap className="mr-2 h-4 w-4" />
                 {t("quickReplies")}
               </DropdownMenuItem>
+              {onSendProduct && (
+                <DropdownMenuItem onClick={() => setProductPickerOpen(true)}>
+                  <ShoppingBag className="mr-2 h-4 w-4" />
+                  {tCommerce("sendProducts")}
+                </DropdownMenuItem>
+              )}
             </DropdownMenuContent>
           </DropdownMenu>
 
@@ -802,6 +870,8 @@ export function MessageComposer({
           {t("draftHint")}
         </p>
       )}
+      </>
+      )}
 
       {/* Interactive-message builder dialog. */}
       <Dialog open={interactiveOpen} onOpenChange={setInteractiveOpen}>
@@ -835,6 +905,14 @@ export function MessageComposer({
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {onSendProduct && (
+        <ProductPicker
+          open={productPickerOpen}
+          onOpenChange={setProductPickerOpen}
+          onSend={onSendProduct}
+        />
+      )}
 
       {/* Quick-reply picker. */}
       <QuickReplyPicker

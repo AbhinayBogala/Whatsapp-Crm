@@ -27,8 +27,15 @@ import {
   sendMediaMessage,
   sendInteractiveButtons,
   sendInteractiveList,
+  sendProductMessage,
   type MediaKind,
 } from '@/lib/whatsapp/meta-api';
+import {
+  buildProductInteractive,
+  commercePreviewText,
+  validateProductPayload,
+  type ProductMessagePayload,
+} from '@/lib/commerce/catalog';
 import {
   validateInteractivePayload,
   interactivePayloadPreviewText,
@@ -59,6 +66,8 @@ export const VALID_MESSAGE_TYPES = [
   'text',
   'template',
   'interactive',
+  // Catalog product / product list (migration 065).
+  'product',
   ...MEDIA_KINDS,
 ] as const;
 
@@ -92,6 +101,8 @@ export interface SendMessageParams {
   templateMessageParams?: unknown;
   /** Structured payload for `messageType === 'interactive'`. */
   interactivePayload?: InteractiveMessagePayload | null;
+  /** Product(s) for `messageType === 'product'`. */
+  productPayload?: ProductMessagePayload | null;
   replyToMessageId?: string | null;
   senderId?: string | null;
 }
@@ -124,9 +135,17 @@ export function validateSendMessageParams(params: {
   mediaUrl?: string | null;
   templateName?: string | null;
   interactivePayload?: InteractiveMessagePayload | null;
+  productPayload?: ProductMessagePayload | null;
 }): void {
   const { messageType, contentText, mediaUrl, templateName, interactivePayload } =
     params;
+
+  if (messageType === 'product') {
+    const result = validateProductPayload(params.productPayload);
+    if (!result.ok) {
+      throw new SendMessageError('bad_request', result.error, 400);
+    }
+  }
 
   if (!messageType) {
     throw new SendMessageError('bad_request', 'message_type is required', 400);
@@ -209,6 +228,7 @@ export async function sendMessageToConversation(
     interactivePayload,
     replyToMessageId,
   } = params;
+  let productPayload = params.productPayload ?? null;
 
   if (!conversationId) {
     throw new SendMessageError(
@@ -224,6 +244,7 @@ export async function sendMessageToConversation(
     mediaUrl,
     templateName,
     interactivePayload,
+    productPayload,
   });
 
   const isMediaKind = (MEDIA_KINDS as readonly string[]).includes(messageType);
@@ -284,6 +305,19 @@ export async function sendMessageToConversation(
       WHATSAPP_SUSPENDED_MESSAGE,
       403
     );
+  }
+
+  // Products always come from the catalog in the WhatsApp settings, not
+  // from whatever catalog id the caller sent.
+  if (messageType === 'product') {
+    if (!config.catalog_id) {
+      throw new SendMessageError(
+        'catalog_not_configured',
+        'No WhatsApp catalog is connected. Add it in Settings → WhatsApp.',
+        400
+      );
+    }
+    productPayload = { ...productPayload!, catalog_id: config.catalog_id as string };
   }
 
   const accessToken = decrypt(config.access_token);
@@ -384,6 +418,16 @@ export async function sendMessageToConversation(
       });
       return result.messageId;
     }
+    if (messageType === 'product') {
+      const result = await sendProductMessage({
+        phoneNumberId: config.phone_number_id,
+        accessToken,
+        to: phone,
+        interactive: buildProductInteractive(productPayload!),
+        contextMessageId,
+      });
+      return result.messageId;
+    }
     if (messageType === 'interactive') {
       const p = interactivePayload!;
       if (p.kind === 'buttons') {
@@ -480,7 +524,9 @@ export async function sendMessageToConversation(
   // most importantly) sends none, and storing null there left the
   // Inbox rendering an empty bubble — issue #483.
   const persistedText =
-    messageType === 'interactive'
+    messageType === 'product'
+      ? commercePreviewText(productPayload!)
+      : messageType === 'interactive'
       ? interactivePayload!.body
       : messageType === 'template'
         ? templateContentText(
@@ -505,6 +551,7 @@ export async function sendMessageToConversation(
       template_name: templateName || null,
       interactive_payload:
         messageType === 'interactive' ? interactivePayload : null,
+      commerce_payload: messageType === 'product' ? productPayload : null,
       message_id: waMessageId,
       status: 'sent',
       reply_to_message_id: replyToMessageId || null,

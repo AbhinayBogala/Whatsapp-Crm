@@ -1,4 +1,5 @@
 import type { Conversation, ConversationStatus } from "@/types";
+import { isSnoozed } from "@/lib/conversations/snooze";
 
 export const INBOX_FILTERS = [
   "all",
@@ -9,6 +10,7 @@ export const INBOX_FILTERS = [
   "open",
   "pending",
   "closed",
+  "snoozed",
 ] as const;
 
 export type InboxFilter = (typeof INBOX_FILTERS)[number];
@@ -43,6 +45,16 @@ export function applyInboxFilter(
   filter: InboxFilter,
   now: number,
 ): Conversation[] {
+  // Snoozed chats only show under "Snoozed" until their time is up.
+  if (filter === "snoozed") {
+    return conversations
+      .filter((c) => isSnoozed(c, now))
+      .sort((a, b) => (a.snoozed_until ?? "").localeCompare(b.snoozed_until ?? ""));
+  }
+  // Keep the same array when nothing is snoozed, so "all" stays referentially stable.
+  if (conversations.some((c) => isSnoozed(c, now))) {
+    conversations = conversations.filter((c) => !isSnoozed(c, now));
+  }
   switch (filter) {
     case "all":
       return conversations;

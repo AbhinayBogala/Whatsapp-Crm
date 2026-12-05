@@ -9,6 +9,7 @@ import {
 } from '@/lib/automations/engine'
 import type { AutomationContext } from '@/lib/automations/engine'
 import { dispatchDueScheduledBroadcasts } from '@/lib/whatsapp/broadcast-schedule'
+import { wakeDueSnoozes } from '@/lib/conversations/snooze-server'
 
 // Scheduled broadcasts are sent in after() below and can take a couple
 // of minutes, so allow the longer run time.
@@ -58,6 +59,14 @@ export async function GET(request: Request) {
         '[cron] scheduled broadcasts failed:',
         err instanceof Error ? err.message : err,
       )
+    }
+    // Snoozed chats whose time is up come back, with a reminder to
+    // whoever snoozed them (migration 065).
+    try {
+      const woke = await wakeDueSnoozes(supabaseAdmin())
+      if (woke > 0) console.info('[cron] snoozes ended:', woke)
+    } catch (err) {
+      console.error('[cron] snooze wake failed:', err instanceof Error ? err.message : err)
     }
   })
 

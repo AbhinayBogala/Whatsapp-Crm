@@ -1170,6 +1170,109 @@ export async function sendInteractiveList(
   return { messageId: data.messages[0].id }
 }
 
+// ============================================================
+// Catalog (migration 065)
+// ============================================================
+
+export interface SendProductMessageArgs {
+  phoneNumberId: string
+  accessToken: string
+  to: string
+  /** The `interactive` object from buildProductInteractive(). */
+  interactive: Record<string, unknown>
+  contextMessageId?: string
+}
+
+/** Send a single-product or multi-product message from the catalog. */
+export async function sendProductMessage(
+  args: SendProductMessageArgs
+): Promise<MetaSendResult> {
+  const { phoneNumberId, accessToken, to, interactive, contextMessageId } = args
+  const body: Record<string, unknown> = {
+    messaging_product: 'whatsapp',
+    ...recipientFields(to),
+    type: 'interactive',
+    interactive,
+  }
+  if (contextMessageId) body.context = { message_id: contextMessageId }
+
+  const response = await fetch(`${META_API_BASE}/${phoneNumberId}/messages`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${accessToken}`,
+    },
+    body: JSON.stringify(body),
+  })
+  if (!response.ok) {
+    await throwMetaError(response, `Meta API error: ${response.status}`)
+  }
+  const data = await response.json()
+  return { messageId: data.messages[0].id }
+}
+
+export interface MetaCatalog {
+  id: string
+  name?: string
+}
+
+/** Catalogs connected to a WhatsApp Business Account. */
+export async function listWabaCatalogs(args: {
+  wabaId: string
+  accessToken: string
+}): Promise<MetaCatalog[]> {
+  const response = await fetch(
+    `${META_API_BASE}/${encodeURIComponent(args.wabaId)}/product_catalogs?fields=id,name`,
+    { headers: { Authorization: `Bearer ${args.accessToken}` } }
+  )
+  if (!response.ok) {
+    await throwMetaError(response, `Catalog lookup failed: ${response.status}`)
+  }
+  const data = await response.json()
+  return Array.isArray(data?.data) ? (data.data as MetaCatalog[]) : []
+}
+
+export interface MetaCatalogProduct {
+  id: string
+  retailer_id: string
+  name: string
+  price?: string
+  image_url?: string
+  availability?: string
+}
+
+/**
+ * One page of products in a catalog. `after` is the paging cursor from
+ * the previous page; `retailerIds` limits the result to those products.
+ */
+export async function listCatalogProducts(args: {
+  catalogId: string
+  accessToken: string
+  after?: string | null
+  limit?: number
+  retailerIds?: string[]
+}): Promise<{ products: MetaCatalogProduct[]; next: string | null }> {
+  const params = new URLSearchParams({
+    fields: 'id,retailer_id,name,price,image_url,availability',
+    limit: String(Math.min(Math.max(args.limit ?? 50, 1), 100)),
+  })
+  if (args.after) params.set('after', args.after)
+  if (args.retailerIds?.length) {
+    params.set('filter', JSON.stringify({ retailer_id: { is_any: args.retailerIds } }))
+  }
+  const response = await fetch(
+    `${META_API_BASE}/${encodeURIComponent(args.catalogId)}/products?${params}`,
+    { headers: { Authorization: `Bearer ${args.accessToken}` } }
+  )
+  if (!response.ok) {
+    await throwMetaError(response, `Product lookup failed: ${response.status}`)
+  }
+  const data = await response.json()
+  const products = Array.isArray(data?.data) ? (data.data as MetaCatalogProduct[]) : []
+  const next = data?.paging?.next && data?.paging?.cursors?.after ? String(data.paging.cursors.after) : null
+  return { products, next }
+}
+
 function validateInteractiveBody(bodyText: string): void {
   if (!bodyText) throw new Error(ti('bodyRequired'))
   if (bodyText.length > INTERACTIVE_LIMITS.bodyMaxLength) {

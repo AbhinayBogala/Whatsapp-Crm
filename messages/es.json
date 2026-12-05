@@ -50,7 +50,8 @@
     "menuProfile": "Perfil",
     "menuSettings": "Configuración",
     "menuSignOut": "Cerrar sesión",
-    "masterControl": "Control maestro"
+    "masterControl": "Control maestro",
+    "waLinks": "Enlaces de WhatsApp"
   },
   "Header": {
     "dashboard": "Panel",
@@ -367,7 +368,8 @@
       "clearAll": "Limpiar todo",
       "noConversations": "No se encontraron conversaciones",
       "noMessagesYet": "Aún no hay mensajes",
-      "unknown": "Desconocido"
+      "unknown": "Desconocido",
+      "filterSnoozed": "Pospuestas"
     },
     "messageThread": {
       "backToConversations": "Volver a las conversaciones",
@@ -412,7 +414,10 @@
       "assigneeNoLongerMember": "Ese compañero ya no es miembro de esta cuenta",
       "networkError": "error de red",
       "documentFallback": "Documento",
-      "you": "Tú"
+      "you": "Tú",
+      "snoozedToast": "Pospuesta hasta {time}",
+      "snoozedBanner": "Pospuesta hasta {time}. Vuelve entonces, o cuando el cliente escriba.",
+      "unsnooze": "Reactivar"
     },
     "sessionTimer": {
       "expired": "Expirada",
@@ -421,7 +426,7 @@
       "noCustomerMessages": "Sin mensajes del cliente"
     },
     "composer": {
-      "draftHint": "Toca ✨ para redactar una respuesta con IA o pulir lo que escribiste con un tono profesional y sin errores; puedes editarla antes de enviarla",
+      "draftHint": "Toca ✨ para redactar una respuesta con IA",
       "sessionExpiredHint": "La sesión de 24 horas expiró. Usa una plantilla para retomar el contacto.",
       "templates": "Plantillas",
       "readOnlyPlaceholder": "Solo lectura: los observadores pueden navegar, pero no responder",
@@ -3350,5 +3355,121 @@
     "bannerPushDesc": "Entérate al instante de los nuevos mensajes de clientes.",
     "bannerPushButton": "Activar",
     "dismiss": "Cerrar"
+  },
+  "Snooze": {
+    "snooze": "Posponer",
+    "snoozed": "Pospuesta",
+    "snoozedUntil": "Pospuesta hasta {time}",
+    "preset": {
+      "1h": "En 1 hora",
+      "3h": "En 3 horas",
+      "tomorrow": "Mañana por la mañana",
+      "next_week": "La próxima semana"
+    },
+    "custom": "Elegir fecha y hora…",
+    "unsnooze": "Reactivar",
+    "customTitle": "Posponer hasta…",
+    "customDesc": "El chat sale de la bandeja hasta entonces. Un nuevo mensaje del cliente lo trae antes.",
+    "cancel": "Cancelar",
+    "confirm": "Posponer"
+  },
+  "Notes": {
+    "replyTab": "Responder",
+    "noteTab": "Nota privada",
+    "placeholder": "Escribe una nota para tu equipo — escribe @ para mencionar a alguien",
+    "save": "Guardar nota",
+    "hint": "Solo tu equipo ve las notas. Las personas que @menciones reciben un aviso.",
+    "label": "Nota de {name}",
+    "delete": "Eliminar"
+  },
+  "Commerce": {
+    "sendProducts": "Enviar productos",
+    "pickerTitle": "Enviar productos",
+    "pickerDesc": "Elige un producto para enviar su tarjeta, o varios para enviar una lista que el cliente puede añadir al carrito.",
+    "openSettings": "Abrir ajustes de WhatsApp",
+    "search": "Buscar productos",
+    "outOfStock": "Agotado",
+    "noProducts": "No se encontraron productos.",
+    "loadMore": "Cargar más",
+    "headerPlaceholder": "Título de la lista",
+    "sectionPlaceholder": "Nombre de la sección",
+    "messagePlaceholder": "Añade un mensaje (opcional)",
+    "defaultHeader": "Nuestros productos",
+    "defaultSection": "Productos",
+    "defaultBody": "Echa un vistazo y añade lo que te guste al carrito 👇",
+    "tooMany": "Puedes enviar hasta {max} productos a la vez.",
+    "selectedCount": "{count, plural, =0 {Ningún producto seleccionado} one {# producto seleccionado} other {# productos seleccionados}}",
+    "sendList": "Enviar lista",
+    "sendProduct": "Enviar producto",
+    "viewProduct": "Ver producto",
+    "moreProducts": "+{count} más",
+    "viewItems": "{count, plural, one {Ver # artículo} other {Ver # artículos}}",
+    "orderTitle": "Nuevo pedido",
+    "itemCount": "{count, plural, one {# artículo} other {# artículos}}",
+    "total": "Total",
+    "statusFailed": "No se pudo actualizar el estado del pedido.",
+    "status": {
+      "new": "Nuevo",
+      "confirmed": "Confirmado",
+      "shipped": "Enviado",
+      "delivered": "Entregado",
+      "cancelled": "Cancelado"
+    },
+    "settings": {
+      "title": "Catálogo de productos",
+      "description": "Conecta el catálogo de Facebook vinculado a tu número de WhatsApp para enviar productos desde la bandeja y recibir pedidos en los chats.",
+      "placeholder": "ID del catálogo, p. ej. 1234567890123456",
+      "idLabel": "ID del catálogo",
+      "detect": "Buscar mi catálogo",
+      "save": "Guardar",
+      "saved": "Catálogo conectado",
+      "removed": "Catálogo desconectado",
+      "noneFound": "Aún no hay ningún catálogo vinculado a esta cuenta de WhatsApp. Vincúlalo primero en Meta Commerce Manager.",
+      "connected": "Catálogo conectado: {id}",
+      "notConnected": "Ningún catálogo conectado.",
+      "help": "Crea un catálogo en Meta Commerce Manager y vincúlalo a tu cuenta de WhatsApp Business (WhatsApp Manager → Catálogo).",
+      "disconnect": "Desconectar catálogo"
+    }
+  },
+  "WaLinks": {
+    "title": "Enlaces y códigos QR de WhatsApp",
+    "description": "Comparte un enlace o imprime un código QR que abre un chat de WhatsApp con tu negocio y un mensaje listo. Mira cuántas personas hicieron clic y cuántas iniciaron un chat.",
+    "newLink": "Nuevo enlace",
+    "loadFailed": "No se pudieron cargar los enlaces: {error}",
+    "emptyTitle": "Aún no hay enlaces",
+    "emptyDesc": "Crea un enlace para tu bio de Instagram, tu web o un cartel en tu tienda, y mira cuál trae más chats.",
+    "edit": "Editar",
+    "delete": "Eliminar",
+    "tagsAs": "Etiqueta los chats como «{tag}»",
+    "clicks": "Clics",
+    "chats": "Chats",
+    "conversion": "Tasa de chat",
+    "copy": "Copiar enlace",
+    "qrCode": "Código QR",
+    "test": "Probar",
+    "howItWorks": "Cómo funciona el seguimiento: el enlace corto cuenta cada visita y abre WhatsApp con tu mensaje y un código corto «(ref: …)». Cuando el cliente lo envía, el chat se cuenta para ese enlace.",
+    "editTitle": "Editar enlace",
+    "newTitle": "Nuevo enlace de WhatsApp",
+    "formDesc": "Quien abra este enlace llega a un chat de WhatsApp con tu mensaje ya escrito.",
+    "name": "Nombre",
+    "namePlaceholder": "p. ej. Bio de Instagram",
+    "phone": "Número de WhatsApp",
+    "phoneHint": "Con código de país, solo dígitos. Se rellena con tu número conectado.",
+    "message": "Mensaje predefinido",
+    "messagePlaceholder": "¡Hola! Me gustaría saber más sobre…",
+    "tag": "Etiquetar chats nuevos",
+    "noTag": "Sin etiqueta",
+    "cancel": "Cancelar",
+    "save": "Guardar",
+    "qrDesc": "Imprímelo o compártelo. Al escanearlo se abre un chat de WhatsApp con tu negocio.",
+    "qrAlt": "Código QR de {name}",
+    "download": "Descargar PNG",
+    "deleteTitle": "¿Eliminar este enlace?",
+    "deleteDesc": "«{name}» dejará de funcionar, incluidos los códigos QR impresos. Sus estadísticas también se eliminan.",
+    "nameRequired": "Ponle un nombre al enlace.",
+    "phoneInvalid": "Escribe el número de WhatsApp con código de país, como 34612345678.",
+    "saved": "Enlace guardado",
+    "copied": "Enlace copiado",
+    "copyFailed": "No se pudo copiar el enlace"
   }
 }

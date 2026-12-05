@@ -16,7 +16,13 @@ import type {
   MessageTemplate,
   Profile,
   InteractiveMessagePayload,
+  ConversationNote,
+  ProductMessagePayload,
 } from "@/types";
+import { SnoozeMenu } from "./snooze-menu";
+import { NoteBubble } from "./note-composer";
+import { commercePreviewText } from "@/lib/commerce/catalog";
+import { isSnoozed } from "@/lib/conversations/snooze";
 import {
   MessageSquare,
   ChevronDown,
@@ -28,6 +34,7 @@ import {
   PanelRightOpen,
   PanelRightClose,
   Trash2,
+  AlarmClock,
 } from "lucide-react";
 import {
   Dialog,
@@ -110,6 +117,8 @@ interface MessageThreadProps {
    * button (owner-only) is only rendered when this is provided.
    */
   onDeleted?: (conversationId: string) => void;
+  /** Snoozed / un-snoozed from the header (migration 065). */
+  onSnoozeChange?: (conversationId: string, snoozedUntil: string | null) => void;
   /**
    * On mobile, the thread is shown full-screen with the conversation list
    * hidden. This callback lets the page deselect the active conversation
@@ -151,20 +160,37 @@ function formatDateSeparator(dateStr: string, t: ReturnType<typeof useTranslatio
   return format(date, "MMMM d, yyyy");
 }
 
-function groupMessagesByDate(messages: Message[]) {
-  const groups: { date: string; messages: Message[] }[] = [];
-  let currentDate = "";
+type TimelineItem =
+  | { kind: "message"; message: Message }
+  | { kind: "note"; note: ConversationNote };
 
-  for (const msg of messages) {
-    const day = format(new Date(msg.created_at), "yyyy-MM-dd");
+/**
+ * Messages plus private team notes, in time order and grouped by day.
+ * Notes older than the oldest loaded message wait until older messages
+ * are loaded, so they never appear out of context.
+ */
+function groupTimelineByDate(messages: Message[], notes: ConversationNote[]) {
+  const oldest = messages[0]?.created_at;
+  const items: TimelineItem[] = messages.map((m) => ({ kind: "message", message: m }));
+  for (const note of notes) {
+    if (oldest && note.created_at < oldest) continue;
+    items.push({ kind: "note", note });
+  }
+  const at = (i: TimelineItem) => (i.kind === "message" ? i.message.created_at : i.note.created_at);
+  // Stable: messages keep their order; notes slot in by time.
+  items.sort((a, b) => new Date(at(a)).getTime() - new Date(at(b)).getTime());
+
+  const groups: { date: string; items: TimelineItem[] }[] = [];
+  let currentDate = "";
+  for (const item of items) {
+    const day = format(new Date(at(item)), "yyyy-MM-dd");
     if (day !== currentDate) {
       currentDate = day;
-      groups.push({ date: msg.created_at, messages: [msg] });
+      groups.push({ date: at(item), items: [item] });
     } else {
-      groups[groups.length - 1].messages.push(msg);
+      groups[groups.length - 1].items.push(item);
     }
   }
-
   return groups;
 }
 
@@ -197,6 +223,7 @@ export function MessageThread({
   onStatusChange,
   onAssignChange,
   onDeleted,
+  onSnoozeChange,
   onBack,
   resyncToken = 0,
   onRefresh,
@@ -315,6 +342,52 @@ export function MessageThread({
       cancelled = true;
     };
   }, [profilesVersion]);
+
+  // Private team notes for this conversation (migration 065), kept live
+  // so a teammate's note shows up without a refresh.
+  const [notes, setNotes] = useState<ConversationNote[]>([]);
+  const conversationIdForNotes = conversation?.id;
+  useEffect(() => {
+    if (!conversationIdForNotes) return;
+    let cancelled = false;
+    const supabase = createClient();
+    void supabase
+      .from("conversation_notes")
+      .select("*")
+      .eq("conversation_id", conversationIdForNotes)
+      .order("created_at", { ascending: true })
+      .limit(500)
+      .then(({ data, error }) => {
+        if (cancelled) return;
+        // A missing table (migration 065 not applied) just means no notes.
+        setNotes(error ? [] : ((data as ConversationNote[]) ?? []));
+      });
+    const channel = supabase
+      .channel(`notes:${conversationIdForNotes}`)
+      .on(
+        "postgres_changes",
+        {
+          event: "*",
+          schema: "public",
+          table: "conversation_notes",
+          filter: `conversation_id=eq.${conversationIdForNotes}`,
+        },
+        (payload) => {
+          if (payload.eventType === "INSERT") {
+            const row = payload.new as ConversationNote;
+            setNotes((prev) => (prev.some((n) => n.id === row.id) ? prev : [...prev, row]));
+          } else if (payload.eventType === "DELETE") {
+            const id = (payload.old as Partial<ConversationNote>).id;
+            setNotes((prev) => prev.filter((n) => n.id !== id));
+          }
+        },
+      )
+      .subscribe();
+    return () => {
+      cancelled = true;
+      void supabase.removeChannel(channel);
+    };
+  }, [conversationIdForNotes, resyncToken]);
 
   // 24-hour session timer
   const sessionInfo = useMemo(() => {
@@ -827,6 +900,102 @@ export function MessageThread({
     [conversation, onNewMessage, onUpdateMessage, t, user?.id],
   );
 
+  const handleSendProduct = useCallback(
+    async (payload: ProductMessagePayload) => {
+      if (!conversation) return;
+      const tempId = newTempMessageId();
+      onNewMessage({
+        id: tempId,
+        conversation_id: conversation.id,
+        sender_type: "agent",
+        sender_id: user?.id,
+        content_type: "product",
+        content_text: commercePreviewText(payload),
+        commerce_payload: payload,
+        status: "sending",
+        created_at: new Date().toISOString(),
+      });
+      try {
+        const res = await fetch("/api/whatsapp/send", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            conversation_id: conversation.id,
+            message_type: "product",
+            product_payload: payload,
+          }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          const reason = data?.error || `HTTP ${res.status}`;
+          toast.error(t("sendFailed", { reason }));
+          onUpdateMessage(tempId, { status: "failed" });
+          return;
+        }
+        onUpdateMessage(tempId, confirmedSendUpdate(data));
+      } catch (err) {
+        const reason = err instanceof Error ? err.message : t("networkError");
+        toast.error(t("sendFailed", { reason }));
+        onUpdateMessage(tempId, { status: "failed" });
+      }
+    },
+    [conversation, onNewMessage, onUpdateMessage, t, user?.id],
+  );
+
+  const handleSaveNote = useCallback(
+    async (body: string): Promise<boolean> => {
+      if (!conversation) return false;
+      try {
+        const res = await fetch(`/api/conversations/${conversation.id}/notes`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ body }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data.note) {
+          toast.error(data?.error || `HTTP ${res.status}`);
+          return false;
+        }
+        const note = data.note as ConversationNote;
+        setNotes((prev) => (prev.some((n) => n.id === note.id) ? prev : [...prev, note]));
+        return true;
+      } catch (err) {
+        toast.error(err instanceof Error ? err.message : t("networkError"));
+        return false;
+      }
+    },
+    [conversation, t],
+  );
+
+  const handleDeleteNote = useCallback(async (noteId: string) => {
+    const supabase = createClient();
+    const { error } = await supabase.from("conversation_notes").delete().eq("id", noteId);
+    if (error) {
+      toast.error(error.message);
+      return;
+    }
+    setNotes((prev) => prev.filter((n) => n.id !== noteId));
+  }, []);
+
+  const handleSnooze = useCallback(
+    async (until: Date | null) => {
+      if (!conversation) return;
+      const supabase = createClient();
+      const snoozedUntil = until ? until.toISOString() : null;
+      const { error } = await supabase
+        .from("conversations")
+        .update({ snoozed_until: snoozedUntil, snoozed_by: until ? (user?.id ?? null) : null })
+        .eq("id", conversation.id);
+      if (error) {
+        toast.error(error.message);
+        return;
+      }
+      onSnoozeChange?.(conversation.id, snoozedUntil);
+      if (until) toast.success(t("snoozedToast", { time: format(until, "EEE p") }));
+    },
+    [conversation, onSnoozeChange, t, user?.id],
+  );
+
   const handleStatusChange = useCallback(
     async (status: ConversationStatus) => {
       if (!conversation) return;
@@ -1097,7 +1266,11 @@ export function MessageThread({
   }
 
   const displayName = contact.name || contactHandle(contact);
-  const messageGroups = groupMessagesByDate(messages);
+  const messageGroups = groupTimelineByDate(messages, notes);
+  const nameOf = (userId: string | null) =>
+    profiles.find((p) => p.user_id === userId)?.full_name || t("unknown");
+  const memberNames = profiles.map((p) => p.full_name).filter((n): n is string => !!n);
+  const snoozed = isSnoozed(conversation);
   const currentStatus = STATUS_OPTIONS.find(
     (s) => s.value === conversation.status
   );
@@ -1221,6 +1394,9 @@ export function MessageThread({
               />
             </button>
           )}
+
+          {/* Snooze — hide the chat until a time (migration 065). */}
+          <SnoozeMenu snoozedUntil={conversation.snoozed_until} onSnooze={handleSnooze} />
 
           {/* Status dropdown */}
           <DropdownMenu>
@@ -1363,6 +1539,20 @@ export function MessageThread({
         </DialogContent>
       </Dialog>
 
+      {snoozed && (
+        <div className="flex items-center justify-center gap-2 border-b border-amber-500/20 bg-amber-500/10 px-4 py-1.5 text-xs text-amber-700 dark:text-amber-300">
+          <AlarmClock className="h-3.5 w-3.5" />
+          <span>{t("snoozedBanner", { time: format(new Date(conversation.snoozed_until!), "EEE, MMM d · p") })}</span>
+          <button
+            type="button"
+            onClick={() => void handleSnooze(null)}
+            className="font-semibold underline-offset-2 hover:underline"
+          >
+            {t("unsnooze")}
+          </button>
+        </div>
+      )}
+
       {/* Messages Area */}
       <div
         ref={scrollRef}
@@ -1404,9 +1594,32 @@ export function MessageThread({
                 </div>
                 {/* Messages */}
                 <div className="space-y-2">
-                  {group.messages.map((msg, index) => {
+                  {group.items.map((item, index) => {
+                    if (item.kind === "note") {
+                      const note = item.note;
+                      return (
+                        <NoteBubble
+                          key={`note-${note.id}`}
+                          body={note.body}
+                          authorName={note.author_id === user?.id ? t("you") : nameOf(note.author_id)}
+                          time={format(new Date(note.created_at), "p")}
+                          canDelete={note.author_id === user?.id}
+                          onDelete={() => void handleDeleteNote(note.id)}
+                          memberNames={memberNames}
+                        />
+                      );
+                    }
+                    const msg = item.message;
                     const sender = senderOf(msg);
-                    const prev = index > 0 ? group.messages[index - 1] : null;
+                    // Previous MESSAGE in this day (notes don't break a run).
+                    let prev: Message | null = null;
+                    for (let j = index - 1; j >= 0; j--) {
+                      const candidate = group.items[j];
+                      if (candidate.kind === "message") {
+                        prev = candidate.message;
+                        break;
+                      }
+                    }
                     const startsRun =
                       !!sender && (prev ? senderOf(prev)?.key : null) !== sender.key;
                     const parent = msg.reply_to_message_id
@@ -1483,6 +1696,11 @@ export function MessageThread({
         onSend={handleSend}
         onSendMedia={handleSendMedia}
         onSendInteractive={handleSendInteractive}
+        onSendProduct={handleSendProduct}
+        onSaveNote={handleSaveNote}
+        noteMembers={profiles
+          .filter((p) => p.user_id !== user?.id)
+          .map((p) => ({ user_id: p.user_id, full_name: p.full_name ?? null }))}
         onOpenTemplates={handleOpenTemplates}
         replyTo={replyTo}
         onClearReply={() => setReplyTo(null)}

@@ -1,5 +1,14 @@
 import type { AccountRole } from "@/lib/auth/roles";
 import type { InteractiveMessagePayload } from "@/lib/whatsapp/interactive";
+import type { CommercePayload } from "@/lib/commerce/catalog";
+
+export type {
+  CommercePayload,
+  ProductMessagePayload,
+  OrderPayload,
+  OrderItem,
+  CatalogProduct,
+} from "@/lib/commerce/catalog";
 
 export type {
   InteractiveMessagePayload,
@@ -200,13 +209,65 @@ export interface Conversation {
   ai_autoreply_disabled?: boolean;
   ai_reply_count?: number;
   ai_handoff_summary?: string | null;
+  /** Hidden from the inbox until this time (migration 065). */
+  snoozed_until?: string | null;
+  snoozed_by?: string | null;
+  /** The WhatsApp link / QR code this chat came in through (migration 065). */
+  source_link_id?: string | null;
+}
+
+/** Private team note on a conversation (migration 065). */
+export interface ConversationNote {
+  id: string;
+  account_id: string;
+  conversation_id: string;
+  author_id: string | null;
+  body: string;
+  /** user_ids of the teammates @mentioned. */
+  mentions: string[];
+  created_at: string;
+}
+
+/** Trackable WhatsApp link / QR code (migration 065). */
+export interface WaLink {
+  id: string;
+  account_id: string;
+  created_by: string | null;
+  name: string;
+  code: string;
+  phone: string;
+  message: string;
+  tag_id: string | null;
+  clicks: number;
+  chats: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export type OrderStatus = 'new' | 'confirmed' | 'shipped' | 'delivered' | 'cancelled';
+
+/** An order a customer placed from the WhatsApp catalog (migration 065). */
+export interface Order {
+  id: string;
+  account_id: string;
+  conversation_id: string | null;
+  contact_id: string | null;
+  message_id: string | null;
+  catalog_id: string | null;
+  items: import("@/lib/commerce/catalog").OrderItem[];
+  total: number | null;
+  currency: string | null;
+  note: string | null;
+  status: OrderStatus;
+  created_at: string;
+  updated_at: string;
 }
 
 // ============================================================
 // Notifications (migration 027)
 // ============================================================
 
-export type NotificationType = 'conversation_assigned';
+export type NotificationType = 'conversation_assigned' | 'mention' | 'snooze_ended';
 
 export interface Notification {
   id: string;
@@ -234,7 +295,11 @@ export type ContentType =
   | 'location'
   | 'template'
   /** Customer tapped a reply button or list row on a message we sent. */
-  | 'interactive';
+  | 'interactive'
+  /** Product or product list from the WhatsApp catalog (migration 065). */
+  | 'product'
+  /** Order a customer placed from the catalog (migration 065). */
+  | 'order';
 export type MessageStatus = 'sending' | 'sent' | 'delivered' | 'read' | 'failed';
 
 export interface Message {
@@ -277,6 +342,8 @@ export interface Message {
    * badge in the inbox. Migration 033.
    */
   ai_generated?: boolean;
+  /** Product message sent or order received (migration 065). */
+  commerce_payload?: CommercePayload | null;
   /**
    * Meta's reason for a failed send, from the `failed` status webhook's
    * `errors[0]` (code / title / error_data.details). Only set when

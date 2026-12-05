@@ -589,6 +589,18 @@ function InboxPageInner() {
     [activeConversation]
   );
 
+  const handleSnoozeChange = useCallback(
+    (conversationId: string, snoozedUntil: string | null) => {
+      setConversations((prev) =>
+        prev.map((c) => (c.id === conversationId ? { ...c, snoozed_until: snoozedUntil } : c)),
+      );
+      if (activeConversation?.id === conversationId) {
+        setActiveConversation((prev) => (prev ? { ...prev, snoozed_until: snoozedUntil } : prev));
+      }
+    },
+    [activeConversation],
+  );
+
   const handleAssignChange = useCallback(
     (conversationId: string, assignedAgentId: string | null) => {
       setConversations((prev) =>
@@ -684,6 +696,7 @@ function InboxPageInner() {
             onStatusChange={handleStatusChange}
             onAssignChange={handleAssignChange}
             onDeleted={removeConversation}
+            onSnoozeChange={handleSnoozeChange}
             onBack={handleCloseConversation}
             resyncToken={resyncToken}
             onRefresh={handleManualRefresh}

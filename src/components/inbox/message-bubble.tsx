@@ -35,6 +35,7 @@ import {
   MediaVideoBubble,
 } from "./message-media";
 import { InteractivePreview } from "@/components/interactive/interactive-preview";
+import { CommerceCard } from "./commerce-card";
 import {
   templateMessageView,
   type TemplateMessageHeader,
@@ -341,6 +342,18 @@ function MessageContent({
         </div>
       );
     }
+
+    case "product":
+    case "order":
+      // Catalog product we sent / order the customer placed (migration 065).
+      if (message.commerce_payload) {
+        return <CommerceCard payload={message.commerce_payload} isAgent={isAgent} />;
+      }
+      return (
+        <p className="whitespace-pre-wrap break-words text-sm">
+          {message.content_text || t("unsupported")}
+        </p>
+      );
 
     case "location":
       return (
