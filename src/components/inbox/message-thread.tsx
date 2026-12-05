@@ -1309,7 +1309,14 @@ export function MessageThread({
     <div className={cn("flex min-w-0 flex-1 flex-col", DOODLE_BG_CLASSES)}>
       {/* Header — solid card surface sits on top of the doodle so the
           name/avatar/dropdowns stay legible. */}
-      {/* Phones/tablets: the 24-hour timer sits in the top bar. */}
+      {/* Phones/tablets: the 24-hour timer and snooze sit in the top bar. */}
+      <HeaderSlot>
+        <SnoozeMenu
+          snoozedUntil={conversation.snoozed_until}
+          onSnooze={handleSnooze}
+          className="order-2 h-9 w-9 px-0"
+        />
+      </HeaderSlot>
       {sessionInfo.remaining && (
         <HeaderSlot>
           <Badge
@@ -1417,7 +1424,11 @@ export function MessageThread({
           )}
 
           {/* Snooze — hide the chat until a time (migration 065). */}
-          <SnoozeMenu snoozedUntil={conversation.snoozed_until} onSnooze={handleSnooze} />
+          <SnoozeMenu
+            snoozedUntil={conversation.snoozed_until}
+            onSnooze={handleSnooze}
+            className="hidden lg:inline-flex"
+          />
 
           {/* Status dropdown */}
           <DropdownMenu>

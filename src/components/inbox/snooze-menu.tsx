@@ -36,11 +36,14 @@ export function SnoozeMenu({
   snoozedUntil,
   disabled,
   onSnooze,
+  className,
 }: {
   snoozedUntil: string | null | undefined;
   disabled?: boolean;
   /** Null un-snoozes. Resolves when saved. */
   onSnooze: (until: Date | null) => Promise<void>;
+  /** Extra classes for the trigger button (placement, visibility). */
+  className?: string;
 }) {
   const t = useTranslations("Snooze");
   const [customOpen, setCustomOpen] = useState(false);
@@ -74,6 +77,7 @@ export function SnoozeMenu({
           className={cn(
             "inline-flex h-7 items-center justify-center gap-1 rounded-md px-2 text-xs hover:bg-muted disabled:opacity-50",
             snoozed ? "text-amber-500" : "text-muted-foreground",
+            className,
           )}
         >
           <AlarmClock className="h-3.5 w-3.5" />
