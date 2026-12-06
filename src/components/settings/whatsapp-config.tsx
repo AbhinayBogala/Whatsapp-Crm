@@ -13,6 +13,7 @@ import {
   Zap,
   AlertTriangle,
   RotateCcw,
+  Lock,
 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { useAuth } from '@/hooks/use-auth';
@@ -545,6 +546,10 @@ export function WhatsAppConfig() {
   }
 
   const showResetBanner = resetReason === 'token_corrupted';
+  // Once the saved credentials are verified (connected), the access token
+  // and webhook verify token are locked. "Reset configuration" clears them
+  // and unlocks the fields for a fresh setup.
+  const credentialsLocked = !!config && connectionStatus === 'connected';
 
   // Step + code + trace id in small muted text, so a user can quote
   // them to Meta support (issue #505). The step names are wire values
@@ -850,18 +855,26 @@ export function WhatsAppConfig() {
                   type={showToken ? 'text' : 'password'}
                   placeholder={t('accessTokenPlaceholder')}
                   value={accessToken}
+                  disabled={credentialsLocked}
                   onChange={(e) => {
                     setAccessToken(e.target.value);
                     setTokenEdited(true);
                   }}
                   onFocus={() => {
+                    if (credentialsLocked) return;
                     if (accessToken === MASKED_TOKEN) {
                       setAccessToken('');
                       setTokenEdited(true);
                     }
                   }}
-                  className="bg-muted border-border text-foreground placeholder:text-muted-foreground pr-10"
+                  className="bg-muted border-border text-foreground placeholder:text-muted-foreground pr-10 disabled:cursor-not-allowed disabled:opacity-70"
                 />
+                {credentialsLocked ? (
+                  <Lock
+                    className="absolute right-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+                    aria-hidden
+                  />
+                ) : (
                 <button
                   type="button"
                   onClick={() => setShowToken(!showToken)}
@@ -869,12 +882,15 @@ export function WhatsAppConfig() {
                 >
                   {showToken ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
                 </button>
+                )}
               </div>
-              {config && !tokenEdited && (
+              {credentialsLocked ? (
+                <p className="text-xs text-muted-foreground">{t('credentialsLockedHint')}</p>
+              ) : config && !tokenEdited ? (
                 <p className="text-xs text-muted-foreground">
                   {t('tokenHidden')}
                 </p>
-              )}
+              ) : null}
             </div>
 
             <div className="space-y-2">
@@ -883,20 +899,24 @@ export function WhatsAppConfig() {
                 name="wa-webhook-verify-token"
                 placeholder={t('webhookVerifyTokenPlaceholder')}
                 value={verifyToken}
+                disabled={credentialsLocked}
                 onChange={(e) => {
                   setVerifyToken(e.target.value);
                   setVerifyEdited(true);
                 }}
                 onFocus={() => {
+                  if (credentialsLocked) return;
                   if (verifyToken === MASKED_TOKEN) {
                     setVerifyToken('');
                     setVerifyEdited(true);
                   }
                 }}
-                className="bg-muted border-border text-foreground placeholder:text-muted-foreground"
+                className="bg-muted border-border text-foreground placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-70"
               />
               <p className="text-xs text-muted-foreground">
-                {config?.verify_token && !verifyEdited
+                {credentialsLocked
+                  ? t('credentialsLockedHint')
+                  : config?.verify_token && !verifyEdited
                   ? t('webhookVerifyTokenSaved')
                   : t('webhookVerifyTokenHint')}
               </p>

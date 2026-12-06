@@ -94,6 +94,9 @@
 
 :root,
 html[data-mode="dark"] {
+  color-scheme: dark;
+  --scrollbar-thumb: oklch(0.38 0.01 260);
+  --scrollbar-thumb-hover: oklch(0.48 0.01 260);
   --background: oklch(0.13 0.01 260);
   --foreground: oklch(0.985 0 0);
   --card: oklch(0.18 0.01 260);
@@ -127,6 +130,11 @@ html[data-mode="dark"] {
 }
 
 html[data-mode="light"] {
+  /* Native controls and scrollbars follow the chosen mode, not the
+     phone or computer setting. */
+  color-scheme: light;
+  --scrollbar-thumb: oklch(0.82 0.006 260);
+  --scrollbar-thumb-hover: oklch(0.7 0.01 260);
   --background: oklch(0.99 0.002 260);
   --foreground: oklch(0.21 0.01 260);
   --card: oklch(1 0 0);
@@ -188,9 +196,41 @@ html[data-theme="red"] {
   .recharts-cartesian-axis-tick-value {
     fill: var(--muted-foreground);
   }
+  /* Charts are read-only: no focus box or tap flash when touched. */
+  .recharts-wrapper,
+  .recharts-wrapper * {
+    outline: none !important;
+    -webkit-tap-highlight-color: transparent;
+  }
   html {
     @apply font-sans;
     overscroll-behavior: none;
+  }
+
+  /* Scrollbars in the theme colours: a soft thumb on a clear track, in
+     both light and dark mode. */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--scrollbar-thumb) transparent;
+  }
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background-color: var(--scrollbar-thumb);
+    border-radius: 9999px;
+    border: 2px solid transparent;
+    background-clip: content-box;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background-color: var(--scrollbar-thumb-hover);
+  }
+  ::-webkit-scrollbar-corner {
+    background: transparent;
   }
 }
 /* Scrollable, but with the scrollbar hidden (e.g. the inbox composer). */

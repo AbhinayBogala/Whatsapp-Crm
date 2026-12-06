@@ -376,7 +376,10 @@
       "unknown": "Unknown",
       "filterSnoozed": "Snoozed",
       "mutedLabel": "Muted",
-      "pinnedLabel": "Pinned"
+      "pinnedLabel": "Pinned",
+      "startChatWith": "Chat with {number}",
+      "startChatHint": "Not in your chats — opens without saving a contact",
+      "startChatFailed": "Could not open a chat with this number"
     },
     "messageThread": {
       "backToConversations": "Back to conversations",
@@ -474,7 +477,9 @@
         "document": "document",
         "audio": "audio"
       },
-      "uploadFailed": "Upload failed."
+      "uploadFailed": "Upload failed.",
+      "quickRepliesSearch": "Search quick replies",
+      "quickRepliesNoMatch": "No quick reply matches"
     },
     "bubble": {
       "photo": "Photo",
@@ -2223,7 +2228,8 @@
       "embeddedPinHint": "If your number already has a 6-digit two-step verification PIN, enter it. Leave it empty and we will create one for you.",
       "embeddedPinInvalid": "The PIN must be exactly 6 digits.",
       "embeddedPinTitle": "Your two-step verification PIN",
-      "embeddedPinBody": "Save this PIN now — it is not stored and will not be shown again. You will need it to register this number again."
+      "embeddedPinBody": "Save this PIN now — it is not stored and will not be shown again. You will need it to register this number again.",
+      "credentialsLockedHint": "Locked because these details are verified. To change them, use Reset configuration."
     },
     "sections": {
       "overview": "Overview",

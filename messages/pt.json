@@ -376,7 +376,10 @@
       "unknown": "Desconhecido",
       "filterSnoozed": "Adiadas",
       "mutedLabel": "Silenciada",
-      "pinnedLabel": "Fixada"
+      "pinnedLabel": "Fixada",
+      "startChatWith": "Conversar com {number}",
+      "startChatHint": "Não está nas suas conversas — abre sem salvar o contato",
+      "startChatFailed": "Não foi possível abrir uma conversa com este número"
     },
     "messageThread": {
       "backToConversations": "Voltar às conversas",
@@ -474,7 +477,9 @@
         "document": "documento",
         "audio": "áudio"
       },
-      "uploadFailed": "Falha no upload."
+      "uploadFailed": "Falha no upload.",
+      "quickRepliesSearch": "Pesquisar respostas rápidas",
+      "quickRepliesNoMatch": "Nenhuma resposta rápida corresponde"
     },
     "bubble": {
       "photo": "Foto",
@@ -2223,7 +2228,8 @@
       "embeddedPinHint": "Se o seu número já tem um PIN de verificação em duas etapas de 6 dígitos, informe-o. Deixe em branco e criaremos um para você.",
       "embeddedPinInvalid": "O PIN deve ter exatamente 6 dígitos.",
       "embeddedPinTitle": "Seu PIN de verificação em duas etapas",
-      "embeddedPinBody": "Salve este PIN agora: ele não é armazenado e não será exibido novamente. Você precisará dele para registrar este número de novo."
+      "embeddedPinBody": "Salve este PIN agora: ele não é armazenado e não será exibido novamente. Você precisará dele para registrar este número de novo.",
+      "credentialsLockedHint": "Bloqueado porque estes dados estão verificados. Para alterá-los, use Redefinir configuração."
     },
     "sections": {
       "overview": "Visão geral",

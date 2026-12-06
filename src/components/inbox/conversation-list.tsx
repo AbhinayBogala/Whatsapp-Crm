@@ -8,6 +8,12 @@ import {
   normalizeConversations,
 } from "@/lib/inbox/conversations";
 import { applyInboxFilter, type InboxFilter } from "@/lib/inbox/inbox-filters";
+import {
+  formatChatNumber,
+  parseChatNumber,
+  phoneSearchDigits,
+} from "@/lib/inbox/start-chat";
+import { useCan } from "@/hooks/use-can";
 import { cn } from "@/lib/utils";
 import type { Conversation, ConversationStatus, Tag } from "@/types";
 import {
@@ -23,6 +29,8 @@ import {
   Check,
   Pin,
   Trash2,
+  Loader2,
+  MessageCirclePlus,
 } from "lucide-react";
 import { toast } from "sonner";
 import { isSnoozed } from "@/lib/conversations/snooze";
@@ -121,6 +129,8 @@ export function ConversationList({
   ], [t]);
 
   const [search, setSearch] = useState("");
+  const canSend = useCan("send-messages");
+  const [startingChat, setStartingChat] = useState(false);
   const [filter, setFilter] = useState<InboxFilter>(initialFilter);
   const [now, setNow] = useState(() => Date.now());
 
@@ -302,12 +312,16 @@ export function ConversationList({
     }
 
     if (search.trim()) {
-      const q = search.toLowerCase();
+      const q = search.trim().toLowerCase();
+      // Typed a number? Compare digits only, so "+91 94811" finds a
+      // stored "9194811…" (and a 10-digit number finds it with +91).
+      const qDigits = /^[+\d\s().-]+$/.test(q) ? phoneSearchDigits(q) : "";
       result = result.filter((c) => {
         const name = c.contact?.name?.toLowerCase() ?? "";
         const phone = c.contact?.phone?.toLowerCase() ?? "";
         const lastMsg = c.last_message_text?.toLowerCase() ?? "";
-        return name.includes(q) || phone.includes(q) || lastMsg.includes(q);
+        if (name.includes(q) || phone.includes(q) || lastMsg.includes(q)) return true;
+        return qDigits.length >= 4 && phoneSearchDigits(phone).includes(qDigits);
       });
     }
 
@@ -349,6 +363,46 @@ export function ConversationList({
     },
     [onSelect]
   );
+
+  // A full phone number that isn't one of the chats: offer to start one,
+  // like WhatsApp. No contact form: the number is the name until they reply.
+  const chatNumber = useMemo(() => parseChatNumber(search), [search]);
+  const showStartChat = useMemo(() => {
+    if (!chatNumber || !canSend) return false;
+    return !conversations.some(
+      (c) => phoneSearchDigits(c.contact?.phone) === chatNumber,
+    );
+  }, [chatNumber, canSend, conversations]);
+
+  const startChat = useCallback(async () => {
+    if (!chatNumber || startingChat) return;
+    setStartingChat(true);
+    try {
+      const res = await fetch("/api/inbox/start-chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ phone: chatNumber }),
+      });
+      const data = (await res.json().catch(() => ({}))) as {
+        conversation?: Conversation;
+        error?: string;
+      };
+      if (!res.ok || !data.conversation) {
+        toast.error(data.error || t("startChatFailed"));
+        return;
+      }
+      const conv = data.conversation;
+      // Put it in the list now; realtime would add it a moment later.
+      onConversationsLoaded([conv, ...conversations.filter((c) => c.id !== conv.id)]);
+      setSearch("");
+      setFilter("all");
+      onSelect(conv);
+    } catch {
+      toast.error(t("startChatFailed"));
+    } finally {
+      setStartingChat(false);
+    }
+  }, [chatNumber, startingChat, conversations, onConversationsLoaded, onSelect, t]);
 
   const moreFilterOptions = FILTER_OPTIONS.filter((o) => !TAB_FILTERS.includes(o.value));
   const activeMoreFilter = moreFilterOptions.find((o) => o.value === filter);
@@ -793,12 +847,36 @@ export function ConversationList({
           space — the list then overflows and gets clipped by the
           parent's overflow-hidden with no scrollbar (issue #229). */}
       <ScrollArea className="min-h-0 flex-1">
+        {showStartChat && chatNumber && (
+          <button
+            type="button"
+            onClick={() => void startChat()}
+            disabled={startingChat}
+            className="flex w-full items-center gap-3 border-b border-border px-4 py-3 text-left transition-colors hover:bg-muted/60 disabled:opacity-70"
+          >
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/15 text-primary">
+              {startingChat ? (
+                <Loader2 className="h-5 w-5 animate-spin" />
+              ) : (
+                <MessageCirclePlus className="h-5 w-5" />
+              )}
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-sm font-semibold text-foreground">
+                {t("startChatWith", { number: formatChatNumber(chatNumber) })}
+              </span>
+              <span className="block truncate text-xs text-muted-foreground">
+                {t("startChatHint")}
+              </span>
+            </span>
+          </button>
+        )}
         {loading ? (
           <div className="flex items-center justify-center py-12">
             <div className="h-5 w-5 animate-spin rounded-full border-2 border-primary border-t-transparent" />
           </div>
         ) : filtered.length === 0 ? (
-          <div className="px-4 py-12 text-center">
+          showStartChat ? null : <div className="px-4 py-12 text-center">
             <p className="text-sm text-muted-foreground">{t("noConversations")}</p>
           </div>
         ) : (

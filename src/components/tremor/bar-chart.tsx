@@ -664,6 +664,8 @@ const BarChart = React.forwardRef<HTMLDivElement, BarChartProps>(
         <ResponsiveContainer>
           <RechartsBarChart
             data={data}
+            // Charts are for looking at: no focus box when tapped or clicked.
+            accessibilityLayer={false}
             onClick={
               hasOnValueChange && (activeLegend || activeBar)
                 ? () => {
