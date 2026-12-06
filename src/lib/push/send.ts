@@ -57,6 +57,32 @@ export function isPushConfigured(): boolean {
   return configured;
 }
 
+/**
+ * Devices to push to. Chat alerts and reminders skip devices whose user
+ * signed out (migration 074); platform announcements pass
+ * includeSignedOut. Before 074 is applied there is no such column, so
+ * every device is used, as before.
+ */
+export async function loadPushSubscriptions(
+  db: SupabaseClient,
+  filter: { accountId?: string; userIds?: readonly string[]; includeSignedOut?: boolean },
+): Promise<{ rows: PushSubscriptionRow[]; error: string | null }> {
+  const build = (skipSignedOut: boolean) => {
+    let q = db.from('push_subscriptions').select('id, user_id, endpoint, p256dh, auth');
+    if (filter.accountId) q = q.eq('account_id', filter.accountId);
+    if (filter.userIds) q = q.in('user_id', [...filter.userIds]);
+    if (skipSignedOut) q = q.eq('signed_out', false);
+    return q;
+  };
+  const skip = !filter.includeSignedOut;
+  let { data, error } = await build(skip);
+  if (error && skip && /signed_out/.test(error.message)) {
+    ({ data, error } = await build(false));
+  }
+  if (error) return { rows: [], error: error.message };
+  return { rows: (data ?? []) as PushSubscriptionRow[], error: null };
+}
+
 /** Push services answer 404/410 for a subscription that no longer exists. */
 function isGone(err: unknown): boolean {
   const status = (err as { statusCode?: number } | null)?.statusCode;

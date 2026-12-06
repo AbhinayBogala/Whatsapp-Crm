@@ -66,6 +66,60 @@ function setPushFlag(on: boolean): void {
   }
 }
 
+/** Set when the user switched notifications off themselves: never auto-enable then. */
+const PUSH_OFF_KEY = 'devilx:push-off';
+
+function setUserTurnedOff(off: boolean): void {
+  try {
+    if (off) localStorage.setItem(PUSH_OFF_KEY, '1');
+    else localStorage.removeItem(PUSH_OFF_KEY);
+  } catch {
+    // ignore
+  }
+}
+
+function userTurnedOff(): boolean {
+  try {
+    return localStorage.getItem(PUSH_OFF_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Notifications on by default in the installed app. Called once a
+ * signed-in page loads:
+ *   - permission already granted (e.g. allowed in the browser before
+ *     installing) → subscribe silently;
+ *   - not asked yet → ask at the user's first tap or click. Browsers,
+ *     and iPhones especially, only show the Allow prompt after a tap.
+ * Skipped outside the installed app, when the user turned notifications
+ * off themselves, or when they blocked them. Returns a cleanup.
+ */
+export function autoEnablePushInApp(): () => void {
+  const noop = () => {};
+  if (typeof window === 'undefined' || !isStandalone()) return noop;
+  if (getPushSupport() !== 'supported' || !vapidPublicKey() || userTurnedOff()) return noop;
+  if (Notification.permission === 'denied') return noop;
+
+  if (Notification.permission === 'granted') {
+    void (async () => {
+      const sub = await getCurrentPushSubscription().catch(() => null);
+      if (sub && isPushEnabledOnDevice()) return;
+      await enablePush().catch(() => undefined);
+    })();
+    return noop;
+  }
+
+  const onFirstTap = () => {
+    window.removeEventListener('click', onFirstTap, true);
+    // Called straight from the tap, so the Allow prompt may show.
+    void enablePush().catch(() => undefined);
+  };
+  window.addEventListener('click', onFirstTap, true);
+  return () => window.removeEventListener('click', onFirstTap, true);
+}
+
 export function isPushEnabledOnDevice(): boolean {
   try {
     return typeof localStorage !== 'undefined' && localStorage.getItem(PUSH_ENABLED_STORAGE_KEY) === '1';
@@ -105,6 +159,7 @@ export async function enablePush(): Promise<EnablePushResult> {
   const reg = await registration();
   const sub = await currentOrNewSubscription(reg, key);
   await saveSubscription(sub);
+  setUserTurnedOff(false);
   setPushFlag(true);
   return 'enabled';
 }
@@ -197,10 +252,27 @@ export async function syncPushSubscription(): Promise<void> {
   }
 }
 
+/**
+ * Signing out: keep this device's subscription so platform announcements
+ * still arrive, but tell the server to stop customer-chat alerts to it.
+ * The next sign-in re-saves it (syncPushSubscription) and they resume.
+ * Best-effort.
+ */
+export async function signOutPush(): Promise<void> {
+  const sub = await getCurrentPushSubscription().catch(() => null);
+  if (!sub) return;
+  await fetch('/api/push/subscribe', {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ endpoint: sub.endpoint }),
+  }).catch(() => undefined);
+}
+
 /** Unsubscribe this device and forget it on the server. Best-effort. */
 export async function disablePush(): Promise<void> {
   const sub = await getCurrentPushSubscription().catch(() => null);
   setPushFlag(false);
+  setUserTurnedOff(true);
   try {
     localStorage.removeItem(SAVED_ENDPOINT_KEY);
   } catch {

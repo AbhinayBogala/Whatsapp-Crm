@@ -26,12 +26,16 @@ import {
 
 const DISMISS_KEY = 'devilx:pwa-banner-dismissed';
 const DISMISS_DAYS = 14;
+// "Turn on notifications" comes back sooner: without it, announcements
+// and new-message alerts never reach this device.
+const PUSH_DISMISS_KEY = 'devilx:push-banner-dismissed';
+const PUSH_DISMISS_DAYS = 3;
 const noSnapshot = () => false;
 
-function dismissedRecently(): boolean {
+function dismissedRecently(key = DISMISS_KEY, days = DISMISS_DAYS): boolean {
   try {
-    const at = Number(localStorage.getItem(DISMISS_KEY) || 0);
-    return Date.now() - at < DISMISS_DAYS * 24 * 60 * 60 * 1000;
+    const at = Number(localStorage.getItem(key) || 0);
+    return Date.now() - at < days * 24 * 60 * 60 * 1000;
   } catch {
     return false;
   }
@@ -40,11 +44,13 @@ function dismissedRecently(): boolean {
 type Mode = 'install' | 'ios-install' | 'notifications' | null;
 
 /**
- * Phone-only nudge at the top of the dashboard:
- *   - in a mobile browser → "Install DevilX" (or iOS Share instructions)
- *   - inside the installed app without push → "Turn on notifications"
- * Dismissible for two weeks. Hidden on desktop-sized screens; the full
- * controls live in Settings → Your profile.
+ * Nudge at the top of the dashboard:
+ *   - phone browser → "Install DevilX" (or iOS Share instructions)
+ *   - any device without push on → "Turn on notifications" (back after
+ *     3 days if dismissed)
+ *   - computer browser, push on → "Install DevilX" as a desktop app
+ * Install nudges come back after two weeks. The full controls live in
+ * Settings → Your profile.
  */
 export function InstallAppBanner() {
   const t = useTranslations('Pwa');
@@ -54,22 +60,32 @@ export function InstallAppBanner() {
   const [busy, setBusy] = useState(false);
 
   const decide = useCallback(async () => {
-    if (dismissedRecently()) return setMode(null);
     const mobile = isIos() || isAndroid();
-    if (!mobile) return setMode(null);
 
-    if (!isStandalone()) {
+    // Phones install first: on iPhone, push only works inside the
+    // installed app.
+    if (mobile && !isStandalone()) {
+      if (dismissedRecently()) return setMode(null);
       if (canPromptInstall()) return setMode('install');
       if (isIos()) return setMode('ios-install');
       return setMode(null);
     }
 
-    if (!vapidPublicKey() || getPushSupport() !== 'supported') return setMode(null);
-    if (typeof Notification !== 'undefined' && Notification.permission === 'denied') {
-      return setMode(null);
+    // Every device that can: ask for notifications until they're on.
+    const pushReady =
+      !!vapidPublicKey() &&
+      getPushSupport() === 'supported' &&
+      !(typeof Notification !== 'undefined' && Notification.permission === 'denied');
+    if (pushReady && !dismissedRecently(PUSH_DISMISS_KEY, PUSH_DISMISS_DAYS)) {
+      const sub = await getCurrentPushSubscription().catch(() => null);
+      if (!sub || Notification.permission !== 'granted') return setMode('notifications');
     }
-    const sub = await getCurrentPushSubscription().catch(() => null);
-    setMode(sub && Notification.permission === 'granted' ? null : 'notifications');
+
+    // Computers: offer the desktop app once notifications are sorted.
+    if (!mobile && !isStandalone() && canPromptInstall() && !dismissedRecently()) {
+      return setMode('install');
+    }
+    setMode(null);
   }, []);
 
   useEffect(() => {
@@ -81,7 +97,7 @@ export function InstallAppBanner() {
 
   function dismiss() {
     try {
-      localStorage.setItem(DISMISS_KEY, String(Date.now()));
+      localStorage.setItem(mode === 'notifications' ? PUSH_DISMISS_KEY : DISMISS_KEY, String(Date.now()));
     } catch {
       // ignore
     }
@@ -111,7 +127,7 @@ export function InstallAppBanner() {
   if (!mode || pathname?.startsWith('/inbox')) return null;
 
   return (
-    <div className="mb-4 flex items-center gap-3 rounded-xl border border-primary/25 bg-gradient-to-r from-primary/15 via-primary/5 to-transparent p-3 md:hidden">
+    <div className="mb-4 flex items-center gap-3 rounded-xl border border-primary/25 bg-gradient-to-r from-primary/15 via-primary/5 to-transparent p-3">
       <Image
         src="/icons/icon-192.png"
         alt=""

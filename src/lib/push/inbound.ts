@@ -24,9 +24,9 @@ import {
 } from '@/lib/notifications/browser-notify';
 import {
   isPushConfigured,
+  loadPushSubscriptions,
   sendPushToSubscriptions,
   type PushPayload,
-  type PushSubscriptionRow,
 } from './send';
 
 export interface InboundPushArgs {
@@ -81,13 +81,12 @@ export async function sendPushToUsers(
 ): Promise<void> {
   if (!isPushConfigured() || args.userIds.length === 0) return;
   try {
-    const { data: subs, error } = await db
-      .from('push_subscriptions')
-      .select('id, user_id, endpoint, p256dh, auth')
-      .eq('account_id', args.accountId)
-      .in('user_id', args.userIds);
-    if (error || !subs || subs.length === 0) return;
-    await sendPushToSubscriptions(db, subs as PushSubscriptionRow[], args.payload);
+    const { rows, error } = await loadPushSubscriptions(db, {
+      accountId: args.accountId,
+      userIds: args.userIds,
+    });
+    if (error || rows.length === 0) return;
+    await sendPushToSubscriptions(db, rows, args.payload);
   } catch (err) {
     console.error('[push] push to users failed:', err instanceof Error ? err.message : err);
   }
@@ -115,7 +114,7 @@ export async function pushInboundMessage(
   if (args.message.sender_type !== 'customer') return;
 
   try {
-    const [{ data: conv }, { data: members }, { data: subs, error }, muted] = await Promise.all([
+    const [{ data: conv }, { data: members }, { rows: devices, error }, muted] = await Promise.all([
       db
         .from('conversations')
         .select('assigned_agent_id')
@@ -123,20 +122,16 @@ export async function pushInboundMessage(
         .eq('account_id', args.accountId)
         .maybeSingle(),
       db.from('profiles').select('user_id, account_role').eq('account_id', args.accountId),
-      db
-        .from('push_subscriptions')
-        .select('id, user_id, endpoint, p256dh, auth')
-        .eq('account_id', args.accountId),
+      loadPushSubscriptions(db, { accountId: args.accountId }),
       mutedUsers(db, args.conversationId),
     ]);
     if (error) {
       // Most likely migration 064 isn't applied yet.
-      console.warn('[push] subscriptions unavailable:', error.message);
+      console.warn('[push] subscriptions unavailable:', error);
       return;
     }
-    if (!subs || subs.length === 0) return;
+    if (devices.length === 0) return;
 
-    const devices = subs as PushSubscriptionRow[];
     const recipients = new Set(
       pickPushRecipients({
         members: (members ?? []) as PushMember[],

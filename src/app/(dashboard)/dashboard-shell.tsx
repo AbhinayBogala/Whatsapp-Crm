@@ -10,6 +10,7 @@ import { AccountAccessAlert } from "@/components/layout/account-access-alert";
 import { PresenceHeartbeat } from "@/components/presence/presence-heartbeat";
 import { BrowserNotificationsListener } from "@/components/notifications/browser-notifications-listener";
 import { InstallAppBanner } from "@/components/pwa/install-app-banner";
+import { autoEnablePushInApp } from "@/lib/push/client";
 
 // Auth-gated dashboard shell. Extracted from the layout so the layout
 // itself can stay a server component and export metadata (noindex) —
@@ -24,6 +25,10 @@ function DashboardShellInner({ children }: { children: React.ReactNode }) {
   // always visible and this stays at `false` (ignored by the component).
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const closeSidebar = useCallback(() => setSidebarOpen(false), []);
+
+  // Installed app: notifications on by default (see autoEnablePushInApp).
+  const signedIn = !loading && !!user;
+  useEffect(() => (signedIn ? autoEnablePushInApp() : undefined), [signedIn]);
 
   useEffect(() => {
     if (!loading && !user) {

@@ -13,7 +13,7 @@ import {
 import { createClient } from "@/lib/supabase/client";
 import type { User } from "@supabase/supabase-js";
 import { DEFAULT_CURRENCY } from "@/lib/currency";
-import { disablePush } from "@/lib/push/client";
+import { signOutPush, syncPushSubscription } from "@/lib/push/client";
 import {
   canEditSettings as canEditSettingsFor,
   canManageMembers as canManageMembersFor,
@@ -360,10 +360,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, session) => {
+    } = supabase.auth.onAuthStateChange((event, session) => {
       if (!mounted) return;
       const currentUser = session?.user ?? null;
       setUser(currentUser);
+      // Signed in: put this device back on chat alerts (signing out kept
+      // it for announcements only).
+      if (event === "SIGNED_IN" && currentUser) void syncPushSubscription();
 
       if (currentUser) {
         if (currentUser.id !== lastFetchedUserIdRef.current) {
@@ -388,11 +391,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signOut = useCallback(async () => {
     const supabase = createClient();
-    // Stop push notifications on this device first (needs the session
-    // to delete the subscription). Capped so a slow network can't hold
-    // up signing out.
+    // Stop customer-chat alerts on this device first (needs the session).
+    // The device stays on the list for platform announcements. Capped so
+    // a slow network can't hold up signing out.
     await Promise.race([
-      disablePush().catch(() => undefined),
+      signOutPush().catch(() => undefined),
       new Promise((resolve) => setTimeout(resolve, 3000)),
     ]);
     await supabase.auth.signOut();
