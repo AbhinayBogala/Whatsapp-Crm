@@ -530,7 +530,8 @@ export function TemplateManager() {
         title={t('title')}
         description={t('description')}
         action={
-          <div className="flex items-center gap-2">
+          // Wraps on phones instead of running off the screen.
+          <div className="flex flex-wrap items-center gap-2">
             <Button
               variant="outline"
               onClick={handleSyncFromMeta}
@@ -565,16 +566,18 @@ export function TemplateManager() {
           </CardContent>
         </Card>
       ) : (
-        <div className="grid gap-3 xl:grid-cols-2">
+        <div className="grid min-w-0 gap-3 xl:grid-cols-2">
           {templates.map((template) => {
             const statusKey = template.status || 'DRAFT';
             const status = templateStatusConfig[statusKey];
             return (
-              <Card key={template.id}>
+              // min-w-0: a long name or a carousel strip must not make the
+              // card wider than the screen.
+              <Card key={template.id} className="min-w-0">
                 <CardContent className="space-y-2 pt-4">
                   <div className="flex items-start justify-between gap-2">
                     <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
-                      <h3 className="font-medium text-foreground">{template.name}</h3>
+                      <h3 className="min-w-0 font-medium text-foreground [overflow-wrap:anywhere]">{template.name}</h3>
                       <Badge
                         className={`text-xs border ${categoryColors[template.category] || ''}`}
                       >
@@ -682,7 +685,7 @@ export function TemplateManager() {
                     </div>
                   </div>
                   {/* The whole message, as the customer reads it. */}
-                  <p className="whitespace-pre-wrap break-words text-sm text-muted-foreground">
+                  <p className="whitespace-pre-wrap text-sm text-muted-foreground [overflow-wrap:anywhere]">
                     {template.body_text}
                   </p>
                   {template.footer_text && (
@@ -759,7 +762,7 @@ export function TemplateManager() {
               </p>
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-2">
                 <Label className="text-muted-foreground">{t('category')}</Label>
                 <Select

@@ -373,7 +373,7 @@ export default function NewCarouselTemplatePage() {
   const cardText = composeCardBody(card?.title, card?.description);
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
+    <div className="grid min-w-0 gap-6 lg:grid-cols-[minmax(0,1fr)_360px] [&>*]:min-w-0">
       <div className="min-w-0 space-y-5">
         <button
           type="button"

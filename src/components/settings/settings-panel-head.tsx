@@ -35,7 +35,8 @@ export function SettingsPanelHead({
           </p>
         ) : null}
       </div>
-      {action ? <div className="shrink-0">{action}</div> : null}
+      {/* Can shrink, so an action row that wraps never runs off a narrow screen. */}
+      {action ? <div className="min-w-0 sm:max-w-[65%]">{action}</div> : null}
     </div>
   );
 }
