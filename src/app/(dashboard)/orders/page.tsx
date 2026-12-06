@@ -228,32 +228,48 @@ function OrdersInner() {
           <ul className="divide-y divide-border">
             {filtered.map((o) => {
               const items = o.items.reduce((n, i) => n + i.quantity, 0);
+              const name = o.contact?.name || o.contact?.phone || "—";
+              const total = o.currency ? formatMoney(Number(o.total ?? 0), o.currency) : "—";
+              const sub = `${t("itemCount", { count: items })}${o.source === "manual" ? ` · ${t("manual")}` : ""}`;
               return (
                 <li key={o.id}>
                   <button
                     type="button"
                     onClick={() => setOpen(o.id)}
-                    className="grid w-full gap-1.5 px-4 py-3 text-left transition-colors hover:bg-muted/40 md:grid-cols-[90px_minmax(0,1.6fr)_minmax(0,1fr)_110px_120px_110px] md:items-center md:gap-3"
+                    className="w-full px-4 py-3 text-left transition-colors hover:bg-muted/40 active:bg-muted/60"
                   >
-                    <span className="text-sm font-semibold tabular-nums">{orderLabel(o)}</span>
-                    <span className="min-w-0">
-                      <span className="block truncate text-sm">{o.contact?.name || o.contact?.phone || "—"}</span>
-                      <span className="block truncate text-xs text-muted-foreground">
-                        {t("itemCount", { count: items })}
-                        {o.source === "manual" ? ` · ${t("manual")}` : ""}
+                    {/* Phones: two lines — who and how much, then what and where it stands. */}
+                    <span className="block md:hidden">
+                      <span className="flex items-baseline gap-2">
+                        <span className="shrink-0 text-sm font-semibold tabular-nums">{orderLabel(o)}</span>
+                        <span className="min-w-0 flex-1 truncate text-sm">{name}</span>
+                        <span className="shrink-0 text-sm font-semibold tabular-nums">{total}</span>
+                      </span>
+                      <span className="mt-1.5 flex items-center gap-2">
+                        <span className="min-w-0 flex-1 truncate text-xs text-muted-foreground">
+                          {sub} · {format(new Date(o.created_at), "d MMM, p")}
+                        </span>
+                        <PaymentStatusBadge status={o.payment_status ?? "unpaid"} />
+                        <OrderStatusBadge status={o.status} />
                       </span>
                     </span>
-                    <span className="text-sm font-medium tabular-nums md:text-right">
-                      {o.currency ? formatMoney(Number(o.total ?? 0), o.currency) : "—"}
-                    </span>
-                    <span>
-                      <PaymentStatusBadge status={o.payment_status ?? "unpaid"} />
-                    </span>
-                    <span>
-                      <OrderStatusBadge status={o.status} />
-                    </span>
-                    <span className="text-xs text-muted-foreground md:text-right">
-                      {format(new Date(o.created_at), "d MMM, p")}
+                    {/* Laptop: one row under the column headings. */}
+                    <span className="hidden grid-cols-[90px_minmax(0,1.6fr)_minmax(0,1fr)_110px_120px_110px] items-center gap-3 md:grid">
+                      <span className="text-sm font-semibold tabular-nums">{orderLabel(o)}</span>
+                      <span className="min-w-0">
+                        <span className="block truncate text-sm">{name}</span>
+                        <span className="block truncate text-xs text-muted-foreground">{sub}</span>
+                      </span>
+                      <span className="text-right text-sm font-medium tabular-nums">{total}</span>
+                      <span>
+                        <PaymentStatusBadge status={o.payment_status ?? "unpaid"} />
+                      </span>
+                      <span>
+                        <OrderStatusBadge status={o.status} />
+                      </span>
+                      <span className="text-right text-xs text-muted-foreground">
+                        {format(new Date(o.created_at), "d MMM, p")}
+                      </span>
                     </span>
                   </button>
                 </li>
@@ -443,8 +459,20 @@ function OrderSheet({
                   )}
                   {order.link_sent_at && <Detail label={t("clicks")} value={String(order.pay_clicks ?? 0)} />}
                   {order.link_sent_at && <Detail label={t("reminders")} value={String(order.reminder_count ?? 0)} />}
-                  {ps === "link_sent" && order.next_reminder_at && (
-                    <Detail label={t("nextReminder")} value={format(new Date(order.next_reminder_at), "d MMM, p")} />
+                  {order.last_reminder_at && (
+                    <Detail label={t("lastReminder")} value={format(new Date(order.last_reminder_at), "d MMM, p")} />
+                  )}
+                  {ps === "link_sent" && (
+                    <Detail
+                      label={t("nextReminder")}
+                      value={
+                        order.next_reminder_at
+                          ? `${format(new Date(order.next_reminder_at), "d MMM, p")} (${formatDistanceToNowStrict(new Date(order.next_reminder_at), { addSuffix: true })})`
+                          : (order.reminder_count ?? 0) >= 2
+                            ? t("remindersDone")
+                            : t("remindersStopped")
+                      }
+                    />
                   )}
                   {order.paid_at && <Detail label={t("paidAt")} value={format(new Date(order.paid_at), "d MMM yyyy, p")} />}
                   {order.amount_paid != null && ps === "paid" && (

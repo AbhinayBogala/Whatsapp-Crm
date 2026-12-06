@@ -3350,7 +3350,39 @@
     "pendingTitle": "Convites pendentes",
     "pendingUnlabelled": "Convite sem rótulo",
     "pendingBy": "convidado por {name} · expira em {date}",
-    "pendingExpires": "expira em {date}"
+    "pendingExpires": "expira em {date}",
+    "push": {
+      "title": "Enviar uma notificação",
+      "description": "Uma notificação push para todos que ativaram as notificações do DevilX no celular ou computador.",
+      "reach": "{devices, plural, one {# dispositivo} other {# dispositivos}} · {users, plural, one {# pessoa} other {# pessoas}}",
+      "notConfigured": "As notificações push não estão configuradas neste servidor (faltam as chaves VAPID).",
+      "titleLabel": "Título",
+      "titlePlaceholder": "Novidades no DevilX",
+      "messageLabel": "Mensagem",
+      "messagePlaceholder": "Escreva uma mensagem curta para seus usuários",
+      "audience": "Enviar para",
+      "everyone": "Todos",
+      "opens": "Abre ao tocar",
+      "page": {
+        "dashboard": "Painel",
+        "inbox": "Caixa de entrada",
+        "orders": "Pedidos",
+        "products": "Produtos",
+        "broadcasts": "Transmissões",
+        "settings": "Configurações"
+      },
+      "preview": "Prévia",
+      "now": "agora",
+      "send": "Enviar notificação",
+      "confirmTitle": "Enviar esta notificação?",
+      "confirmEveryone": "Vai agora para {devices, plural, one {# dispositivo} other {# dispositivos}} de {users, plural, one {# pessoa} other {# pessoas}}. Não dá para desfazer.",
+      "confirmAccount": "Vai agora para {devices, plural, one {# dispositivo} other {# dispositivos}} em {name}. Não dá para desfazer.",
+      "cancel": "Cancelar",
+      "sendNow": "Enviar agora",
+      "sent": "Enviada para {sent, plural, one {# dispositivo} other {# dispositivos}}",
+      "someMissed": "{removed} desativados e removidos, {failed} não alcançados",
+      "failed": "Não foi possível enviar a notificação"
+    }
   },
   "PasswordInput": {
     "show": "Mostrar senha",
@@ -3901,7 +3933,10 @@
       "billResent": "Nova conta enviada ao cliente.",
       "resendFailed": "A nova conta não foi enviada: {reason}",
       "relink": "O link de pagamento já enviado é do valor antigo. Envie o link de pagamento novamente."
-    }
+    },
+    "lastReminder": "Último lembrete",
+    "remindersDone": "Todos os lembretes enviados",
+    "remindersStopped": "Parados — o cliente respondeu, os lembretes estão desligados ou o link expira antes"
   },
   "Products": {
     "title": "Produtos",
@@ -4083,8 +4118,8 @@
     "templateLanguage": "Idioma dos modelos",
     "remindersEnabled": "Enviar lembretes de pagamento",
     "remindersHint": "Lembra os clientes que ainda não pagaram. Até 2 lembretes.",
-    "reminder1": "Primeiro lembrete após (horas)",
-    "reminder2": "Segundo lembrete após (horas)",
+    "reminder1": "Primeiro lembrete (horas após enviar o link)",
+    "reminder2": "Segundo lembrete (horas após enviar o link)",
     "stopOnReply": "Parar lembretes quando o cliente responder",
     "stopOnReplyHint": "Sua equipe assume a conversa.",
     "confirmOnPaid": "Agradecer o cliente quando pagar",
@@ -4234,6 +4269,9 @@
       "save": "Salvar",
       "updated": "Cupom atualizado.",
       "created": "{code} criado."
-    }
+    },
+    "reminderSchedule": "Clientes que não pagaram recebem um lembrete {h1} h e {h2} h depois do envio do link de pagamento.",
+    "reminderMovedUp": "O segundo lembrete precisa vir depois do primeiro, então vai às {h2} h.",
+    "reminderAfterExpiry": "O link expira após {expiry} h; um lembrete depois disso não é enviado."
   }
 }

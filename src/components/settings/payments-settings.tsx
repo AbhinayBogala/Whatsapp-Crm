@@ -464,6 +464,11 @@ export function PaymentsSettings() {
             <Field label={t('reminder2')}>
               <Input type="number" min={1} max={720} value={form.reminder_2_hours ?? 24} onChange={(e) => set('reminder_2_hours', Number(e.target.value))} />
             </Field>
+            <ReminderSchedule
+              h1={form.reminder_1_hours ?? 2}
+              h2={form.reminder_2_hours ?? 24}
+              expiry={form.link_expiry_hours ?? 48}
+            />
           </div>
         )}
         <Toggle label={t('stopOnReply')} hint={t('stopOnReplyHint')} checked={form.stop_on_reply !== false} onChange={(v) => set('stop_on_reply', v)} />
@@ -643,6 +648,28 @@ function TemplateBadge({ status }: { status: string | null }) {
           : 'bg-amber-500/15 text-amber-600';
   const label = ['APPROVED', 'PENDING', 'REJECTED', 'PAUSED', 'DISABLED', 'missing'].includes(key) ? t(key) : key;
   return <span className={cn('shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium', style)}>{label}</span>;
+}
+
+/**
+ * Spells out when reminders actually go, the same way the server works
+ * it out (nextReminderAt): both times count from when the link is sent,
+ * the second is at least an hour after the first, and none is sent in
+ * the last 5 minutes before the link expires.
+ */
+function ReminderSchedule({ h1, h2, expiry }: { h1: number; h2: number; expiry: number }) {
+  const t = useTranslations('Payments');
+  const second = Math.max(h2, h1 + 1);
+  const firstSkipped = h1 * 60 >= expiry * 60 - 5;
+  const secondSkipped = second * 60 >= expiry * 60 - 5;
+  return (
+    <div className="space-y-1 text-xs text-muted-foreground sm:col-span-2">
+      <p>{t('reminderSchedule', { h1, h2: second })}</p>
+      {h2 <= h1 && <p className="text-amber-600 dark:text-amber-400">{t('reminderMovedUp', { h2: second })}</p>}
+      {(firstSkipped || secondSkipped) && (
+        <p className="text-amber-600 dark:text-amber-400">{t('reminderAfterExpiry', { expiry })}</p>
+      )}
+    </div>
+  );
 }
 
 function Field({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {

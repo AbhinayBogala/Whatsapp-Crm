@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 
 import { getPlatformAdmin, loadPlatformOverview } from "@/lib/platform/admin";
 import { PlatformAccounts } from "@/components/platform/platform-accounts";
+import { PlatformPushCard } from "@/components/platform/platform-push-card";
 
 export const metadata: Metadata = { title: "Master control" };
 
@@ -19,5 +20,10 @@ export default async function AdminPage() {
 
   const overview = await loadPlatformOverview();
 
-  return <PlatformAccounts overview={overview} />;
+  return (
+    <div className="space-y-6">
+      <PlatformAccounts overview={overview} />
+      <PlatformPushCard accounts={overview.accounts} />
+    </div>
+  );
 }

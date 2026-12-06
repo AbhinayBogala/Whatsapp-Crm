@@ -3350,7 +3350,39 @@
     "pendingTitle": "Pending invitations",
     "pendingUnlabelled": "Unlabelled invite",
     "pendingBy": "invited by {name} · expires {date}",
-    "pendingExpires": "expires {date}"
+    "pendingExpires": "expires {date}",
+    "push": {
+      "title": "Send a notification",
+      "description": "A push notification to everyone who turned on DevilX notifications on their phone or computer.",
+      "reach": "{devices, plural, one {# device} other {# devices}} · {users, plural, one {# person} other {# people}}",
+      "notConfigured": "Push notifications are not set up on this server (VAPID keys missing).",
+      "titleLabel": "Title",
+      "titlePlaceholder": "New in DevilX",
+      "messageLabel": "Message",
+      "messagePlaceholder": "Write a short message for your users",
+      "audience": "Send to",
+      "everyone": "Everyone",
+      "opens": "Opens when tapped",
+      "page": {
+        "dashboard": "Dashboard",
+        "inbox": "Inbox",
+        "orders": "Orders",
+        "products": "Products",
+        "broadcasts": "Broadcasts",
+        "settings": "Settings"
+      },
+      "preview": "Preview",
+      "now": "now",
+      "send": "Send notification",
+      "confirmTitle": "Send this notification?",
+      "confirmEveryone": "It goes to {devices, plural, one {# device} other {# devices}} of {users, plural, one {# person} other {# people}} straight away. It can’t be taken back.",
+      "confirmAccount": "It goes to {devices, plural, one {# device} other {# devices}} in {name} straight away. It can’t be taken back.",
+      "cancel": "Cancel",
+      "sendNow": "Send now",
+      "sent": "Sent to {sent, plural, one {# device} other {# devices}}",
+      "someMissed": "{removed} turned off and removed, {failed} could not be reached",
+      "failed": "Could not send the notification"
+    }
   },
   "PasswordInput": {
     "show": "Show password",
@@ -3901,7 +3933,10 @@
       "billResent": "New bill sent to the customer.",
       "resendFailed": "The new bill was not sent: {reason}",
       "relink": "The payment link already sent is for the old amount. Send the payment link again."
-    }
+    },
+    "lastReminder": "Last reminder",
+    "remindersDone": "All reminders sent",
+    "remindersStopped": "Stopped — the customer replied, reminders are off, or the link expires first"
   },
   "Products": {
     "title": "Products",
@@ -4083,8 +4118,8 @@
     "templateLanguage": "Template language",
     "remindersEnabled": "Send payment reminders",
     "remindersHint": "Reminds customers who haven't paid yet. Up to 2 reminders.",
-    "reminder1": "First reminder after (hours)",
-    "reminder2": "Second reminder after (hours)",
+    "reminder1": "First reminder (hours after the link is sent)",
+    "reminder2": "Second reminder (hours after the link is sent)",
     "stopOnReply": "Stop reminders when the customer replies",
     "stopOnReplyHint": "Your team takes over the conversation.",
     "confirmOnPaid": "Thank the customer when paid",
@@ -4234,6 +4269,9 @@
       "save": "Save",
       "updated": "Code updated.",
       "created": "{code} created."
-    }
+    },
+    "reminderSchedule": "Unpaid customers get a reminder {h1} h and {h2} h after the payment link is sent.",
+    "reminderMovedUp": "The second reminder must come after the first, so it goes at {h2} h.",
+    "reminderAfterExpiry": "The link expires after {expiry} h; a reminder due after that is not sent."
   }
 }

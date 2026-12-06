@@ -3350,7 +3350,39 @@
     "pendingTitle": "Invitaciones pendientes",
     "pendingUnlabelled": "Invitación sin etiqueta",
     "pendingBy": "invitado por {name} · caduca el {date}",
-    "pendingExpires": "caduca el {date}"
+    "pendingExpires": "caduca el {date}",
+    "push": {
+      "title": "Enviar una notificación",
+      "description": "Una notificación push para todos los que activaron las notificaciones de DevilX en su teléfono u ordenador.",
+      "reach": "{devices, plural, one {# dispositivo} other {# dispositivos}} · {users, plural, one {# persona} other {# personas}}",
+      "notConfigured": "Las notificaciones push no están configuradas en este servidor (faltan las claves VAPID).",
+      "titleLabel": "Título",
+      "titlePlaceholder": "Novedades en DevilX",
+      "messageLabel": "Mensaje",
+      "messagePlaceholder": "Escribe un mensaje breve para tus usuarios",
+      "audience": "Enviar a",
+      "everyone": "Todos",
+      "opens": "Abre al tocar",
+      "page": {
+        "dashboard": "Panel",
+        "inbox": "Bandeja",
+        "orders": "Pedidos",
+        "products": "Productos",
+        "broadcasts": "Difusiones",
+        "settings": "Ajustes"
+      },
+      "preview": "Vista previa",
+      "now": "ahora",
+      "send": "Enviar notificación",
+      "confirmTitle": "¿Enviar esta notificación?",
+      "confirmEveryone": "Se enviará ya a {devices, plural, one {# dispositivo} other {# dispositivos}} de {users, plural, one {# persona} other {# personas}}. No se puede deshacer.",
+      "confirmAccount": "Se enviará ya a {devices, plural, one {# dispositivo} other {# dispositivos}} de {name}. No se puede deshacer.",
+      "cancel": "Cancelar",
+      "sendNow": "Enviar ahora",
+      "sent": "Enviada a {sent, plural, one {# dispositivo} other {# dispositivos}}",
+      "someMissed": "{removed} desactivados y eliminados, {failed} no se pudieron alcanzar",
+      "failed": "No se pudo enviar la notificación"
+    }
   },
   "PasswordInput": {
     "show": "Mostrar contraseña",
@@ -3901,7 +3933,10 @@
       "billResent": "Nueva factura enviada al cliente.",
       "resendFailed": "No se envió la nueva factura: {reason}",
       "relink": "El enlace de pago ya enviado es por el importe anterior. Envía el enlace de pago de nuevo."
-    }
+    },
+    "lastReminder": "Último recordatorio",
+    "remindersDone": "Todos los recordatorios enviados",
+    "remindersStopped": "Detenidos: el cliente respondió, los recordatorios están desactivados o el enlace caduca antes"
   },
   "Products": {
     "title": "Productos",
@@ -4083,8 +4118,8 @@
     "templateLanguage": "Idioma de las plantillas",
     "remindersEnabled": "Enviar recordatorios de pago",
     "remindersHint": "Recuerda a los clientes que aún no han pagado. Hasta 2 recordatorios.",
-    "reminder1": "Primer recordatorio tras (horas)",
-    "reminder2": "Segundo recordatorio tras (horas)",
+    "reminder1": "Primer recordatorio (horas tras enviar el enlace)",
+    "reminder2": "Segundo recordatorio (horas tras enviar el enlace)",
     "stopOnReply": "Parar recordatorios cuando el cliente responde",
     "stopOnReplyHint": "Tu equipo se encarga de la conversación.",
     "confirmOnPaid": "Agradecer al cliente al pagar",
@@ -4234,6 +4269,9 @@
       "save": "Guardar",
       "updated": "Código actualizado.",
       "created": "{code} creado."
-    }
+    },
+    "reminderSchedule": "Los clientes que no han pagado reciben un recordatorio {h1} h y {h2} h después de enviar el enlace de pago.",
+    "reminderMovedUp": "El segundo recordatorio debe ir después del primero, así que se envía a las {h2} h.",
+    "reminderAfterExpiry": "El enlace caduca a las {expiry} h; un recordatorio posterior no se envía."
   }
 }

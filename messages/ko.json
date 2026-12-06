@@ -3350,7 +3350,39 @@
     "pendingTitle": "대기 중인 초대",
     "pendingUnlabelled": "라벨 없는 초대",
     "pendingBy": "{name} 님이 초대 · {date} 만료",
-    "pendingExpires": "{date} 만료"
+    "pendingExpires": "{date} 만료",
+    "push": {
+      "title": "알림 보내기",
+      "description": "휴대폰이나 컴퓨터에서 DevilX 알림을 켠 모든 사람에게 푸시 알림을 보냅니다.",
+      "reach": "기기 {devices}대 · {users}명",
+      "notConfigured": "이 서버에 푸시 알림이 설정되지 않았습니다 (VAPID 키 없음).",
+      "titleLabel": "제목",
+      "titlePlaceholder": "DevilX 새 소식",
+      "messageLabel": "메시지",
+      "messagePlaceholder": "사용자에게 보낼 짧은 메시지를 입력하세요",
+      "audience": "받는 대상",
+      "everyone": "모두",
+      "opens": "탭하면 열리는 화면",
+      "page": {
+        "dashboard": "대시보드",
+        "inbox": "받은편지함",
+        "orders": "주문",
+        "products": "상품",
+        "broadcasts": "브로드캐스트",
+        "settings": "설정"
+      },
+      "preview": "미리보기",
+      "now": "지금",
+      "send": "알림 보내기",
+      "confirmTitle": "이 알림을 보낼까요?",
+      "confirmEveryone": "{users}명의 기기 {devices}대로 바로 전송됩니다. 되돌릴 수 없습니다.",
+      "confirmAccount": "{name}의 기기 {devices}대로 바로 전송됩니다. 되돌릴 수 없습니다.",
+      "cancel": "취소",
+      "sendNow": "지금 보내기",
+      "sent": "기기 {sent}대로 전송됨",
+      "someMissed": "{removed}대는 꺼져 있어 삭제됨, {failed}대는 연결할 수 없음",
+      "failed": "알림을 보내지 못했습니다"
+    }
   },
   "PasswordInput": {
     "show": "비밀번호 표시",
@@ -3901,7 +3933,10 @@
       "billResent": "고객에게 새 청구서를 보냈습니다.",
       "resendFailed": "새 청구서를 보내지 못했습니다: {reason}",
       "relink": "이미 보낸 결제 링크는 이전 금액입니다. 결제 링크를 다시 보내세요."
-    }
+    },
+    "lastReminder": "마지막 알림",
+    "remindersDone": "모든 알림 전송됨",
+    "remindersStopped": "중지됨 — 고객이 답장했거나, 알림이 꺼져 있거나, 링크가 먼저 만료됩니다"
   },
   "Products": {
     "title": "상품",
@@ -4083,8 +4118,8 @@
     "templateLanguage": "템플릿 언어",
     "remindersEnabled": "결제 알림 보내기",
     "remindersHint": "아직 결제하지 않은 고객에게 알립니다. 최대 2회.",
-    "reminder1": "첫 알림 (시간 후)",
-    "reminder2": "두 번째 알림 (시간 후)",
+    "reminder1": "첫 번째 알림 (링크 전송 후 시간)",
+    "reminder2": "두 번째 알림 (링크 전송 후 시간)",
     "stopOnReply": "고객이 답장하면 알림 중지",
     "stopOnReplyHint": "팀이 대화를 이어받습니다.",
     "confirmOnPaid": "결제 시 고객에게 감사 메시지",
@@ -4234,6 +4269,9 @@
       "save": "저장",
       "updated": "코드를 업데이트했습니다.",
       "created": "{code} 생성됨."
-    }
+    },
+    "reminderSchedule": "결제하지 않은 고객에게 결제 링크 전송 {h1}시간, {h2}시간 후에 알림을 보냅니다.",
+    "reminderMovedUp": "두 번째 알림은 첫 번째 이후여야 하므로 {h2}시간에 보냅니다.",
+    "reminderAfterExpiry": "링크는 {expiry}시간 후 만료되며, 그 이후의 알림은 보내지 않습니다."
   }
 }
