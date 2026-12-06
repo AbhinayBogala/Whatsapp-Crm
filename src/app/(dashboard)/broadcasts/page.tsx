@@ -62,7 +62,7 @@ export default function BroadcastsPage() {
   const t = useTranslations('Broadcasts.page');
   const tStatus = useTranslations('Broadcasts.status');
   const tGate = useTranslations('GatedButton');
-  const canCreate = useCan('send-messages');
+  const canCreate = useCan('manage-workspace');
   const [broadcasts, setBroadcasts] = useState<Broadcast[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -181,14 +181,14 @@ export default function BroadcastsPage() {
         </div>
       )}
 
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-2xl font-bold text-foreground">{t('title')}</h1>
           <p className="mt-1 text-sm text-muted-foreground">
             {t('subtitle')}
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Button variant="outline" onClick={() => router.push('/broadcasts/reports')}>
             <BarChart3 className="h-4 w-4" />
             {t('reports')}
@@ -223,7 +223,57 @@ export default function BroadcastsPage() {
           </GatedButton>
         </div>
       ) : (
-        <div className="overflow-x-auto rounded-xl border border-border bg-card">
+        <>
+        {/* Phones: one card per broadcast. */}
+        <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card sm:hidden">
+          {broadcasts.map((broadcast) => {
+            const status = getBroadcastStatus(broadcast.status);
+            const delivered =
+              broadcast.total_recipients > 0
+                ? Math.round((broadcast.delivered_count / broadcast.total_recipients) * 100)
+                : 0;
+            return (
+              <li
+                key={broadcast.id}
+                className="flex flex-col gap-1.5 px-4 py-3 active:bg-muted/50"
+                onClick={() => router.push(`/broadcasts/${broadcast.id}`)}
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <span className="min-w-0 truncate text-sm font-medium text-foreground">
+                    {broadcast.name}
+                  </span>
+                  <span
+                    className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2 py-0.5 text-[11px] font-medium ${status.classes}`}
+                  >
+                    {status.pulse && (
+                      <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-yellow-400" />
+                    )}
+                    {tStatus(status.label)}
+                  </span>
+                </div>
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-muted-foreground">
+                  <span className="truncate">{broadcast.template_name}</span>
+                  <span className="tabular-nums">
+                    {t('table.recipients')}: {broadcast.total_recipients}
+                  </span>
+                  <span className="tabular-nums">
+                    {t('table.delivery')}: {delivered}%
+                  </span>
+                  <span>
+                    {broadcast.status === 'scheduled' && broadcast.scheduled_at
+                      ? new Date(broadcast.scheduled_at).toLocaleString(undefined, {
+                          dateStyle: 'medium',
+                          timeStyle: 'short',
+                        })
+                      : new Date(broadcast.created_at).toLocaleDateString()}
+                  </span>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+
+        <div className="hidden overflow-x-auto rounded-xl border border-border bg-card sm:block">
           <Table>
             <TableHeader>
               <TableRow className="border-border hover:bg-transparent">
@@ -300,6 +350,7 @@ export default function BroadcastsPage() {
             </TableBody>
           </Table>
         </div>
+        </>
       )}
     </div>
   );

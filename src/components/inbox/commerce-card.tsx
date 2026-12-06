@@ -223,7 +223,7 @@ const orderRows = new Map<string, Order>();
 
 function OrderCard({ order, isAgent }: { order: OrderPayload; isAgent: boolean }) {
   const t = useTranslations("Commerce");
-  const canEdit = useCan("send-messages");
+  const canEdit = useCan("manage-workspace");
   const [row, setRowState] = useState<Order | null>(() => (order.order_id ? (orderRows.get(order.order_id) ?? null) : null));
   // Not found (deleted, or before migration 065): stop waiting for it.
   const [missing, setMissing] = useState(false);

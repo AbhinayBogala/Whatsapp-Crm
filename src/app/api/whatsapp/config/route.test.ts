@@ -219,8 +219,10 @@ describe('POST /api/whatsapp/config', () => {
 describe('POST /api/whatsapp/config registration state', () => {
   const REGISTERED_AT = '2026-01-01T00:00:00.000Z'
 
+  // Re-saving happens while the number is not connected (a connected one is
+  // locked until the owner resets it — see the next describe block).
   it('clears registered_at when the phone number changes and no PIN is given', async () => {
-    storedConfig = { ...STORED_CONFIG, registered_at: REGISTERED_AT }
+    storedConfig = { ...STORED_CONFIG, status: 'disconnected', registered_at: REGISTERED_AT }
     meta.verifyPhoneNumber.mockResolvedValueOnce({
       id: '999888777',
       display_phone_number: '+1 555 0199',
@@ -246,7 +248,7 @@ describe('POST /api/whatsapp/config registration state', () => {
   })
 
   it('keeps registered_at when the same registered number is saved without a PIN', async () => {
-    storedConfig = { ...STORED_CONFIG, registered_at: REGISTERED_AT }
+    storedConfig = { ...STORED_CONFIG, status: 'disconnected', registered_at: REGISTERED_AT }
 
     const res = await saveConfig({ pin: undefined })
     const body = await res.json()
@@ -258,8 +260,22 @@ describe('POST /api/whatsapp/config registration state', () => {
   })
 })
 
+describe('POST /api/whatsapp/config while connected', () => {
+  it('refuses to change a connected, verified number until the owner resets it', async () => {
+    storedConfig = STORED_CONFIG
+
+    const res = await saveConfig({ phone_number_id: '999888777' })
+    const body = await res.json()
+
+    expect(res.status).toBe(409)
+    expect(body.reason).toBe('locked')
+    expect(configUpdates).toHaveLength(0)
+    expect(configInserts).toHaveLength(0)
+  })
+})
+
 describe('DELETE /api/whatsapp/config', () => {
-  it.each(['viewer', 'agent'])('refuses the %s role and deletes nothing', async (role) => {
+  it.each(['viewer', 'agent', 'admin'])('refuses the %s role (only the owner resets) and deletes nothing', async (role) => {
     callerRole = role
     storedConfig = STORED_CONFIG
 
@@ -269,7 +285,8 @@ describe('DELETE /api/whatsapp/config', () => {
     expect(configDeletes).toBe(0)
   })
 
-  it('lets an admin reset the configuration', async () => {
+  it('lets the business owner reset the configuration', async () => {
+    callerRole = 'owner'
     storedConfig = STORED_CONFIG
 
     const res = await DELETE()

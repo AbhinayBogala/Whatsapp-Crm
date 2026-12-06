@@ -310,6 +310,25 @@ export async function POST(request: Request) {
       )
     }
 
+    // Once a number is connected and verified its details are locked:
+    // only the business owner's "Reset configuration" (DELETE) clears them
+    // so they can be entered again.
+    const { data: current } = await supabase
+      .from('whatsapp_config')
+      .select('status')
+      .eq('account_id', accountId)
+      .maybeSingle()
+    if (current?.status === 'connected') {
+      return NextResponse.json(
+        {
+          error:
+            'This WhatsApp number is connected and verified. The business owner must reset the configuration before it can be changed.',
+          reason: 'locked',
+        },
+        { status: 409 }
+      )
+    }
+
     const body = await request.json()
     const { phone_number_id, waba_id, access_token, verify_token, pin } = body
 
@@ -636,7 +655,8 @@ export async function POST(request: Request) {
  */
 export async function DELETE() {
   try {
-    const { supabase, accountId } = await requireRole('admin')
+    // Only the business owner may reset the connection.
+    const { supabase, accountId } = await requireRole('owner')
 
     const { error: deleteError } = await supabase
       .from('whatsapp_config')

@@ -73,7 +73,7 @@ export default function ContactsPage() {
   const t = useTranslations('Contacts.page');
   const tGate = useTranslations('GatedButton');
   const supabase = createClient();
-  const canEdit = useCan('send-messages');
+  const canEdit = useCan('manage-workspace');
   const canEditSettings = useCan('edit-settings');
 
   const [contacts, setContacts] = useState<ContactWithTags[]>([]);
@@ -368,7 +368,7 @@ export default function ContactsPage() {
             {totalCount > 0 ? t('subtitle', { count: totalCount }) : t('subtitleZero')}
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {canEditSettings && (
             <Button
               variant="outline"
@@ -404,7 +404,7 @@ export default function ContactsPage() {
       {/* Search + tag filter */}
       <div className="space-y-2">
         <div className="flex flex-col sm:flex-row gap-2">
-          <div className="relative w-full max-w-sm">
+          <div className="relative w-full sm:max-w-sm">
             <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
             <Input
               value={search}
@@ -519,7 +519,7 @@ export default function ContactsPage() {
 
       {/* Bulk action bar */}
       {selected.size > 0 && (
-        <div className="flex items-center justify-between gap-4 rounded-lg border border-border bg-muted/40 px-4 py-2">
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-muted/40 px-4 py-2">
           <p className="text-sm text-foreground">
             {t('selectedCount', { count: selected.size })}
           </p>
@@ -546,8 +546,72 @@ export default function ContactsPage() {
         </div>
       )}
 
-      {/* Table */}
-      <div className="rounded-lg border border-border overflow-hidden">
+      {/* Phones: one card per contact — name and number on two lines,
+          tags under them, tap to open. */}
+      <div className="overflow-hidden rounded-lg border border-border md:hidden">
+        {loading ? (
+          <div className="flex justify-center py-12">
+            <Loader2 className="size-5 animate-spin text-muted-foreground" />
+          </div>
+        ) : contacts.length === 0 ? (
+          <p className="px-4 py-12 text-center text-sm text-muted-foreground">
+            {hasActiveFilters ? t('noContactsMatch') : t('noContactsYet')}
+          </p>
+        ) : (
+          <ul className="divide-y divide-border">
+            {contacts.map((contact) => (
+              <li
+                key={contact.id}
+                className="flex items-center gap-3 px-3 py-3 active:bg-muted/50"
+                onClick={() => openDetail(contact.id)}
+              >
+                {canEdit && (
+                  <span onClick={(e) => e.stopPropagation()} className="flex">
+                    <Checkbox
+                      checked={selected.has(contact.id)}
+                      onCheckedChange={() => toggleSelect(contact.id)}
+                      aria-label={t('selectContact', { name: contact.name || contact.phone })}
+                    />
+                  </span>
+                )}
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary/15 text-sm font-semibold text-primary">
+                  {(contact.name || contact.phone || '?').replace(/^\+/, '').charAt(0).toUpperCase()}
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-sm font-medium text-foreground">
+                    {contact.name || <span className="italic text-muted-foreground">{t('unnamed')}</span>}
+                  </span>
+                  <span className="block truncate font-mono text-xs text-muted-foreground">
+                    {contact.phone}
+                  </span>
+                  {contact.tags && contact.tags.length > 0 && (
+                    <span className="mt-1 flex flex-wrap gap-1">
+                      {contact.tags.slice(0, 2).map((tag) => (
+                        <span
+                          key={tag.id}
+                          className="inline-flex max-w-28 items-center truncate rounded-full px-2 py-0.5 text-[10px] font-medium"
+                          style={{ backgroundColor: tag.color + '20', color: tag.color }}
+                        >
+                          {tag.name}
+                        </span>
+                      ))}
+                      {contact.tags.length > 2 && (
+                        <span className="text-[10px] text-muted-foreground">
+                          +{contact.tags.length - 2}
+                        </span>
+                      )}
+                    </span>
+                  )}
+                </span>
+                <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+
+      {/* Table (tablets and up) */}
+      <div className="hidden rounded-lg border border-border overflow-hidden md:block">
         <Table>
           <TableHeader>
             <TableRow className="border-border hover:bg-transparent">
@@ -664,6 +728,7 @@ export default function ContactsPage() {
                     })}
                   </TableCell>
                   <TableCell>
+                    {canEdit && (
                     <DropdownMenu>
                       <DropdownMenuTrigger
                         render={
@@ -704,6 +769,7 @@ export default function ContactsPage() {
                         </DropdownMenuItem>
                       </DropdownMenuContent>
                     </DropdownMenu>
+                    )}
                   </TableCell>
                 </TableRow>
               ))
@@ -714,7 +780,7 @@ export default function ContactsPage() {
 
       {/* Pagination */}
       {totalPages > 1 && (
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="text-xs text-muted-foreground">
             {t('showingPagination', {
               start: page * PAGE_SIZE + 1,

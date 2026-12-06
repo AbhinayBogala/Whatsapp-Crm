@@ -55,7 +55,7 @@ function OrdersInner() {
   const t = useTranslations("Orders");
   const router = useRouter();
   const params = useSearchParams();
-  const canAct = useCan("send-messages");
+  const canAct = useCan("manage-workspace");
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);

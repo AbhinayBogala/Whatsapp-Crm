@@ -81,7 +81,17 @@ export function canEditSettings(role: AccountRole): boolean {
 }
 
 /**
- * Owner / admin / agent: write operational data — send messages,
+ * Owner / admin: change workspace data outside the inbox — contacts,
+ * deals, broadcasts, automations, flows, quick replies, WhatsApp links,
+ * orders and payment links. Agents only chat (migration 078).
+ */
+export function canManageWorkspace(role: AccountRole): boolean {
+  return hasMinRole(role, "admin");
+}
+
+/**
+ * Owner / admin / agent: chat in the inbox (reply, react, notes,
+ * assign, snooze). Was "write operational data" before migration 078 — send messages,
  * create contacts, move deals, run broadcasts, edit automations.
  * Viewers are read-only.
  */

@@ -3,6 +3,8 @@
 import { Suspense, useMemo } from "react"
 import { useSearchParams } from "next/navigation"
 
+import { WorkspaceEditGate } from "@/components/auth/workspace-edit-gate"
+
 import {
   AutomationBuilder,
   type BuilderInitial,
@@ -17,9 +19,11 @@ import type { AutomationStepType, AutomationTriggerType } from "@/types"
 // component reads the `?template=` query string.
 export default function NewAutomationPage() {
   return (
-    <Suspense fallback={null}>
-      <NewAutomationPageInner />
-    </Suspense>
+    <WorkspaceEditGate backHref="/automations">
+      <Suspense fallback={null}>
+        <NewAutomationPageInner />
+      </Suspense>
+    </WorkspaceEditGate>
   )
 }
 

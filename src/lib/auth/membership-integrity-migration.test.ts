@@ -60,7 +60,13 @@ describe("account membership integrity migrations", () => {
     expect(latestFunctionBody("enforce_conversation_assignee_membership")).toMatch(membershipCheck);
   });
 
-  it("restricts media writes to agents and above", () => {
+  // Chat attachments are part of chatting, so agents keep them; flow
+  // media belongs to flows, which only owners and admins edit (078).
+  it("restricts chat media writes to agents and above, flow media to admins", () => {
+    const expected: Record<string, string> = {
+      "chat media": "p.account_role IN ('owner', 'admin', 'agent')",
+      "flow media": "p.account_role IN ('owner', 'admin')",
+    };
     for (const bucket of ["chat media", "flow media"]) {
       for (const verb of ["upload", "update", "delete"]) {
         const policy = `Members can ${verb} ${bucket}`;
@@ -70,7 +76,7 @@ describe("account membership integrity migrations", () => {
         expect(latest, policy).toBeDefined();
         const start = latest!.sql.indexOf(`CREATE POLICY "${policy}"`);
         const statement = latest!.sql.slice(start, latest!.sql.indexOf(";", start));
-        expect(statement, policy).toContain("p.account_role IN ('owner', 'admin', 'agent')");
+        expect(statement, policy).toContain(expected[bucket]);
       }
     }
   });

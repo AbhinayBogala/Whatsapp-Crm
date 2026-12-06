@@ -52,7 +52,7 @@ export default function PipelinesPage() {
   const tGate = useTranslations("GatedButton");
   const supabase = createClient();
   const canEditSettings = useCan("edit-settings");
-  const canCreateDeals = useCan("send-messages");
+  const canCreateDeals = useCan("manage-workspace");
   const { accountId } = useAuth();
 
   const [pipelines, setPipelines] = useState<Pipeline[]>([]);

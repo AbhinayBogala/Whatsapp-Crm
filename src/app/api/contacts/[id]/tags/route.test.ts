@@ -56,13 +56,13 @@ beforeEach(() => {
 });
 
 describe('/api/contacts/[id]/tags', () => {
-  it('requires an agent and dispatches a newly-added tag', async () => {
+  it('requires an admin (agents only chat) and dispatches a newly-added tag', async () => {
     mocks.add.mockResolvedValue({ added: true, dispatched: true });
 
     const response = await POST(request('POST', { tag_id: 'tag-1' }), params);
 
     expect(response.status).toBe(200);
-    expect(mocks.requireRole).toHaveBeenCalledWith('agent');
+    expect(mocks.requireRole).toHaveBeenCalledWith('admin');
     expect(mocks.add).toHaveBeenCalledWith({
       db: context.supabase,
       accountId: 'account-1',

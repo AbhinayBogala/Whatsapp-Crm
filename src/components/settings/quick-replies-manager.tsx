@@ -16,6 +16,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { SettingsPanelHead } from "./settings-panel-head";
+import { useCan } from "@/hooks/use-can";
 import {
   InteractiveBuilder,
   blankButtonsPayload,
@@ -45,6 +46,9 @@ function emptyDraft(): DraftState {
 
 export function QuickRepliesManager() {
   const t = useTranslations("Settings.quickReplies");
+  // Shared quick replies are set up by owners and admins; agents use them
+  // in chat (migration 078).
+  const canManage = useCan("manage-workspace");
   const [items, setItems] = useState<QuickReply[]>([]);
   const [loading, setLoading] = useState(true);
   const [draft, setDraft] = useState<DraftState | null>(null);
@@ -131,10 +135,12 @@ export function QuickRepliesManager() {
         title={t("title")}
         description={t("description")}
         action={
-          <Button onClick={openCreate}>
-            <Plus className="mr-1 h-4 w-4" />
-            {t("new")}
-          </Button>
+          canManage ? (
+            <Button onClick={openCreate}>
+              <Plus className="mr-1 h-4 w-4" />
+              {t("new")}
+            </Button>
+          ) : undefined
         }
       />
 
@@ -166,6 +172,7 @@ export function QuickRepliesManager() {
                     : qr.content_text}
                 </p>
               </div>
+              {canManage && (
               <div className="flex shrink-0 gap-1">
                 <Button variant="ghost" size="icon-sm" onClick={() => openEdit(qr)}>
                   <Pencil className="h-4 w-4" />
@@ -179,6 +186,7 @@ export function QuickRepliesManager() {
                   <Trash2 className="h-4 w-4" />
                 </Button>
               </div>
+              )}
             </li>
           ))}
         </ul>

@@ -5,6 +5,7 @@ import {
   canDeleteAccount,
   canEditSettings,
   canManageMembers,
+  canManageWorkspace,
   canSendMessages,
   canTransferOwnership,
   canViewOnly,
@@ -20,6 +21,7 @@ export type CanAction =
   | "manage-members"
   | "edit-settings"
   | "send-messages"
+  | "manage-workspace"
   | "view-only"
   | "delete-account"
   | "transfer-ownership";
@@ -48,6 +50,8 @@ export function useCan(action: CanAction): boolean {
       return canEditSettings(accountRole);
     case "send-messages":
       return canSendMessages(accountRole);
+    case "manage-workspace":
+      return canManageWorkspace(accountRole);
     case "view-only":
       return canViewOnly(accountRole);
     case "delete-account":

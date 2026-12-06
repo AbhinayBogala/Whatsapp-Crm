@@ -2229,7 +2229,8 @@
       "embeddedPinInvalid": "The PIN must be exactly 6 digits.",
       "embeddedPinTitle": "Your two-step verification PIN",
       "embeddedPinBody": "Save this PIN now — it is not stored and will not be shown again. You will need it to register this number again.",
-      "credentialsLockedHint": "Locked because these details are verified. To change them, use Reset configuration."
+      "credentialsLockedHint": "Locked because these details are verified. Only the business owner can reset the configuration to change them.",
+      "resetOwnerOnly": "Only the business owner can reset the configuration. Ask them to do it."
     },
     "sections": {
       "overview": "Overview",
@@ -4289,5 +4290,12 @@
     "reminderSchedule": "Unpaid customers get a reminder {h1} h and {h2} h after the payment link is sent.",
     "reminderMovedUp": "The second reminder must come after the first, so it goes at {h2} h.",
     "reminderAfterExpiry": "The link expires after {expiry} h; a reminder due after that is not sent."
+  },
+  "Common": {
+    "viewOnly": {
+      "title": "View only",
+      "body": "Only the business owner and admins can create or change this. You can still see everything.",
+      "back": "Go back"
+    }
   }
 }

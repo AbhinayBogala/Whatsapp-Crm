@@ -54,7 +54,7 @@ const EMPTY_DRAFT: Draft = { id: null, name: "", phone: "", message: "", tag_id:
 export default function LinksPage() {
   const t = useTranslations("WaLinks");
   const { accountId, user } = useAuth();
-  const canEdit = useCan("send-messages");
+  const canEdit = useCan("manage-workspace");
   const [links, setLinks] = useState<WaLink[] | null>(null);
   const [tags, setTags] = useState<Tag[]>([]);
   const [defaultPhone, setDefaultPhone] = useState("");

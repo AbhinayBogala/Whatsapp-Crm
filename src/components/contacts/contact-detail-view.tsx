@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import { addContactTag, deleteContactTag } from '@/lib/contacts/tag-api';
 import { useAuth } from '@/hooks/use-auth';
+import { useCan } from '@/hooks/use-can';
 import { formatCurrency } from '@/lib/currency';
 import { toast } from 'sonner';
 import type { Contact, Tag, ContactNote, CustomField, Deal, MessageTemplate } from '@/types';
@@ -59,6 +60,9 @@ export function ContactDetailView({
   const t = useTranslations('Contacts.detailView');
   const supabase = createClient();
   const { accountId, defaultCurrency } = useAuth();
+  // Only owners and admins change contacts; agents (who only chat) and
+  // viewers see everything read-only.
+  const canManage = useCan('manage-workspace');
 
   const [contact, setContact] = useState<Contact | null>(null);
   const [loading, setLoading] = useState(false);
@@ -497,7 +501,7 @@ export function ContactDetailView({
 
               {/* Details Tab */}
               <TabsContent value="details" className="flex-1 overflow-y-auto px-4 py-3">
-                <div className="space-y-3">
+                <fieldset disabled={!canManage} className="space-y-3 disabled:opacity-90">
                   <div className="space-y-1.5">
                     <Label className="text-muted-foreground text-xs">{t('name')}</Label>
                     <Input
@@ -532,6 +536,7 @@ export function ContactDetailView({
                       className="bg-muted border-border text-foreground h-8 text-sm"
                     />
                   </div>
+                  {canManage && (
                   <Button
                     onClick={saveDetails}
                     disabled={savingDetails}
@@ -545,8 +550,9 @@ export function ContactDetailView({
                     )}
                     {t('saveChangesBtn')}
                   </Button>
+                  )}
                   {contactId && <OptOutControl contactId={contactId} className="mt-2" />}
-                </div>
+                </fieldset>
               </TabsContent>
 
               {/* Tags Tab */}
@@ -567,7 +573,7 @@ export function ContactDetailView({
                           <button
                             key={tag.id}
                             onClick={() => toggleTag(tag.id)}
-                            disabled={savingTags}
+                            disabled={savingTags || !canManage}
                             className={`inline-flex items-center rounded-full px-3 py-1 text-xs font-medium transition-all cursor-pointer ${
                               selected
                                 ? 'ring-2 ring-primary ring-offset-1 ring-offset-border'
@@ -590,6 +596,7 @@ export function ContactDetailView({
 
               {/* Notes Tab */}
               <TabsContent value="notes" className="flex-1 flex flex-col min-h-0 px-4 py-3">
+                {canManage && (
                 <div className="space-y-2 mb-3">
                   <Textarea
                     value={newNote}
@@ -611,6 +618,7 @@ export function ContactDetailView({
                     {t('notesTab.save')}
                   </Button>
                 </div>
+                )}
 
                 <div className="flex-1 overflow-y-auto space-y-2">
                   {loadingNotes ? (
@@ -631,12 +639,14 @@ export function ContactDetailView({
                           <p className="text-sm text-muted-foreground whitespace-pre-wrap flex-1">
                             {note.note_text}
                           </p>
+                          {canManage && (
                           <button
                             onClick={() => deleteNote(note.id)}
                             className="opacity-0 group-hover:opacity-100 text-muted-foreground hover:text-red-400 transition-all cursor-pointer shrink-0"
                           >
                             <Trash2 className="size-3.5" />
                           </button>
+                          )}
                         </div>
                         <p className="text-xs text-muted-foreground mt-1.5">
                           {new Date(note.created_at).toLocaleDateString('en-US', {
@@ -664,7 +674,7 @@ export function ContactDetailView({
                     {t('noCustomFields')}
                   </p>
                 ) : (
-                  <div className="space-y-3">
+                  <fieldset disabled={!canManage} className="space-y-3">
                     {customFields.map((field) => (
                       <div key={field.id} className="space-y-1.5">
                         <Label className="text-muted-foreground text-xs capitalize">
@@ -683,6 +693,7 @@ export function ContactDetailView({
                         />
                       </div>
                     ))}
+                    {canManage && (
                     <Button
                       onClick={saveCustomFields}
                       disabled={savingCustom}
@@ -696,7 +707,8 @@ export function ContactDetailView({
                       )}
                       {t('saveCustomFieldsBtn')}
                     </Button>
-                  </div>
+                    )}
+                  </fieldset>
                 )}
               </TabsContent>
 

@@ -2229,7 +2229,8 @@
       "embeddedPinInvalid": "El PIN debe tener exactamente 6 dígitos.",
       "embeddedPinTitle": "Tu PIN de verificación en dos pasos",
       "embeddedPinBody": "Guarda este PIN ahora: no se almacena y no se volverá a mostrar. Lo necesitarás para registrar este número de nuevo.",
-      "credentialsLockedHint": "Bloqueado porque estos datos están verificados. Para cambiarlos, usa Restablecer configuración."
+      "credentialsLockedHint": "Bloqueado porque estos datos están verificados. Solo el propietario del negocio puede restablecer la configuración para cambiarlos.",
+      "resetOwnerOnly": "Solo el propietario del negocio puede restablecer la configuración. Pídeselo."
     },
     "sections": {
       "overview": "Resumen",
@@ -4289,5 +4290,12 @@
     "reminderSchedule": "Los clientes que no han pagado reciben un recordatorio {h1} h y {h2} h después de enviar el enlace de pago.",
     "reminderMovedUp": "El segundo recordatorio debe ir después del primero, así que se envía a las {h2} h.",
     "reminderAfterExpiry": "El enlace caduca a las {expiry} h; un recordatorio posterior no se envía."
+  },
+  "Common": {
+    "viewOnly": {
+      "title": "Solo lectura",
+      "body": "Solo el propietario y los administradores pueden crear o cambiar esto. Aún puedes verlo todo.",
+      "back": "Volver"
+    }
   }
 }

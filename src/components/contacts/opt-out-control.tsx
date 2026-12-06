@@ -7,6 +7,7 @@ import { useTranslations } from "next-intl";
 
 import { createClient } from "@/lib/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
+import { canManageWorkspace } from "@/lib/auth/roles";
 import { cn } from "@/lib/utils";
 
 interface OptOutState {
@@ -33,7 +34,9 @@ export function OptOutControl({
   compact?: boolean;
 }) {
   const t = useTranslations("OptOut");
-  const { canSendMessages } = useAuth();
+  const { accountRole } = useAuth();
+  // Contact settings are for owners and admins (agents only chat).
+  const canSendMessages = !!accountRole && canManageWorkspace(accountRole);
   const [state, setState] = useState<OptOutState | null>(null);
   const [saving, setSaving] = useState(false);
 

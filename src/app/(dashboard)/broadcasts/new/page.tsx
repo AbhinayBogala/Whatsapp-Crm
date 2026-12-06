@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 import { useAuth } from '@/hooks/use-auth';
+import { WorkspaceEditGate } from '@/components/auth/workspace-edit-gate';
 import { toast } from 'sonner';
 import { MessageTemplate } from '@/types';
 import { Step1ChooseTemplate } from '@/components/broadcasts/step1-choose-template';
@@ -26,6 +27,14 @@ const steps = [
 ] as const;
 
 export default function NewBroadcastPage() {
+  return (
+    <WorkspaceEditGate backHref="/broadcasts">
+      <NewBroadcastPageInner />
+    </WorkspaceEditGate>
+  );
+}
+
+function NewBroadcastPageInner() {
   const router = useRouter();
   const t = useTranslations('Broadcasts.new');
   const { accountId } = useAuth();

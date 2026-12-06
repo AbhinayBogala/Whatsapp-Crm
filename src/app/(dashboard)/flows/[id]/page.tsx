@@ -9,6 +9,7 @@ import { useTranslations } from "next-intl";
 
 import { FlowEditorShell } from "@/components/flows/flow-editor-shell";
 import type { FlowRow, FlowNodeRow } from "@/lib/flows/types";
+import { WorkspaceEditGate } from "@/components/auth/workspace-edit-gate";
 
 /**
  * Flow editor shell.
@@ -23,6 +24,14 @@ import type { FlowRow, FlowNodeRow } from "@/lib/flows/types";
  * "Flow not found" state below.
  */
 export default function FlowEditorPage() {
+  return (
+    <WorkspaceEditGate backHref="/flows">
+      <FlowEditorPageInner />
+    </WorkspaceEditGate>
+  );
+}
+
+function FlowEditorPageInner() {
   const router = useRouter();
   const params = useParams<{ id: string }>();
   const t = useTranslations("Flows.edit");

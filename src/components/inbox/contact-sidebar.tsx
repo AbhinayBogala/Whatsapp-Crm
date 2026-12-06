@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
+import { useCan } from "@/hooks/use-can";
 import type { Contact, Deal, ContactNote, Tag } from "@/types";
 import {
   Phone,
@@ -30,6 +31,9 @@ export function ContactSidebar({ contact }: ContactSidebarProps) {
   const tThread = useTranslations("Inbox.messageThread");
 
   const { accountId } = useAuth();
+  // Contact notes are workspace data: owners and admins write them, agents
+  // (who only chat) and viewers read them.
+  const canManage = useCan("manage-workspace");
   const [copied, setCopied] = useState(false);
   const [deals, setDeals] = useState<Deal[]>([]);
   const [notes, setNotes] = useState<ContactNote[]>([]);
@@ -270,6 +274,7 @@ export function ContactSidebar({ contact }: ContactSidebarProps) {
               {tSidebar("notes")}
             </div>
             <div className="mt-2">
+              {canManage && (
               <div className="flex gap-2">
                 <textarea
                   value={newNote}
@@ -287,6 +292,7 @@ export function ContactSidebar({ contact }: ContactSidebarProps) {
                   <Plus className="h-3 w-3" />
                 </Button>
               </div>
+              )}
 
               <div className="mt-2 space-y-2">
                 {notes.map((note) => (

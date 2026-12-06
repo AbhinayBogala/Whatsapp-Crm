@@ -12,8 +12,21 @@ import {
   type ServerStepNode,
 } from "@/components/automations/automation-builder"
 import type { AutomationTriggerType } from "@/types"
+import { WorkspaceEditGate } from "@/components/auth/workspace-edit-gate"
 
 export default function EditAutomationPage({
+  params,
+}: {
+  params: Promise<{ id: string }>
+}) {
+  return (
+    <WorkspaceEditGate backHref="/automations">
+      <EditAutomationPageInner params={params} />
+    </WorkspaceEditGate>
+  )
+}
+
+function EditAutomationPageInner({
   params,
 }: {
   params: Promise<{ id: string }>

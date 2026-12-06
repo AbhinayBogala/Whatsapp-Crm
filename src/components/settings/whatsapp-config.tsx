@@ -77,6 +77,7 @@ export function WhatsAppConfig() {
     loading: authLoading,
     profileLoading,
     canEditSettings,
+    isOwner,
   } = useAuth();
 
   const [loading, setLoading] = useState(true);
@@ -626,6 +627,9 @@ export function WhatsAppConfig() {
                 <AlertDescription className="text-amber-100/80 text-sm">
                   {statusMessage}
                 </AlertDescription>
+                {!isOwner ? (
+                  <p className="mt-3 text-sm text-amber-100/80">{t('resetOwnerOnly')}</p>
+                ) : (
                 <Button
                   onClick={handleReset}
                   disabled={resetting}
@@ -644,6 +648,7 @@ export function WhatsAppConfig() {
                     </>
                   )}
                 </Button>
+                )}
               </div>
             </div>
           </Alert>
@@ -830,8 +835,9 @@ export function WhatsAppConfig() {
                 name="wa-phone-number-id"
                 placeholder={t('phoneNumberIdPlaceholder')}
                 value={phoneNumberId}
+                disabled={credentialsLocked}
                 onChange={(e) => setPhoneNumberId(e.target.value)}
-                className="bg-muted border-border text-foreground placeholder:text-muted-foreground"
+                className="bg-muted border-border text-foreground placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-70"
               />
             </div>
 
@@ -841,8 +847,9 @@ export function WhatsAppConfig() {
                 name="wa-business-account-id"
                 placeholder={t('wabaIdPlaceholder')}
                 value={wabaId}
+                disabled={credentialsLocked}
                 onChange={(e) => setWabaId(e.target.value)}
-                className="bg-muted border-border text-foreground placeholder:text-muted-foreground"
+                className="bg-muted border-border text-foreground placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-70"
               />
             </div>
 
@@ -935,10 +942,11 @@ export function WhatsAppConfig() {
                 maxLength={6}
                 placeholder={t('pinPlaceholder')}
                 value={pin}
+                disabled={credentialsLocked}
                 onChange={(e) =>
                   setPin(e.target.value.replace(/\D/g, '').slice(0, 6))
                 }
-                className="bg-muted border-border text-foreground placeholder:text-muted-foreground tracking-widest"
+                className="bg-muted border-border text-foreground placeholder:text-muted-foreground tracking-widest disabled:cursor-not-allowed disabled:opacity-70"
               />
               <p className="text-xs text-muted-foreground leading-relaxed">
                 <span dangerouslySetInnerHTML={{ __html: t('pinHint') }} />
@@ -1018,7 +1026,8 @@ export function WhatsAppConfig() {
         <div className="flex flex-wrap gap-3">
           <Button
             onClick={handleSave}
-            disabled={saving || accessBlocked}
+            disabled={saving || accessBlocked || credentialsLocked}
+            title={credentialsLocked ? t('credentialsLockedHint') : undefined}
             className="bg-primary hover:bg-primary/90 text-primary-foreground"
           >
             {saving ? (
@@ -1048,7 +1057,7 @@ export function WhatsAppConfig() {
               </>
             )}
           </Button>
-          {config && (
+          {config && isOwner && (
             <Button
               variant="outline"
               onClick={handleReset}
