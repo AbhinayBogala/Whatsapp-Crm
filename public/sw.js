@@ -69,12 +69,15 @@ self.addEventListener("push", (event) => {
   try {
     data = event.data ? event.data.json() : {};
   } catch {
-    data = { title: "DevilX Connect", body: event.data ? event.data.text() : "" };
+    data = { title: event.data ? event.data.text() : "", body: "" };
   }
 
-  const title = data.title || "DevilX Connect";
+  // Only what was sent: the title, and the message under it. No app name
+  // added here (the phone shows its own app label above, which a website
+  // cannot change). Without a title, the message itself becomes the title.
+  const title = data.title || data.body || "";
   const options = {
-    body: data.body || "",
+    body: data.title ? data.body || "" : "",
     icon: "/icons/icon-192.png",
     badge: "/icons/badge-96.png",
     // One notification per chat: a newer message replaces the older one.

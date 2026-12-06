@@ -182,11 +182,12 @@ export function PlatformPushCard({ accounts }: { accounts: PlatformAccount[] }) 
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src="/icons/icon-192.png" alt="" className="h-9 w-9 shrink-0 rounded-lg" />
             <div className="min-w-0">
-              <p className="flex items-baseline justify-between gap-2 text-[11px] text-muted-foreground">
-                <span>DevilX Connect</span>
-                <span>{t("now")}</span>
+              <p className="flex items-baseline justify-between gap-2">
+                <span className="min-w-0 truncate text-sm font-semibold">
+                  {title.trim() || t("titlePlaceholder")}
+                </span>
+                <span className="shrink-0 text-[11px] text-muted-foreground">{t("now")}</span>
               </p>
-              <p className="truncate text-sm font-semibold">{title.trim() || t("titlePlaceholder")}</p>
               <p className="line-clamp-3 break-words text-sm text-muted-foreground">
                 {body.trim() || t("messagePlaceholder")}
               </p>
