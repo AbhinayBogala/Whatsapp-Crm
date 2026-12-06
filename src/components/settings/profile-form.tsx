@@ -50,7 +50,45 @@ export function ProfileForm() {
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [removeAvatar, setRemoveAvatar] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [emailChangePending, setEmailChangePending] = useState(false);
+  // The new address waiting for confirmation, if any. Comes from Supabase
+  // Auth (user.new_email), so it survives a reload.
+  const [pendingEmail, setPendingEmail] = useState<string | null>(null);
+  useEffect(() => {
+    setPendingEmail(user?.new_email ?? null);
+  }, [user?.new_email]);
+
+  // Once a change is confirmed, Supabase Auth holds the new address but the
+  // profile may still hold the old one. Line them up when Settings opens
+  // (migration 076 also does this in the database), and refresh the session
+  // so this tab sees the confirmed address.
+  useEffect(() => {
+    if (!user?.id) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await fetch('/api/profile/email', { method: 'POST' });
+        if (!res.ok || cancelled) return;
+        const data = (await res.json()) as {
+          email: string | null;
+          pendingEmail: string | null;
+          updated: boolean;
+        };
+        if (cancelled) return;
+        setPendingEmail(data.pendingEmail);
+        if (data.updated || (data.email && data.email !== user.email)) {
+          await supabase.auth.refreshSession();
+          await refreshProfile();
+        }
+      } catch {
+        // Offline or similar: the form still works with what we have.
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+    // Once per signed-in user, when Settings opens.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.id]);
 
   // Seed form state once the profile loads.
   useEffect(() => {
@@ -159,15 +197,15 @@ export function ProfileForm() {
       }
 
       // Email change goes through Supabase Auth, which emails a
-      // confirmation to both the old and new addresses. We don't
-      // touch profiles.email — Supabase will push the change there
-      // after the user clicks the link (handled by the handle_new_user
-      // trigger pattern in production deployments).
+      // confirmation link (to both the old and new address when "secure
+      // email change" is on). profiles.email follows once it's confirmed:
+      // migration 076's trigger, or /api/profile/email when Settings opens.
       let emailSent = false;
       if (trimmedEmail.toLowerCase() !== profile.email.toLowerCase()) {
-        const { error: emailError } = await supabase.auth.updateUser({
-          email: trimmedEmail,
-        });
+        const { error: emailError } = await supabase.auth.updateUser(
+          { email: trimmedEmail },
+          { emailRedirectTo: `${window.location.origin}/auth/callback?next=/settings` },
+        );
         if (emailError) {
           // Partial success: name/avatar saved but email didn't.
           toast.success(t('profileSaved'));
@@ -179,7 +217,7 @@ export function ProfileForm() {
         emailSent = true;
       }
 
-      setEmailChangePending(emailSent);
+      if (emailSent) setPendingEmail(trimmedEmail);
       setPendingAvatar(null);
       setPreviewUrl(null);
       setRemoveAvatar(false);
@@ -297,13 +335,13 @@ export function ProfileForm() {
               disabled={saving}
               required
             />
-            {emailChangePending && (
+            {pendingEmail && pendingEmail.toLowerCase() !== (profile?.email ?? '').toLowerCase() && (
               <p className="flex items-start gap-2 rounded-md border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-700 dark:text-amber-300">
                 <Mail className="mt-0.5 size-3.5 shrink-0" />
                 <span>
                   {t.rich('emailChangeHint', { 
                     oldEmail: profile?.email || '', 
-                    newEmail: email,
+                    newEmail: pendingEmail,
                     bold: (chunks: React.ReactNode) => <strong>{chunks}</strong>
                   })}
                 </span>

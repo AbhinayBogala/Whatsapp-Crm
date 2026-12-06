@@ -98,6 +98,17 @@ describe('GET /auth/callback', () => {
     expect(res.headers.get('location')).toBe('/login?error=link_invalid');
   });
 
+  it('sends the first link of a secure email change on to next', async () => {
+    const res = await GET(
+      request(
+        'message=Confirmation+link+accepted.+Please+proceed+to+confirm+link+sent+to+the+other+email&next=%2Fsettings',
+      ),
+    );
+
+    expect(mocks.createClient).not.toHaveBeenCalled();
+    expect(res.headers.get('location')).toBe('/settings');
+  });
+
   it('emits a relative Location so the redirect works behind a reverse proxy', async () => {
     const res = await GET(request('code=abc&next=%2Fjoin%2Ftoken-1'));
     expect(res.headers.get('location')).toBe('/join/token-1');

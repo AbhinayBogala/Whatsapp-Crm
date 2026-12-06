@@ -79,6 +79,20 @@ export const RAIL_GROUPS: { label: string | null; group: SectionMeta['group'] }[
   { label: 'Workspace', group: 'workspace' },
 ];
 
+/**
+ * Sections only owners and admins may open. Agents and viewers don't see
+ * them in the rail or the overview, and a link to one lands on Overview.
+ * The WhatsApp connection holds the business's Meta access, so it is
+ * admin-only end to end (/api/whatsapp/config refuses others too).
+ */
+export const ADMIN_ONLY_SECTIONS: ReadonlySet<SettingsSection> = new Set<SettingsSection>([
+  'whatsapp',
+]);
+
+export function canOpenSection(section: SettingsSection, isAdmin: boolean): boolean {
+  return isAdmin || !ADMIN_ONLY_SECTIONS.has(section);
+}
+
 function isSection(value: string | null): value is SettingsSection {
   return !!value && (SETTINGS_SECTIONS as readonly string[]).includes(value);
 }

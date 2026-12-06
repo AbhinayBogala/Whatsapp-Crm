@@ -51,6 +51,12 @@ export async function GET(request: Request) {
   }
 
   const link = parseEmailLink(searchParams);
+  // Secure email change: the first of the two confirmation links comes
+  // back with only `message` ("…proceed to confirm link sent to the other
+  // email"). It worked; there's no session to exchange.
+  if (!link && searchParams.get('message')) {
+    return relativeRedirect(next);
+  }
   if (!link) {
     return relativeRedirect(loginFailurePath('link_invalid'));
   }

@@ -93,35 +93,65 @@ function ModeCard({
   const t = useTranslations("Settings.appearance");
   const isLight = mode === "light";
   const Icon = isLight ? Sun : Moon;
+  const label = t(isLight ? "light" : "dark");
   return (
     <button
       type="button"
       role="radio"
       onClick={onPick}
       aria-checked={isActive}
-      aria-label={t("useMode", { mode })}
+      aria-label={t("useMode", { mode: label })}
       className={cn(
-        "flex items-center gap-3 rounded-lg border bg-card p-4 text-left transition-colors",
+        "flex min-w-0 flex-col gap-3 rounded-xl border bg-card p-3 text-left transition-colors sm:p-4",
         isActive
           ? "border-primary/60 ring-2 ring-primary/40"
-          : "border-border hover:border-border hover:bg-muted/40",
+          : "border-border hover:bg-muted/40",
       )}
     >
+      {/* A small picture of the app in this mode. Fixed colours on
+          purpose: it shows the other mode, not the current one. */}
       <span
         aria-hidden
-        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-muted text-foreground"
+        className={cn(
+          "flex h-16 w-full gap-1.5 overflow-hidden rounded-lg border p-2 sm:h-20",
+          isLight ? "border-zinc-200 bg-white" : "border-zinc-800 bg-zinc-950",
+        )}
       >
-        <Icon className="h-4 w-4" />
-      </span>
-      <span className="flex-1 text-sm font-semibold capitalize text-foreground">
-        {mode}
-      </span>
-      {isActive && (
-        <span className="inline-flex items-center gap-1 rounded-full bg-primary/15 px-2 py-0.5 text-[11px] font-medium text-primary">
-          <Check className="h-3 w-3" />
-          {t("active")}
+        <span
+          className={cn(
+            "w-1/4 rounded",
+            isLight ? "bg-zinc-100" : "bg-zinc-900",
+          )}
+        />
+        <span className="flex flex-1 flex-col gap-1.5">
+          <span
+            className={cn("h-2 w-3/4 rounded-full", isLight ? "bg-zinc-200" : "bg-zinc-800")}
+          />
+          <span className="h-2 w-1/2 rounded-full bg-primary/70" />
+          <span
+            className={cn("h-2 w-2/3 rounded-full", isLight ? "bg-zinc-200" : "bg-zinc-800")}
+          />
         </span>
-      )}
+      </span>
+
+      <span className="flex min-w-0 items-center gap-2">
+        <Icon className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+        <span className="min-w-0 flex-1 truncate text-sm font-semibold text-foreground">
+          {label}
+        </span>
+        <span
+          aria-hidden
+          className={cn(
+            "flex size-5 shrink-0 items-center justify-center rounded-full border transition-colors",
+            isActive
+              ? "border-primary bg-primary text-primary-foreground"
+              : "border-muted-foreground/40",
+          )}
+        >
+          {isActive && <Check className="size-3" />}
+        </span>
+        {isActive && <span className="sr-only">{t("active")}</span>}
+      </span>
     </button>
   );
 }

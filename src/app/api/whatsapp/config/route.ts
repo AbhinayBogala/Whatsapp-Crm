@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
+import { hasMinRole, isAccountRole } from '@/lib/auth/roles'
 import { createClient as createAdminClient } from '@supabase/supabase-js'
 import {
   ForbiddenError,
@@ -129,6 +130,18 @@ export async function GET() {
         },
         { status: 200 },
       )
+    }
+
+    // Only owners and admins see the WhatsApp connection (Settings →
+    // WhatsApp is hidden from agents and viewers too).
+    const { data: me } = await supabase
+      .from('profiles')
+      .select('account_role')
+      .eq('user_id', user.id)
+      .maybeSingle()
+    const role = me?.account_role
+    if (!isAccountRole(role) || !hasMinRole(role, 'admin')) {
+      return NextResponse.json({ error: 'Only owners and admins can view the WhatsApp settings' }, { status: 403 })
     }
 
     const { data: config, error: configError } = await supabase

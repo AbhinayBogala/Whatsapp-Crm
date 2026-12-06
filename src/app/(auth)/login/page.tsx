@@ -49,7 +49,9 @@ function LoginPageInner() {
       ? t("linkExpired")
       : linkError === "link_invalid"
         ? t("linkInvalid")
-        : null;
+        : linkError === "signed_out_everywhere"
+          ? t("signedOutEverywhere")
+          : null;
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");

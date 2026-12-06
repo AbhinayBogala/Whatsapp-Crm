@@ -59,7 +59,7 @@ async function readStatus(accountId: string): Promise<Status | null> {
 export function WhatsAppHealthChip() {
   const t = useTranslations('Dashboard.overview.health')
   const format = useFormatter()
-  const { accountId } = useAuth()
+  const { accountId, canEditSettings } = useAuth()
 
   const cached = accountId ? lastKnown.get(accountId) : undefined
   const [status, setStatus] = useState<Status | null>(cached?.status ?? null)
@@ -144,19 +144,40 @@ export function WhatsAppHealthChip() {
         ? DOT_CLASS[detail.quality]
         : DOT_CLASS.GREEN
 
+  const chipClass = cn(
+    'inline-flex h-8 max-w-full items-center gap-2 rounded-lg border px-2.5 text-xs transition-colors',
+    revoked
+      ? 'border-red-500/30 bg-red-500/10 font-medium text-red-500'
+      : 'border-border bg-card text-muted-foreground',
+  )
+  const content = (
+    <>
+      <span className={cn('size-2 shrink-0 rounded-full', dot)} aria-hidden />
+      <span className="truncate">{label}</span>
+    </>
+  )
+
+  // Only owners and admins can open the WhatsApp settings; everyone else
+  // sees the status without a way in.
+  if (!canEditSettings) {
+    return (
+      <span title={revoked ? t('revokedTitle') : t('title')} className={chipClass}>
+        {content}
+      </span>
+    )
+  }
+
   return (
     <Link
       href="/settings?tab=whatsapp"
       title={revoked ? t('revokedTitle') : t('title')}
       className={cn(
-        'inline-flex h-8 max-w-full items-center gap-2 rounded-lg border px-2.5 text-xs transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
-        revoked
-          ? 'border-red-500/30 bg-red-500/10 font-medium text-red-500'
-          : 'border-border bg-card text-muted-foreground hover:text-foreground',
+        chipClass,
+        'focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
+        !revoked && 'hover:text-foreground',
       )}
     >
-      <span className={cn('size-2 shrink-0 rounded-full', dot)} aria-hidden />
-      <span className="truncate">{label}</span>
+      {content}
     </Link>
   )
 }

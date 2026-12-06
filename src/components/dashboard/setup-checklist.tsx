@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { Check } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
+import { useAuth } from '@/hooks/use-auth'
 import { buttonVariants } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { setupSteps, type OverviewSetup } from '@/lib/dashboard/overview'
@@ -12,6 +13,9 @@ import { cn } from '@/lib/utils'
 export function SetupChecklist({ setup }: { setup: OverviewSetup }) {
   const t = useTranslations('Dashboard.overview.setup')
   const steps = setupSteps(setup)
+  // Connecting WhatsApp is for owners and admins: others see the step but
+  // get no button into the admin-only settings.
+  const { canEditSettings } = useAuth()
   const done = steps.filter((s) => s.done).length
   const nextId = steps.find((s) => !s.done)?.id
 
@@ -51,7 +55,7 @@ export function SetupChecklist({ setup }: { setup: OverviewSetup }) {
                   </p>
                   {!s.done ? <p className="text-xs text-muted-foreground">{t(`steps.${s.id}.description`)}</p> : null}
                 </div>
-                {!s.done ? (
+                {!s.done && (s.id !== 'whatsapp' || canEditSettings) ? (
                   <Link
                     href={s.href}
                     className={buttonVariants({ variant: s.id === nextId ? 'default' : 'outline', size: 'sm' })}

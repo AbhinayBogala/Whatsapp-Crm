@@ -1,6 +1,6 @@
 'use client';
 
-import { Suspense, useMemo, type ReactNode } from 'react';
+import { Suspense, useEffect, useMemo, type ReactNode } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 
@@ -23,6 +23,7 @@ import { MembersTab } from '@/components/settings/members-tab';
 import { ApiKeysSettings } from '@/components/settings/api-keys-settings';
 import { PaymentsSettings } from '@/components/settings/payments-settings';
 import {
+  canOpenSection,
   resolveSection,
   type SettingsSection,
 } from '@/components/settings/settings-sections';
@@ -46,7 +47,7 @@ export default function SettingsPage() {
 function SettingsPageInner() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { defaultCurrency } = useAuth();
+  const { defaultCurrency, canEditSettings, profileLoading } = useAuth();
   const { mode } = useTheme();
   const t = useTranslations('Settings');
 
@@ -54,7 +55,19 @@ function SettingsPageInner() {
   // section — deep-linkable, and it keeps the existing links in the
   // app sidebar/header working. Legacy tab values (tags, custom-fields)
   // resolve onto their new home; unknown/empty → the Overview landing.
-  const section = resolveSection(searchParams.get('tab'));
+  const requested = resolveSection(searchParams.get('tab'));
+  // Agents and viewers can't open admin-only sections (WhatsApp): a link
+  // to one shows Overview instead. While the role is still loading, show
+  // nothing rather than flash a panel they may not be allowed to see.
+  const allowed = canOpenSection(requested, canEditSettings);
+  const section: SettingsSection = allowed ? requested : 'overview';
+
+  useEffect(() => {
+    if (profileLoading || allowed) return;
+    const params = new URLSearchParams(searchParams.toString());
+    params.set('tab', 'overview');
+    router.replace(`/settings?${params.toString()}`, { scroll: false });
+  }, [profileLoading, allowed, searchParams, router]);
 
   const go = (next: SettingsSection) => {
     const params = new URLSearchParams(searchParams.toString());
@@ -103,8 +116,15 @@ function SettingsPageInner() {
       </div>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-[236px_minmax(0,1fr)] lg:items-start">
-        <SettingsRail active={section} onSelect={go} hints={hints} />
-        <div className="min-w-0">{panel[section]}</div>
+        <SettingsRail
+          active={section}
+          onSelect={go}
+          hints={hints}
+          isAdmin={canEditSettings}
+        />
+        <div className="min-w-0">
+          {profileLoading && !allowed ? null : panel[section]}
+        </div>
       </div>
     </div>
   );

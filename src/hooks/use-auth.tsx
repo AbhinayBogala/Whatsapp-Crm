@@ -14,6 +14,7 @@ import { createClient } from "@/lib/supabase/client";
 import type { User } from "@supabase/supabase-js";
 import { DEFAULT_CURRENCY } from "@/lib/currency";
 import { signOutPush, syncPushSubscription } from "@/lib/push/client";
+import { isSessionRevoked, isSigningOutEverywhere, tokenIssuedAt } from "@/lib/auth/session-revocation";
 import {
   canEditSettings as canEditSettingsFor,
   canManageMembers as canManageMembersFor,
@@ -388,6 +389,72 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       subscription.unsubscribe();
     };
   }, [fetchProfile]);
+
+  // "Sign out of all devices" from another device: watch this user's
+  // session_revocations row (migration 077) live, and check again whenever
+  // the app comes back to the screen. A session older than the revocation
+  // signs out here at once instead of lingering until its token expires.
+  const userId = user?.id;
+  useEffect(() => {
+    if (!userId) return;
+    const supabase = createClient();
+    let kicked = false;
+
+    const kick = async () => {
+      if (kicked || isSigningOutEverywhere()) return;
+      kicked = true;
+      await signOutPush().catch(() => undefined);
+      await supabase.auth.signOut({ scope: "local" }).catch(() => undefined);
+      // Full page load on purpose: nothing of the old session may linger.
+      // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+      window.location.href = "/login?error=signed_out_everywhere";
+    };
+
+    const check = async (revokedAt?: string | null) => {
+      let at = revokedAt;
+      if (at === undefined) {
+        const { data, error } = await supabase
+          .from("session_revocations")
+          .select("revoked_at")
+          .eq("user_id", userId)
+          .maybeSingle();
+        // Missing table (077 not run) or no row: nothing to do.
+        if (error || !data) return;
+        at = data.revoked_at as string;
+      }
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
+      if (isSessionRevoked(at, tokenIssuedAt(session?.access_token))) void kick();
+    };
+
+    void check();
+    const channel = supabase
+      .channel(`session-revocations:${userId}`)
+      .on(
+        "postgres_changes",
+        {
+          event: "*",
+          schema: "public",
+          table: "session_revocations",
+          filter: `user_id=eq.${userId}`,
+        },
+        (payload) => {
+          const row = payload.new as { revoked_at?: string } | null;
+          void check(row?.revoked_at ?? null);
+        },
+      )
+      .subscribe();
+
+    const onVisible = () => {
+      if (document.visibilityState === "visible") void check();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      document.removeEventListener("visibilitychange", onVisible);
+      void supabase.removeChannel(channel);
+    };
+  }, [userId]);
 
   const signOut = useCallback(async () => {
     const supabase = createClient();

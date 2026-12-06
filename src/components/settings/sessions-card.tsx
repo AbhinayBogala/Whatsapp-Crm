@@ -22,6 +22,7 @@ import {
   DialogFooter,
 } from '@/components/ui/dialog';
 import { useTranslations } from 'next-intl';
+import { markSigningOutEverywhere } from '@/lib/auth/session-revocation';
 
 export function SessionsCard() {
   const t = useTranslations('Settings.profile');
@@ -31,10 +32,14 @@ export function SessionsCard() {
 
   const onConfirm = async () => {
     setSigningOut(true);
+    markSigningOutEverywhere();
     try {
-      // scope: 'global' revokes every refresh token for this user
-      // across all devices; the next auth-state change on this tab
-      // triggers the usual redirect.
+      // 1. Record the moment: every other open device is watching and
+      //    signs out straight away (migration 077). Needs the session,
+      //    so it goes first. A failure here doesn't stop step 2.
+      await fetch('/api/auth/sign-out-all', { method: 'POST' }).catch(() => undefined);
+      // 2. scope: 'global' revokes every refresh token for this user, so
+      //    no device can stay signed in past its current token.
       const { error } = await supabase.auth.signOut({ scope: 'global' });
       if (error) {
         toast.error(t('signOutFailed', { message: error.message }));

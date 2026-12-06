@@ -281,8 +281,20 @@ describe('DELETE /api/whatsapp/config', () => {
 })
 
 describe('GET /api/whatsapp/config', () => {
-  it('stays readable for a viewer and never returns the token', async () => {
-    callerRole = 'viewer'
+  it.each(['viewer', 'agent'] as const)('refuses a %s: only admins see the WhatsApp setup', async (role) => {
+    callerRole = role
+    storedConfig = STORED_CONFIG
+
+    const res = await GET()
+    const body = await res.json()
+
+    expect(res.status).toBe(403)
+    expect(body.connected).toBeUndefined()
+    expect(JSON.stringify(body)).not.toContain('plaintext-token')
+  })
+
+  it('shows an admin the connection and never returns the token', async () => {
+    callerRole = 'admin'
     storedConfig = STORED_CONFIG
 
     const res = await GET()
