@@ -147,13 +147,3 @@ export function isWithinBusinessHours(
   return false;
 }
 
-/** Whether enough time has passed since the last away message. */
-export function awayMessageCooldownOver(
-  lastSentAt: string | null | undefined,
-  now: Date = new Date(),
-): boolean {
-  if (!lastSentAt) return true;
-  const last = new Date(lastSentAt).getTime();
-  if (Number.isNaN(last)) return true;
-  return now.getTime() - last >= AWAY_MESSAGE_COOLDOWN_HOURS * 60 * 60 * 1000;
-}

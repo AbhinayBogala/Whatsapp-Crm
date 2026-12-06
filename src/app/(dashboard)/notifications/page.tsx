@@ -6,7 +6,7 @@ import { createClient } from "@/lib/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { notificationsAccountFilter } from "@/lib/notifications/unread-count";
 import type { Notification } from "@/types";
-import { AlarmClock, AtSign, Bell, CalendarX, CheckCheck, Loader2, UserPlus } from "lucide-react";
+import { AlarmClock, AtSign, Bell, CalendarX, CheckCheck, Hand, Loader2, UserPlus } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -19,6 +19,7 @@ const TYPE_ICON: Record<Notification["type"], typeof Bell> = {
   mention: AtSign,
   snooze_ended: AlarmClock,
   scheduled_failed: CalendarX,
+  handoff: Hand,
 };
 
 export default function NotificationsPage() {

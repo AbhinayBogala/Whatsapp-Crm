@@ -5,6 +5,7 @@ import { retrieveKnowledge } from './knowledge'
 import { generateReply } from './generate'
 import { buildSystemPrompt } from './defaults'
 import { buildHandoffSummary } from './handoff'
+import { notifyHandoff } from '@/lib/notifications/handoff'
 import { logAiUsage } from './usage'
 import { latestUserMessage } from './query'
 import {
@@ -206,6 +207,8 @@ export async function dispatchInboundToAiReply(
           .eq('id', conversationId)
           .is('assigned_agent_id', null)
       }
+      // Tell the team a customer is waiting for a person.
+      await notifyHandoff(db, { accountId, conversationId, source: 'ai', detail: summary })
       return
     }
 

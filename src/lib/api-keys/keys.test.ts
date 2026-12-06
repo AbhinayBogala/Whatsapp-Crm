@@ -4,7 +4,6 @@ import {
   generateApiKey,
   hashApiKey,
   looksLikeApiKey,
-  timingSafeHexEqual,
 } from './keys';
 
 describe('generateApiKey', () => {
@@ -61,20 +60,5 @@ describe('looksLikeApiKey', () => {
     expect(looksLikeApiKey('')).toBe(false);
     expect(looksLikeApiKey('some-invite-token')).toBe(false);
     expect(looksLikeApiKey('wacrm_live_')).toBe(false);
-  });
-});
-
-describe('timingSafeHexEqual', () => {
-  it('is true for identical digests', () => {
-    const h = hashApiKey('wacrm_live_xyz');
-    expect(timingSafeHexEqual(h, h)).toBe(true);
-  });
-
-  it('is false for different digests', () => {
-    expect(timingSafeHexEqual(hashApiKey('a'), hashApiKey('b'))).toBe(false);
-  });
-
-  it('is false (not throwing) on length mismatch', () => {
-    expect(timingSafeHexEqual('ab', 'abcd')).toBe(false);
   });
 });

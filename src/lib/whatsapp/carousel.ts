@@ -23,7 +23,7 @@
  * values at send time, which the campaign flow doesn't collect.
  */
 
-import type { CarouselButton, CarouselCard, MessageTemplate } from '@/types';
+import type { CarouselButton, CarouselCard } from '@/types';
 import { extractVariableIndices } from './template-validators';
 
 export const CAROUSEL_LIMITS = {
@@ -341,12 +341,6 @@ export function buildCarouselSendComponent(cards: CarouselCard[]): MetaCarouselS
       return { card_index: i, components };
     }),
   };
-}
-
-export function isCarouselTemplate(
-  t: Pick<MessageTemplate, 'carousel_cards'> | null | undefined,
-): boolean {
-  return Array.isArray(t?.carousel_cards) && t!.carousel_cards!.length > 0;
 }
 
 // ── Sync from Meta ─────────────────────────────────────────────────

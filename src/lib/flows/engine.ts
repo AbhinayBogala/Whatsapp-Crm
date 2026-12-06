@@ -44,6 +44,7 @@ import { containsKeyword } from "./keyword-match";
 import { addContactTagAndDispatch } from "@/lib/contacts/tag-events";
 import { removeContactTag } from "@/lib/contacts/tag-write";
 import { checkRunTimeout, markRunTimedOut, type RunTimeoutCheck } from "./timeout";
+import { notifyHandoff } from "@/lib/notifications/handoff";
 import {
   type CollectInputNodeConfig,
   type ConditionNodeConfig,
@@ -520,6 +521,15 @@ async function executeHandoff(
     assigned_to: cfg.assign_to ?? null,
   });
   await endRun(db, run.id, "handed_off", "handoff_node");
+  // Tell the team a customer is waiting for a person.
+  if (run.conversation_id) {
+    await notifyHandoff(db, {
+      accountId: run.account_id,
+      conversationId: run.conversation_id,
+      source: "flow",
+      detail: cfg.note ?? null,
+    });
+  }
 }
 
 /**
@@ -1212,6 +1222,14 @@ async function handleReplyForActiveRun(
     await logEvent(db, run.id, "handoff", run.current_node_key, {
       reason: "fallback_exhausted",
     });
+    if (run.conversation_id) {
+      await notifyHandoff(db, {
+        accountId: run.account_id,
+        conversationId: run.conversation_id,
+        source: "flow",
+        detail: "The customer's replies didn't match the flow's options.",
+      });
+    }
     return { consumed: true, flow_run_id: run.id, outcome: "handed_off" };
   }
   return { consumed: true, flow_run_id: run.id, outcome: "completed" };

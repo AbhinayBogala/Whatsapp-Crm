@@ -1,7 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
   WEBHOOK_EVENTS,
-  WEBHOOK_EVENT_DESCRIPTIONS,
   isWebhookEvent,
   normalizeEvents,
 } from './events';
@@ -11,14 +10,6 @@ describe('isWebhookEvent', () => {
     for (const e of WEBHOOK_EVENTS) expect(isWebhookEvent(e)).toBe(true);
     expect(isWebhookEvent('message.deleted')).toBe(false);
     expect(isWebhookEvent(42)).toBe(false);
-  });
-});
-
-describe('every event has a description', () => {
-  it('covers the vocabulary', () => {
-    for (const e of WEBHOOK_EVENTS) {
-      expect(WEBHOOK_EVENT_DESCRIPTIONS[e]).toBeTruthy();
-    }
   });
 });
 

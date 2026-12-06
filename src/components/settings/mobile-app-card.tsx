@@ -81,7 +81,6 @@ export function MobileAppCard({ className }: { className?: string }) {
   }, []);
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
     void refresh();
     window.addEventListener(PUSH_CHANGE_EVENT, refresh);
     window.addEventListener('focus', refresh);

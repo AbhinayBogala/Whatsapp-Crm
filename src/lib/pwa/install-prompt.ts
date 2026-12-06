@@ -8,7 +8,6 @@ interface BeforeInstallPromptEvent extends Event {
 }
 
 let deferred: BeforeInstallPromptEvent | null = null;
-let installed = false;
 let started = false;
 const listeners = new Set<() => void>();
 
@@ -28,7 +27,6 @@ export function initInstallPromptCapture(): void {
   });
   window.addEventListener('appinstalled', () => {
     deferred = null;
-    installed = true;
     emit();
   });
 }
@@ -41,10 +39,6 @@ export function subscribeInstallPrompt(onChange: () => void): () => void {
 /** Whether the browser offered an install dialog we can open. */
 export function canPromptInstall(): boolean {
   return deferred !== null;
-}
-
-export function wasJustInstalled(): boolean {
-  return installed;
 }
 
 /** Open the native install dialog. Resolves to whether the user accepted. */

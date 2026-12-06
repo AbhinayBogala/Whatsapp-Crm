@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 
 import {
   DEFAULT_WEEKLY_HOURS,
-  awayMessageCooldownOver,
   isValidTimeZone,
   isWithinBusinessHours,
   localDayAndMinutes,
@@ -102,18 +101,5 @@ describe('isValidTimeZone', () => {
     expect(isValidTimeZone('Mars/Olympus')).toBe(false);
     expect(isValidTimeZone('')).toBe(false);
     expect(isValidTimeZone(42)).toBe(false);
-  });
-});
-
-describe('awayMessageCooldownOver', () => {
-  const now = at('2026-12-07T20:00:00Z');
-  it('allows the first away message', () => {
-    expect(awayMessageCooldownOver(null, now)).toBe(true);
-  });
-  it('blocks a second one within 12 hours', () => {
-    expect(awayMessageCooldownOver('2026-12-07T10:00:00Z', now)).toBe(false);
-  });
-  it('allows another after 12 hours', () => {
-    expect(awayMessageCooldownOver('2026-12-07T08:00:00Z', now)).toBe(true);
   });
 });

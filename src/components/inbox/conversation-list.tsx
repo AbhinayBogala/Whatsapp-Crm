@@ -918,6 +918,8 @@ function ConversationItem({
           </span>
         )}
         {contact?.avatar_url ? (
+          // Profile photos come from any host; next/image only takes listed ones.
+          // eslint-disable-next-line @next/next/no-img-element
           <img
             src={contact.avatar_url}
             alt={displayName}

@@ -23,7 +23,7 @@
 // still matches its stored hash — it only has to pass the shape check.
 // ============================================================
 
-import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 
 /** Secret prefix on every key. Part of the plaintext, not a secret. */
 export const API_KEY_PREFIX = 'devilx_live_';
@@ -83,18 +83,4 @@ export function looksLikeApiKey(value: string): boolean {
   return [API_KEY_PREFIX, ...LEGACY_API_KEY_PREFIXES].some(
     (prefix) => value.startsWith(prefix) && value.length > prefix.length,
   );
-}
-
-/**
- * Constant-time comparison of two hex digests. The lookup is by an
- * indexed UNIQUE column so an attacker can't easily probe timing,
- * but comparing the hashes in constant time anyway costs nothing and
- * removes the question. Returns false on any length mismatch (the
- * underlying `timingSafeEqual` throws on unequal lengths).
- */
-export function timingSafeHexEqual(a: string, b: string): boolean {
-  const bufA = Buffer.from(a, 'hex');
-  const bufB = Buffer.from(b, 'hex');
-  if (bufA.length !== bufB.length) return false;
-  return timingSafeEqual(bufA, bufB);
 }

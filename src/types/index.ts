@@ -336,7 +336,9 @@ export type NotificationType =
   | 'conversation_assigned'
   | 'mention'
   | 'snooze_ended'
-  | 'scheduled_failed';
+  | 'scheduled_failed'
+  /** The AI agent or a flow handed the chat to a person (migration 075). */
+  | 'handoff';
 
 export interface Notification {
   id: string;

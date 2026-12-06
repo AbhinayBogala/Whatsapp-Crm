@@ -55,6 +55,9 @@ export function Step1ChooseTemplate({ selectedTemplate, onSelect, onNext, onBack
     }
 
     fetchTemplates();
+  // Once, on mount: a ?template= link preselects only the first time.
+  // Re-running on onSelect/selectedTemplate would refetch on every pick.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   if (loading) {

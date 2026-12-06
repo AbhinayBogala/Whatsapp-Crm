@@ -89,7 +89,6 @@ export function InstallAppBanner() {
   }, []);
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
     void decide();
     window.addEventListener(PUSH_CHANGE_EVENT, decide);
     return () => window.removeEventListener(PUSH_CHANGE_EVENT, decide);

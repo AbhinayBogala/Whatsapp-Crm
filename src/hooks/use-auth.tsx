@@ -402,6 +402,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(null);
     setProfile(null);
     setAccount(null);
+    // Full page load on purpose: drops every cached profile, account and
+    // realtime channel of the signed-out user.
+    // eslint-disable-next-line @next/next/no-location-assign-relative-destination
     window.location.href = "/login";
   }, []);
 
@@ -479,6 +482,8 @@ export function useAuth(): AuthContextValue {
       loading: false,
       profileLoading: false,
       signOut: async () => {
+        // Full page load on purpose: clears every bit of in-memory state.
+        // eslint-disable-next-line @next/next/no-location-assign-relative-destination
         window.location.href = "/login";
       },
       refreshProfile: async () => {},
