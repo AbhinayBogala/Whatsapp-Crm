@@ -9,6 +9,7 @@ import {
   Loader2,
   Send,
   Share,
+  Monitor,
   Smartphone,
   SquarePlus,
 } from 'lucide-react';
@@ -35,6 +36,7 @@ import {
   enablePush,
   getCurrentPushSubscription,
   getPushSupport,
+  isAndroid,
   isIos,
   isStandalone,
   sendTestPush,
@@ -56,6 +58,9 @@ export function MobileAppCard({ className }: { className?: string }) {
   const canInstall = useSyncExternalStore(subscribeInstallPrompt, canPromptInstall, noSnapshot);
   const [standalone, setStandalone] = useState(false);
   const [ios, setIos] = useState(false);
+  // Phone or tablet vs computer: each sees only its own install steps
+  // and wording.
+  const [mobile, setMobile] = useState(false);
   const [support, setSupport] = useState<PushSupport>('unsupported');
   const [permission, setPermission] = useState<NotificationPermission | 'unsupported'>('unsupported');
   const [subscribed, setSubscribed] = useState(false);
@@ -66,6 +71,7 @@ export function MobileAppCard({ className }: { className?: string }) {
   const refresh = useCallback(async () => {
     setStandalone(isStandalone());
     setIos(isIos());
+    setMobile(isIos() || isAndroid());
     const s = getPushSupport();
     setSupport(s);
     setPermission(typeof Notification !== 'undefined' ? Notification.permission : 'unsupported');
@@ -131,10 +137,10 @@ export function MobileAppCard({ className }: { className?: string }) {
     <Card className={className}>
       <CardHeader>
         <CardTitle className="flex items-center gap-2 text-foreground">
-          <Smartphone className="size-4 text-primary" />
-          {t('title')}
+          {mobile ? <Smartphone className="size-4 text-primary" /> : <Monitor className="size-4 text-primary" />}
+          {t(mobile ? 'title' : 'desktopTitle')}
         </CardTitle>
-        <CardDescription className="text-muted-foreground">{t('description')}</CardDescription>
+        <CardDescription className="text-muted-foreground">{t(mobile ? 'description' : 'desktopDescription')}</CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
         {/* Install */}
@@ -144,7 +150,7 @@ export function MobileAppCard({ className }: { className?: string }) {
               <Download className="size-4" />
             </span>
             <div className="min-w-0 flex-1">
-              <p className="text-sm font-medium text-foreground">{t('installTitle')}</p>
+              <p className="text-sm font-medium text-foreground">{t(mobile ? 'installTitle' : 'desktopInstallTitle')}</p>
               {standalone ? (
                 <p className="mt-1 flex items-center gap-1.5 text-sm text-primary">
                   <CheckCircle2 className="size-4" />
@@ -152,7 +158,7 @@ export function MobileAppCard({ className }: { className?: string }) {
                 </p>
               ) : canInstall ? (
                 <>
-                  <p className="mt-0.5 text-xs text-muted-foreground">{t('installDesc')}</p>
+                  <p className="mt-0.5 text-xs text-muted-foreground">{t(mobile ? 'installDesc' : 'desktopInstallDesc')}</p>
                   <Button size="sm" onClick={handleInstall} className="mt-3">
                     <Download className="size-3.5" />
                     {t('installButton')}
@@ -178,7 +184,7 @@ export function MobileAppCard({ className }: { className?: string }) {
                   </li>
                 </ol>
               ) : (
-                <p className="mt-0.5 text-xs text-muted-foreground">{t('installManual')}</p>
+                <p className="mt-0.5 text-xs text-muted-foreground">{t(mobile ? 'installManual' : 'desktopInstallManual')}</p>
               )}
             </div>
           </div>
@@ -194,7 +200,7 @@ export function MobileAppCard({ className }: { className?: string }) {
               <div className="flex items-start justify-between gap-3">
                 <div>
                   <p className="text-sm font-medium text-foreground">{t('pushTitle')}</p>
-                  <p className="mt-0.5 text-xs text-muted-foreground">{t('pushDesc')}</p>
+                  <p className="mt-0.5 text-xs text-muted-foreground">{t(mobile ? 'pushDesc' : 'desktopPushDesc')}</p>
                 </div>
                 {support === 'supported' && configured && !denied && (
                   <Switch

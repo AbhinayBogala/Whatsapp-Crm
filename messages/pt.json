@@ -3422,7 +3422,7 @@
     "pushOnHere": "Ativadas neste dispositivo",
     "sendTest": "Enviar teste",
     "working": "Processando…",
-    "whoGetsIt": "Você é avisado sobre conversas atribuídas a você e conversas sem responsável. Os alertas não aparecem enquanto a conversa está aberta na tela.",
+    "whoGetsIt": "Você é avisado sobre chats atribuídos a você e chats sem responsável; donos e administradores também recebem os de todos os chats. Os alertas não aparecem enquanto o chat está aberto na tela.",
     "installed": "DevilX instalado",
     "toastDenied": "A permissão de notificações não foi concedida",
     "toastEnabled": "Notificações push ativadas",
@@ -3436,7 +3436,13 @@
     "bannerPushTitle": "Ative as notificações",
     "bannerPushDesc": "Saiba na hora de novas mensagens de clientes.",
     "bannerPushButton": "Ativar",
-    "dismiss": "Dispensar"
+    "dismiss": "Dispensar",
+    "desktopTitle": "App para computador e notificações push",
+    "desktopDescription": "Instale o DevilX neste computador e receba alertas de novas mensagens de clientes, mesmo com o app fechado. Configure cada computador separadamente.",
+    "desktopInstallTitle": "Instalar neste computador",
+    "desktopInstallDesc": "Abre na própria janela, com ícone na área de trabalho e na barra de tarefas.",
+    "desktopInstallManual": "No Chrome ou Edge, clique no ícone de instalar à direita da barra de endereço, ou abra o menu do navegador e escolha \"Instalar DevilX\".",
+    "desktopPushDesc": "Alertas de novas mensagens de clientes neste computador, mesmo com o navegador em segundo plano."
   },
   "Snooze": {
     "snooze": "Adiar",

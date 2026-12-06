@@ -3422,7 +3422,7 @@
     "pushOnHere": "On for this device",
     "sendTest": "Send test",
     "working": "Working…",
-    "whoGetsIt": "You're notified about chats assigned to you, and about unassigned chats. Alerts don't show while that chat is open on screen.",
+    "whoGetsIt": "You're notified about chats assigned to you and unassigned chats; owners and admins also hear about every chat. Alerts don't show while that chat is open on screen.",
     "installed": "DevilX installed",
     "toastDenied": "Notification permission was not granted",
     "toastEnabled": "Push notifications turned on",
@@ -3436,7 +3436,13 @@
     "bannerPushTitle": "Turn on notifications",
     "bannerPushDesc": "Hear about new customer messages right away.",
     "bannerPushButton": "Turn on",
-    "dismiss": "Dismiss"
+    "dismiss": "Dismiss",
+    "desktopTitle": "Desktop app & push notifications",
+    "desktopDescription": "Install DevilX on this computer and get alerts for new customer messages, even when the app is closed. Set up each computer separately.",
+    "desktopInstallTitle": "Install on this computer",
+    "desktopInstallDesc": "Opens in its own window, with a desktop and taskbar icon.",
+    "desktopInstallManual": "In Chrome or Edge, click the install icon at the right of the address bar, or open the browser menu and choose \"Install DevilX\".",
+    "desktopPushDesc": "Alerts for new customer messages on this computer, even with the browser in the background."
   },
   "Snooze": {
     "snooze": "Snooze",

@@ -3422,7 +3422,7 @@
     "pushOnHere": "이 기기에서 켜짐",
     "sendTest": "테스트 보내기",
     "working": "처리 중…",
-    "whoGetsIt": "나에게 배정된 대화와 배정되지 않은 대화에 대해 알림을 받습니다. 해당 대화가 화면에 열려 있으면 알림이 표시되지 않습니다.",
+    "whoGetsIt": "나에게 배정된 채팅과 배정되지 않은 채팅의 알림을 받습니다. 소유자와 관리자는 모든 채팅의 알림을 받습니다. 해당 채팅이 화면에 열려 있으면 알림이 표시되지 않습니다.",
     "installed": "DevilX 설치됨",
     "toastDenied": "알림 권한이 허용되지 않았습니다",
     "toastEnabled": "푸시 알림이 켜졌습니다",
@@ -3436,7 +3436,13 @@
     "bannerPushTitle": "알림 켜기",
     "bannerPushDesc": "새 고객 메시지를 바로 확인하세요.",
     "bannerPushButton": "켜기",
-    "dismiss": "닫기"
+    "dismiss": "닫기",
+    "desktopTitle": "데스크톱 앱 및 푸시 알림",
+    "desktopDescription": "이 컴퓨터에 DevilX를 설치하면 앱이 닫혀 있어도 새 고객 메시지 알림을 받습니다. 컴퓨터마다 따로 설정하세요.",
+    "desktopInstallTitle": "이 컴퓨터에 설치",
+    "desktopInstallDesc": "바탕화면과 작업 표시줄 아이콘이 있는 별도 창에서 열립니다.",
+    "desktopInstallManual": "Chrome 또는 Edge에서 주소창 오른쪽의 설치 아이콘을 클릭하거나, 브라우저 메뉴에서 \"DevilX 설치\"를 선택하세요.",
+    "desktopPushDesc": "브라우저가 백그라운드에 있어도 이 컴퓨터에서 새 고객 메시지 알림을 받습니다."
   },
   "Snooze": {
     "snooze": "다시 알림",

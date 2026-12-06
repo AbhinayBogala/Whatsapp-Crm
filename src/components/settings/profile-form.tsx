@@ -19,6 +19,7 @@ import { useTranslations } from 'next-intl';
 import { SettingsPanelHead } from './settings-panel-head';
 import { BrowserNotificationsCard } from './browser-notifications-card';
 import { MobileAppCard } from './mobile-app-card';
+import { getPushSupport, type PushSupport } from '@/lib/push/client';
 
 const MAX_AVATAR_BYTES = 2 * 1024 * 1024;
 const ALLOWED_MIME = new Set([
@@ -39,6 +40,10 @@ export function ProfileForm() {
   const supabase = createClient();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
+  // Read after mount (it needs the browser); null until then, so the
+  // browser-notifications card never flashes on a device with push.
+  const [pushSupport, setPushSupport] = useState<PushSupport | null>(null);
+  useEffect(() => setPushSupport(getPushSupport()), []);
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [pendingAvatar, setPendingAvatar] = useState<File | null>(null);
@@ -357,7 +362,10 @@ export function ProfileForm() {
 
       {/* Device-scoped, so it lives outside the profile form and its
           Save button — flipping the switch applies immediately. */}
-      <BrowserNotificationsCard className="mt-6" />
+      {/* Push works on almost every phone and computer and covers the
+          tab-only alerts too, so the older browser-notifications card is
+          shown only where push isn't available. */}
+      {pushSupport === 'unsupported' && <BrowserNotificationsCard className="mt-6" />}
       <MobileAppCard className="mt-6" />
     </section>
   );
