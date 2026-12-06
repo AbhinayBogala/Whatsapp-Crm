@@ -43,6 +43,14 @@ export function templateStatusFromWebhookEvent(
   return WEBHOOK_EVENT_STATUS[upper] ?? null
 }
 
+/**
+ * A template being deleted on Meta (DELETED / PENDING_DELETION). DevilX
+ * removes it from the list instead of keeping a "Pending deletion" row.
+ */
+export function isDeletionStatus(status: MessageTemplateStatus | null): boolean {
+  return status === 'PENDING_DELETION'
+}
+
 export function clearsRejectionReason(status: MessageTemplateStatus): boolean {
   return status === 'APPROVED' || status === 'PENDING'
 }

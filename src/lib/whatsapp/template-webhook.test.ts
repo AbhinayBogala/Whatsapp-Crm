@@ -32,6 +32,7 @@ function makeSupabaseStub(
     filter?: { column: string; value: unknown };
     insert?: Record<string, unknown>;
     select?: string;
+    deleted?: boolean;
   }[] = [];
   let updateCount = 0;
 
@@ -56,6 +57,15 @@ function makeSupabaseStub(
         };
       }
       return {
+        delete() {
+          entry.deleted = true;
+          return {
+            eq(column: string, value: unknown) {
+              entry.filter = { column, value };
+              return Promise.resolve({ error: null });
+            },
+          };
+        },
         insert(row: Record<string, unknown>) {
           entry.insert = row;
           return Promise.resolve({ error: opts.insertError ?? null });
@@ -222,16 +232,32 @@ describe('handleTemplateWebhookChange — status update', () => {
     }
   });
 
-  it('maps DELETED to PENDING_DELETION', async () => {
-    const { stub, calls } = makeSupabaseStub();
+  // A template deleted on Meta is removed locally — never kept (or
+  // re-created as a stub) showing "Pending deletion".
+  it.each(['DELETED', 'PENDING_DELETION'])('removes the template on %s', async (event) => {
+    const { stub, calls } = makeSupabaseStub({ data: [], error: null }, {
+      configRows: [{ account_id: 'acct-1', user_id: 'u1' }],
+    });
     await handleTemplateWebhookChange(
       {
         field: 'message_template_status_update',
-        value: { event: 'DELETED', message_template_id: '1' },
+        value: {
+          event,
+          message_template_id: '1',
+          message_template_name: 'old_offer',
+          message_template_language: 'en_US',
+        },
+        wabaId: 'waba-1',
       },
       stub,
     );
-    expect(calls[0].update).toEqual({ status: 'PENDING_DELETION' });
+    expect(calls).toHaveLength(1);
+    expect(calls[0]).toMatchObject({
+      table: 'message_templates',
+      deleted: true,
+      filter: { column: 'meta_template_id', value: '1' },
+    });
+    expect(calls.some((c) => c.update || c.insert)).toBe(false);
   });
 
   it('normalises PENDING_REVIEW → PENDING', async () => {

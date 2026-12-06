@@ -55,6 +55,7 @@ import { ContactDetailView } from '@/components/contacts/contact-detail-view';
 import { ImportModal } from '@/components/contacts/import-modal';
 import { CustomFieldsManager } from '@/components/contacts/custom-fields-manager';
 import { useCan } from '@/hooks/use-can';
+import { useAuth } from '@/hooks/use-auth';
 import { GatedButton } from '@/components/ui/gated-button';
 import { useTranslations } from 'next-intl';
 import {
@@ -75,6 +76,9 @@ export default function ContactsPage() {
   const supabase = createClient();
   const canEdit = useCan('manage-workspace');
   const canEditSettings = useCan('edit-settings');
+  // Deleting contacts is for the business owner only (migration 079);
+  // admins can add and edit them, agents and viewers only look.
+  const { isOwner: canDelete } = useAuth();
 
   const [contacts, setContacts] = useState<ContactWithTags[]>([]);
   const [loading, setLoading] = useState(true);
@@ -269,7 +273,7 @@ export default function ContactsPage() {
   }
 
   async function handleDelete() {
-    if (!deleteTarget) return;
+    if (!deleteTarget || !canDelete) return;
     setDeleting(true);
 
     const { error } = await supabase
@@ -316,7 +320,7 @@ export default function ContactsPage() {
 
   async function handleBulkDelete() {
     const ids = [...selected];
-    if (ids.length === 0) return;
+    if (ids.length === 0 || !canDelete) return;
     setDeleting(true);
 
     const { error } = await supabase.from('contacts').delete().in('id', ids);
@@ -532,16 +536,18 @@ export default function ContactsPage() {
             >
               {t('clearSelection')}
             </Button>
+            {canDelete && (
             <GatedButton
               variant="destructive"
               size="sm"
-              canAct={canEdit}
+              canAct={canDelete}
               gateReason={tGate('reasons.deleteContacts')}
               onClick={() => setBulkDeleteOpen(true)}
             >
               <Trash2 className="size-4" />
               {t('deleteSelected')}
             </GatedButton>
+            )}
           </div>
         </div>
       )}
@@ -565,7 +571,7 @@ export default function ContactsPage() {
                 className="flex items-center gap-3 px-3 py-3 active:bg-muted/50"
                 onClick={() => openDetail(contact.id)}
               >
-                {canEdit && (
+                {canDelete && (
                   <span onClick={(e) => e.stopPropagation()} className="flex">
                     <Checkbox
                       checked={selected.has(contact.id)}
@@ -616,6 +622,7 @@ export default function ContactsPage() {
           <TableHeader>
             <TableRow className="border-border hover:bg-transparent">
               <TableHead className="w-10">
+                {canDelete && (
                 <Checkbox
                   checked={allOnPageSelected}
                   indeterminate={!allOnPageSelected && someOnPageSelected}
@@ -623,6 +630,7 @@ export default function ContactsPage() {
                   disabled={contacts.length === 0}
                   aria-label={t('selectAllOnPage')}
                 />
+                )}
               </TableHead>
               <TableHead className="text-muted-foreground">{t('tableColumns.name')}</TableHead>
               <TableHead className="text-muted-foreground">{t('tableColumns.phone')}</TableHead>
@@ -677,11 +685,13 @@ export default function ContactsPage() {
                   onClick={() => openDetail(contact.id)}
                 >
                   <TableCell onClick={(e) => e.stopPropagation()}>
+                    {canDelete && (
                     <Checkbox
                       checked={selected.has(contact.id)}
                       onCheckedChange={() => toggleSelect(contact.id)}
                       aria-label={t('selectContact', { name: contact.name || contact.phone })}
                     />
+                    )}
                   </TableCell>
                   <TableCell className="text-foreground font-medium">
                     {contact.name || <span className="text-muted-foreground italic">{t('unnamed')}</span>}
@@ -756,17 +766,21 @@ export default function ContactsPage() {
                           <Pencil className="size-4" />
                           {t('editAction')}
                         </DropdownMenuItem>
-                        <DropdownMenuSeparator className="bg-border" />
-                        <DropdownMenuItem
-                          variant="destructive"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            confirmDelete(contact);
-                          }}
-                        >
-                          <Trash2 className="size-4" />
-                          {t('deleteAction')}
-                        </DropdownMenuItem>
+                        {canDelete && (
+                          <>
+                            <DropdownMenuSeparator className="bg-border" />
+                            <DropdownMenuItem
+                              variant="destructive"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                confirmDelete(contact);
+                              }}
+                            >
+                              <Trash2 className="size-4" />
+                              {t('deleteAction')}
+                            </DropdownMenuItem>
+                          </>
+                        )}
                       </DropdownMenuContent>
                     </DropdownMenu>
                     )}

@@ -6,7 +6,7 @@ import {
   toErrorResponse,
 } from '@/lib/auth/account'
 import { decrypt } from '@/lib/whatsapp/encryption'
-import { normalizeStatus } from '@/lib/whatsapp/template-status-normalize'
+import { isDeletionStatus, normalizeStatus } from '@/lib/whatsapp/template-status-normalize'
 import type { TemplateButton, TemplateSampleValues } from '@/types'
 import { checkRateLimit, rateLimitResponse, RATE_LIMITS } from '@/lib/rate-limit'
 import { getT } from '@/lib/i18n/translate'
@@ -245,6 +245,17 @@ export async function POST() {
         meta_template_id: t.id,
         quality_score: normalizeQualityScore(t.quality_score),
         updated_at: new Date().toISOString(),
+      }
+
+      // Being deleted on Meta: don't bring it back. Drop any local copy.
+      if (isDeletionStatus(row.status)) {
+        await supabase
+          .from('message_templates')
+          .delete()
+          .eq('account_id', accountId)
+          .eq('name', t.name)
+          .eq('language', t.language)
+        continue
       }
 
       const { data: matches, error: lookupErr } = await supabase

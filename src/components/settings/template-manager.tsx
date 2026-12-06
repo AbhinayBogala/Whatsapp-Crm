@@ -213,7 +213,13 @@ export function TemplateManager() {
   async function fetchTemplates(acctId: string) {
     try {
       setLoading(true);
-      setTemplates(await fetchAccountTemplates(supabase, acctId));
+      // A template being deleted on Meta is gone as far as the user is
+      // concerned: never list it as "Pending deletion".
+      setTemplates(
+        (await fetchAccountTemplates(supabase, acctId)).filter(
+          (tpl) => tpl.status !== 'PENDING_DELETION',
+        ),
+      );
     } catch (err) {
       console.error('Failed to fetch templates:', err);
       toast.error(t('toastLoadFailed'));

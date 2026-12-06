@@ -43,6 +43,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import {
   clearsRejectionReason,
+  isDeletionStatus,
   templateStatusFromWebhookEvent,
 } from './template-status-normalize'
 
@@ -153,6 +154,25 @@ async function handleStatusUpdate(
     console.info(
       `[template-webhook] event ${value.event} for meta_template_id ${metaTemplateId} is not a status change; status left as is`,
     )
+    return
+  }
+
+  // Deleted on Meta (usually by us, from the Templates page): remove it
+  // here too. Meta keeps a deleted template in PENDING_DELETION for a
+  // while and tells us so; that used to re-create it locally as a stub
+  // showing "Pending deletion". Never stub a deleted template.
+  if (isDeletionStatus(status)) {
+    const { error: delError } = await supabase
+      .from('message_templates')
+      .delete()
+      .eq('meta_template_id', metaTemplateId)
+    if (delError) {
+      console.error(
+        '[template-webhook] removing deleted template failed for meta_template_id',
+        metaTemplateId,
+        delError.message,
+      )
+    }
     return
   }
 
