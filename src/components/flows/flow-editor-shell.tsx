@@ -95,7 +95,10 @@ export function FlowEditorShell({ initialFlow, initialNodes }: Props) {
 
   return (
     <FlowEditorProvider initialFlow={initialFlow} initialNodes={initialNodes}>
-      <div className="flex h-full min-h-0 flex-col">
+      {/* Phones: the editor is part of the page and scrolls with it
+          (no boxed inner scroll area squeezed under the toolbar).
+          md and up: an app-like column that fills the content area. */}
+      <div className="flex flex-col md:h-full md:min-h-0">
         <EditorHeader />
 
         {/* ---- mode row: view toggle + node-type legend ----
@@ -140,18 +143,24 @@ export function FlowEditorShell({ initialFlow, initialNodes }: Props) {
         )}
 
         {/* ---- stage: the active view, owning its own overflow ---- */}
-        <div className="relative mx-6 min-h-0 flex-1 overflow-hidden rounded-xl border border-border bg-card-2">
-          {effectiveView === "canvas" ? (
-            <FlowCanvas />
-          ) : (
-            <div className="absolute inset-0 overflow-y-auto">
-              <FlowBuilder />
-            </div>
-          )}
-        </div>
+        {isMobile ? (
+          <div className="mt-3">
+            <FlowBuilder />
+          </div>
+        ) : (
+          <div className="relative mx-6 min-h-0 flex-1 overflow-hidden rounded-xl border border-border bg-card-2">
+            {effectiveView === "canvas" ? (
+              <FlowCanvas />
+            ) : (
+              <div className="absolute inset-0 overflow-y-auto">
+                <FlowBuilder />
+              </div>
+            )}
+          </div>
+        )}
 
         {/* ---- validation / activate-readiness bar ---- */}
-        <div className="px-6 pb-5 pt-3">
+        <div className="pb-2 pt-3 md:px-6 md:pb-5">
           <ValidationPanel />
         </div>
       </div>

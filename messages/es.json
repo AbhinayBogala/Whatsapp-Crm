@@ -74,7 +74,11 @@
     "menuSettings": "Configuración",
     "menuSignOut": "Cerrar sesión",
     "orders": "Pedidos",
-    "products": "Productos"
+    "products": "Productos",
+    "flows": "Flujos",
+    "waLinks": "Enlaces de WhatsApp",
+    "aiAgents": "Agentes de IA",
+    "masterControl": "Control maestro"
   },
   "ModeToggle": {
     "switchMode": "Cambiar al modo {mode}"

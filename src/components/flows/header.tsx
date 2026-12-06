@@ -60,8 +60,8 @@ export function EditorHeader() {
   } = useFlowEditor();
 
   return (
-    <div className="flex flex-col gap-1.5 px-6 pt-5">
-      <div className="flex flex-wrap items-center gap-3">
+    <div className="flex flex-col gap-1.5 md:px-6 md:pt-5">
+      <div className="flex flex-wrap items-center gap-2 md:gap-3">
         {/* ---- left: back · icon · name · status · edited ---- */}
         <button
           type="button"
@@ -72,7 +72,7 @@ export function EditorHeader() {
         >
           <ArrowLeft className="h-4 w-4" />
         </button>
-        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary-soft text-primary">
+        <span className="hidden h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary-soft text-primary md:flex">
           <Workflow className="h-[18px] w-[18px]" />
         </span>
         <input
@@ -81,7 +81,7 @@ export function EditorHeader() {
           placeholder={t("namePlaceholder")}
           spellCheck={false}
           aria-label={t("namePlaceholder")}
-          className="min-w-[120px] max-w-[340px] rounded-lg border border-transparent bg-transparent px-2 py-1 text-lg font-bold leading-tight tracking-tight text-foreground outline-none transition-colors hover:bg-muted focus:border-primary focus:bg-transparent focus:shadow-[0_0_0_3px_var(--primary-soft)]"
+          className="min-w-0 flex-1 md:min-w-[120px] md:max-w-[340px] md:flex-none rounded-lg border border-transparent bg-transparent px-2 py-1 text-lg font-bold leading-tight tracking-tight text-foreground outline-none transition-colors hover:bg-muted focus:border-primary focus:bg-transparent focus:shadow-[0_0_0_3px_var(--primary-soft)]"
         />
         <StatusChip status={state.status} />
         {dirty && (
@@ -96,7 +96,7 @@ export function EditorHeader() {
         )}
 
         {/* ---- right: runs · delete · activate · save ---- */}
-        <div className="ml-auto flex flex-wrap items-center gap-1.5">
+        <div className="flex w-full flex-wrap items-center gap-1.5 md:ml-auto md:w-auto">
           <Button
             variant="ghost"
             size="sm"
@@ -113,9 +113,11 @@ export function EditorHeader() {
             size="sm"
             onClick={() => void deleteFlow()}
             className="text-red-400 hover:bg-red-500/10 hover:text-red-300"
+            aria-label={t("delete")}
+            title={t("delete")}
           >
             <Trash2 className="h-3.5 w-3.5" />
-            {t("delete")}
+            <span className="hidden sm:inline">{t("delete")}</span>
           </Button>
           {state.status === "active" ? (
             <Button
@@ -149,7 +151,7 @@ export function EditorHeader() {
               {t("activate")}
             </Button>
           )}
-          <Button onClick={() => void save()} disabled={saving} size="sm">
+          <Button onClick={() => void save()} disabled={saving} size="sm" className="ml-auto md:ml-0">
             {saving ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin" />
             ) : (

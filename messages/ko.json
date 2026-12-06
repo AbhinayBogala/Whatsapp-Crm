@@ -74,7 +74,11 @@
     "menuSettings": "설정",
     "menuSignOut": "로그아웃",
     "orders": "주문",
-    "products": "상품"
+    "products": "상품",
+    "flows": "플로우",
+    "waLinks": "WhatsApp 링크",
+    "aiAgents": "AI 에이전트",
+    "masterControl": "마스터 제어"
   },
   "ModeToggle": {
     "switchMode": "{mode} 모드로 전환"

@@ -74,7 +74,11 @@
     "menuSettings": "Configurações",
     "menuSignOut": "Sair",
     "orders": "Pedidos",
-    "products": "Produtos"
+    "products": "Produtos",
+    "flows": "Fluxos",
+    "waLinks": "Links do WhatsApp",
+    "aiAgents": "Agentes de IA",
+    "masterControl": "Controle mestre"
   },
   "ModeToggle": {
     "switchMode": "Mudar para o modo {mode}"

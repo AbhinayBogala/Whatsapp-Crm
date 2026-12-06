@@ -74,7 +74,11 @@
     "menuSettings": "Settings",
     "menuSignOut": "Sign out",
     "orders": "Orders",
-    "products": "Products"
+    "products": "Products",
+    "flows": "Flows",
+    "waLinks": "WhatsApp links",
+    "aiAgents": "AI Agents",
+    "masterControl": "Master control"
   },
   "ModeToggle": {
     "switchMode": "Switch to {mode} mode"
