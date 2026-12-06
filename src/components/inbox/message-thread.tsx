@@ -19,7 +19,6 @@ import type {
   ConversationNote,
   ProductMessagePayload,
 } from "@/types";
-import { HeaderSlot } from "@/components/layout/header-slot";
 import { NoteBubble } from "./note-composer";
 import { SnoozeMenu } from "./snooze-menu";
 import { ScheduledMessages } from "./scheduled-messages";
@@ -1546,21 +1545,6 @@ export function MessageThread({
     <div className={cn("flex min-w-0 flex-1 flex-col", DOODLE_BG_CLASSES)}>
       {/* Header — solid card surface sits on top of the doodle so the
           name/avatar/dropdowns stay legible. */}
-      {/* Phones/tablets: the 24-hour timer sits in the top bar. */}
-      {sessionInfo.remaining && (
-        <HeaderSlot>
-          <Badge
-            variant="outline"
-            className={cn(
-              "order-1 gap-1 border-border text-[10px]",
-              sessionInfo.expired ? "text-red-400" : "text-primary",
-            )}
-          >
-            <Clock className="h-3 w-3" />
-            {sessionInfo.remaining}
-          </Badge>
-        </HeaderSlot>
-      )}
       {/* One row on every screen: name and number on two lines at the
           left (cut short with "…" when long), the buttons beside them. */}
       <div className="flex items-center justify-between gap-2 border-b border-border bg-card px-2 py-2.5 sm:px-4 sm:py-3">
@@ -1580,7 +1564,7 @@ export function MessageThread({
           <div className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full bg-muted text-sm font-medium text-foreground">
             {displayName.charAt(0).toUpperCase()}
           </div>
-          <div className="min-w-0 flex-1">
+          <div className="min-w-0 flex-1 lg:flex-initial">
             <h2 className="truncate text-sm font-semibold leading-tight text-foreground" title={displayName}>{displayName}</h2>
             <p className="truncate text-xs leading-tight text-muted-foreground">
               {/^\d{7,15}$/.test(contactHandle(contact))
@@ -1593,7 +1577,7 @@ export function MessageThread({
           <Badge
             variant="outline"
             className={cn(
-              "ml-2 hidden shrink-0 gap-1 border-border text-[10px] lg:inline-flex",
+              "ml-1 hidden shrink-0 gap-1 border-border text-[10px] lg:inline-flex",
               sessionInfo.expired ? "text-red-400" : "text-primary"
             )}
           >
@@ -2001,6 +1985,7 @@ export function MessageThread({
         onOpenStarred={() => setStarredOpen(true)}
         conversationId={conversation.id}
         sessionExpired={sessionInfo.expired}
+        sessionRemaining={sessionInfo.remaining}
         onSend={handleSend}
         onSendMedia={handleSendMedia}
         onSendInteractive={handleSendInteractive}

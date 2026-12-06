@@ -8,6 +8,7 @@ import {
   KeyboardEvent,
 } from "react";
 import {
+  Clock,
   Send,
   LayoutTemplate,
   Paperclip,
@@ -123,6 +124,8 @@ interface MediaDraft {
 interface MessageComposerProps {
   conversationId: string;
   sessionExpired: boolean;
+  /** The 24-hour reply window's time left, shown beside the tabs on phones. */
+  sessionRemaining?: string;
   onSend: (text: string, replyToId?: string) => void;
   onSendMedia: (payload: SendMediaPayload) => void;
   onSendInteractive: (payload: InteractiveMessagePayload, replyToId?: string) => void;
@@ -160,6 +163,7 @@ const OPUS_ENCODER_PATH = "/opus/encoderWorker.min.js";
 export function MessageComposer({
   conversationId,
   sessionExpired,
+  sessionRemaining,
   onSend,
   onSendMedia,
   onSendInteractive,
@@ -638,6 +642,19 @@ export function MessageComposer({
             <StickyNote className="h-3.5 w-3.5" />
             {tNotes("noteTab")}
           </button>
+          {/* Phones and tablets: the 24-hour window sits here. Laptops
+              show it beside the name in the chat header. */}
+          {sessionRemaining && (
+            <span
+              className={cn(
+                "ml-auto inline-flex shrink-0 items-center gap-1 rounded-full border border-border px-2 py-0.5 text-[10px] font-medium lg:hidden",
+                sessionExpired ? "text-red-400" : "text-primary",
+              )}
+            >
+              <Clock className="h-3 w-3" />
+              {sessionRemaining}
+            </span>
+          )}
         </div>
       )}
       {mode === "note" && onSaveNote ? (
