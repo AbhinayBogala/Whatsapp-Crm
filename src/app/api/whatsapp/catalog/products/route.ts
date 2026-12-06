@@ -3,7 +3,7 @@ import { NextResponse } from 'next/server'
 import { requireRole, toErrorResponse } from '@/lib/auth/account'
 import { checkRateLimit, rateLimitResponse, RATE_LIMITS } from '@/lib/rate-limit'
 import { decrypt } from '@/lib/whatsapp/encryption'
-import { createCatalogProduct, listCatalogProducts, productStock } from '@/lib/whatsapp/meta-api'
+import { activeSale, createCatalogProduct, listCatalogProducts, productStock } from '@/lib/whatsapp/meta-api'
 import { explainCatalogError, parseProductInput, whatsappReviewStatus } from '@/lib/commerce/product-input'
 import { publicOrigin } from '@/lib/payments/server'
 import { randomCode } from '@/lib/payments/money'
@@ -83,6 +83,10 @@ export async function GET(request: Request) {
                 })(),
                 review_status: whatsappReviewStatus(p),
                 gst_rate: gstRates.get(p.retailer_id) ?? null,
+                ...(() => {
+                  const sale = activeSale(p)
+                  return { sale_price: sale?.price ?? null, sale_ends: sale?.ends ?? null }
+                })(),
               }
             : {}),
         }))

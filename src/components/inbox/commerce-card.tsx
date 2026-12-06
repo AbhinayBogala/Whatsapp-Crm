@@ -215,10 +215,23 @@ function ProductCard({ payload, isAgent }: { payload: ProductMessagePayload; isA
   );
 }
 
+/**
+ * Orders already loaded in this tab, so a card that is drawn again (when
+ * the chat is reopened or the list re-renders) shows straight away.
+ */
+const orderRows = new Map<string, Order>();
+
 function OrderCard({ order, isAgent }: { order: OrderPayload; isAgent: boolean }) {
   const t = useTranslations("Commerce");
   const canEdit = useCan("send-messages");
-  const [row, setRow] = useState<Order | null>(null);
+  const [row, setRowState] = useState<Order | null>(() => (order.order_id ? (orderRows.get(order.order_id) ?? null) : null));
+  // Not found (deleted, or before migration 065): stop waiting for it.
+  const [missing, setMissing] = useState(false);
+  const loading = !!order.order_id && !row && !missing;
+  const setRow = (next: Order) => {
+    orderRows.set(next.id, next);
+    setRowState(next);
+  };
   const status = row?.status ?? null;
   const [saving, setSaving] = useState(false);
   const muted = isAgent ? "text-primary-foreground/75" : "text-muted-foreground";
@@ -234,7 +247,11 @@ function OrderCard({ order, isAgent }: { order: OrderPayload; isAgent: boolean }
         .eq("id", order.order_id!)
         .maybeSingle()
         .then(({ data }) => {
-          if (!cancelled && data) setRow(data as Order);
+          if (cancelled) return;
+          if (data) {
+            orderRows.set((data as Order).id, data as Order);
+            setRowState(data as Order);
+          } else setMissing(true);
         });
     fetchRow();
     // A payment can come in while the chat is open in another tab: look
@@ -284,6 +301,7 @@ function OrderCard({ order, isAgent }: { order: OrderPayload; isAgent: boolean }
           </p>
           <p className={cn("text-xs", muted)}>{t("itemCount", { count })}</p>
         </div>
+        {loading && <span className={cn("h-5 w-16 shrink-0 animate-pulse rounded-full", isAgent ? "bg-primary-foreground/15" : "bg-muted")} />}
         {order.order_id && status && (
           <DropdownMenu>
             <DropdownMenuTrigger
@@ -340,14 +358,24 @@ function OrderCard({ order, isAgent }: { order: OrderPayload; isAgent: boolean }
         const total = row?.total != null ? Number(row.total) : order.total;
         const gst = row?.gst_mode === "inclusive" || row?.gst_mode === "exclusive" ? Number(row.gst_amount ?? 0) : 0;
         const gstOnTop = row?.gst_mode === "exclusive" ? gst : 0;
+        const discount = Number(row?.discount_amount ?? 0);
         return (
           <div className="mt-2 space-y-0.5 px-0.5">
-            {(fee > 0 || gstOnTop > 0) && (
+            {(fee > 0 || gstOnTop > 0 || discount > 0) && (
               <>
                 <p className={cn("flex justify-between text-xs", muted)}>
                   <span>{t("subtotal")}</span>
-                  <span className="tabular-nums">{formatMoney(total - fee - gstOnTop, order.currency)}</span>
+                  <span className="tabular-nums">{formatMoney(total - fee - gstOnTop + discount, order.currency)}</span>
                 </p>
+                {discount > 0 && (
+                  <p className={cn("flex justify-between text-xs", muted)}>
+                    <span>
+                      {t("discount")}
+                      {row?.discount_code ? ` (${row.discount_code})` : ""}
+                    </span>
+                    <span className="tabular-nums">−{formatMoney(discount, order.currency)}</span>
+                  </p>
+                )}
                 {fee > 0 && (
                   <p className={cn("flex justify-between text-xs", muted)}>
                     <span>{t("delivery")}</span>
@@ -364,7 +392,11 @@ function OrderCard({ order, isAgent }: { order: OrderPayload; isAgent: boolean }
             )}
             <p className="flex items-baseline justify-between text-sm font-semibold">
               <span>{t("total")}</span>
-              <span className="text-base tabular-nums">{formatMoney(total, order.currency)}</span>
+              {loading ? (
+                <span className={cn("h-5 w-20 animate-pulse rounded", isAgent ? "bg-primary-foreground/15" : "bg-muted")} />
+              ) : (
+                <span className="text-base tabular-nums">{formatMoney(total, order.currency)}</span>
+              )}
             </p>
           </div>
         );
@@ -373,6 +405,16 @@ function OrderCard({ order, isAgent }: { order: OrderPayload; isAgent: boolean }
         <p className="mt-1.5 whitespace-pre-wrap break-words text-sm">
           <LinkifyText text={order.text} isAgent={isAgent} />
         </p>
+      )}
+      {loading && (
+        // Same height as the payment row below, so nothing jumps when it loads.
+        <div className="mt-2 space-y-1.5 border-t border-border/60 pt-2" aria-hidden>
+          <div className={cn("h-5 w-20 animate-pulse rounded-full", isAgent ? "bg-primary-foreground/15" : "bg-muted")} />
+          <div className="flex gap-1">
+            <div className={cn("h-6 w-32 animate-pulse rounded-md", isAgent ? "bg-primary-foreground/15" : "bg-muted")} />
+            <div className={cn("h-6 w-20 animate-pulse rounded-md", isAgent ? "bg-primary-foreground/15" : "bg-muted")} />
+          </div>
+        </div>
       )}
       {row && (
         <div className="mt-2 space-y-1.5 border-t border-border/60 pt-2">

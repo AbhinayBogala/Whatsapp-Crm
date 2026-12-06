@@ -175,7 +175,7 @@ export default function ProductsPage() {
                   </button>
                   <div className="flex flex-1 flex-col p-3">
                     <p className="line-clamp-2 text-sm font-medium">{p.name}</p>
-                    <p className="mt-0.5 text-sm tabular-nums">{p.price ?? "—"}</p>
+                    <PriceTag product={p} className="mt-0.5 text-sm" />
                     <p className="mt-1 text-[11px] text-muted-foreground">
                       <span
                         className={cn(
@@ -327,7 +327,12 @@ function ProductView({
 
               <div className="min-w-0 space-y-4">
                 <div>
-                  <p className="text-2xl font-semibold tabular-nums">{p.price ?? "—"}</p>
+                  <PriceTag product={p} className="text-2xl font-semibold" />
+                  {p.sale_price && (
+                    <p className="text-xs text-muted-foreground">
+                      {p.sale_ends ? t("viewer.saleUntil", { date: new Date(p.sale_ends).toLocaleDateString() }) : t("viewer.saleOn")}
+                    </p>
+                  )}
                   <p className={cn("mt-1 text-sm font-medium", out ? "text-red-500" : p.inventory != null && p.inventory <= LOW_STOCK ? "text-amber-500" : "text-green-600")}>
                     {out
                       ? t("outOfStock")
@@ -436,7 +441,13 @@ function ProductDialog({ product, onClose, onSaved }: { product: CatalogProduct 
     availability: product?.availability === "out of stock" ? "out of stock" : "in stock",
     retailer_id: product?.retailer_id ?? "",
     gst_rate: product?.gst_rate != null ? String(product.gst_rate) : "default",
+    sale_price: product?.sale_price ? String(parseMetaPrice(product.sale_price) ?? "") : "",
+    sale_ends: product?.sale_ends ? toDateInput(product.sale_ends) : "",
   }));
+  // A sale is only sent when it changed, so other edits leave it running.
+  const saleChanged =
+    form.sale_price !== (product?.sale_price ? String(parseMetaPrice(product.sale_price) ?? "") : "") ||
+    form.sale_ends !== (product?.sale_ends ? toDateInput(product.sale_ends) : "");
   const [uploading, setUploading] = useState<number | null>(null);
   const [saving, setSaving] = useState(false);
   const set = (k: keyof typeof form, v: string) => setForm((f) => ({ ...f, [k]: v }));
@@ -474,6 +485,9 @@ function ProductDialog({ product, onClose, onSaved }: { product: CatalogProduct 
           // Only a new stock number restarts the "sold" count.
           stock_changed: !product || form.inventory !== (product.inventory != null ? String(product.inventory) : ""),
           gst_rate: form.gst_rate === "default" ? null : form.gst_rate,
+          sale_price: saleChanged ? (form.sale_price.trim() === "" ? (product?.sale_price ? "" : undefined) : form.sale_price) : undefined,
+          // The sale runs to the end of that day.
+          sale_ends: form.sale_ends ? new Date(`${form.sale_ends}T23:59:59`).toISOString() : "",
         }),
       });
       const data = await res.json().catch(() => ({}));
@@ -530,6 +544,14 @@ function ProductDialog({ product, onClose, onSaved }: { product: CatalogProduct 
             </Field>
             <Field label={t("currency")}>
               <Input value={form.currency} onChange={(e) => set("currency", e.target.value.toUpperCase().slice(0, 3))} />
+            </Field>
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <Field label={t("salePrice")} hint={t("salePriceHint")}>
+              <Input value={form.sale_price} onChange={(e) => set("sale_price", e.target.value)} inputMode="decimal" placeholder={t("optional")} />
+            </Field>
+            <Field label={t("saleEnds")}>
+              <Input type="date" value={form.sale_ends} disabled={!form.sale_price.trim()} onChange={(e) => set("sale_ends", e.target.value)} />
             </Field>
           </div>
           <Field label={t("link")} hint={t("linkHint")}>
@@ -727,4 +749,22 @@ function WhatsAppShopBar({ canEdit }: { canEdit: boolean }) {
       {state && state.saved === false && <span className="text-xs text-muted-foreground">{t("defaultNote")}</span>}
     </div>
   );
+}
+
+/** The price, or the sale price with the regular one struck through. */
+function PriceTag({ product, className }: { product: CatalogProduct; className?: string }) {
+  if (!product.sale_price) return <p className={cn("tabular-nums", className)}>{product.price ?? "—"}</p>;
+  return (
+    <p className={cn("flex flex-wrap items-baseline gap-1.5 tabular-nums", className)}>
+      <span className="text-emerald-600 dark:text-emerald-400">{product.sale_price}</span>
+      <span className="text-[0.75em] font-normal text-muted-foreground line-through">{product.price}</span>
+    </p>
+  );
+}
+
+/** A date for <input type="date">, in local time. */
+function toDateInput(iso: string): string {
+  const d = new Date(iso);
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }

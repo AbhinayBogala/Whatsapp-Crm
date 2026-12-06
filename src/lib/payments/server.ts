@@ -160,6 +160,8 @@ function valuesFor(order: OrderWithContact, settings: PaymentSettingsRow | null)
         : null,
     gstIncluded: order.gst_mode === 'inclusive',
     gstin: settings?.gstin ?? null,
+    discount: Number(order.discount_amount ?? 0) > 0 ? Number(order.discount_amount) : null,
+    discountCode: order.discount_code ?? null,
     texts: settings?.message_texts ?? null,
   }
 }

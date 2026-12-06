@@ -3522,7 +3522,8 @@
     "subtotal": "소계",
     "delivery": "배송비",
     "gst": "GST",
-    "gstIncluded": "GST (포함)"
+    "gstIncluded": "GST (포함)",
+    "discount": "할인"
   },
   "WaLinks": {
     "title": "WhatsApp 링크 및 QR 코드",
@@ -3880,6 +3881,26 @@
     "gst": {
       "label": "GST",
       "included": "GST (포함)"
+    },
+    "discount": {
+      "label": "할인",
+      "none": "없음",
+      "apply": "적용",
+      "title": "할인",
+      "hint": "할인 코드를 사용하거나 원하는 금액을 할인하세요. GST는 새 가격으로 다시 계산됩니다.",
+      "byCode": "코드",
+      "byAmount": "금액",
+      "amountPlaceholder": "할인 금액 ({currency})",
+      "resend": "새 청구서 보내기",
+      "resendHint": "고객이 새 결제 링크와 함께 업데이트된 청구서를 받습니다.",
+      "remove": "할인 제거",
+      "applyButton": "할인 적용",
+      "failed": "할인을 변경하지 못했습니다.",
+      "removed": "할인을 제거했습니다.",
+      "applied": "할인을 적용했습니다.",
+      "billResent": "고객에게 새 청구서를 보냈습니다.",
+      "resendFailed": "새 청구서를 보내지 못했습니다: {reason}",
+      "relink": "이미 보낸 결제 링크는 이전 금액입니다. 결제 링크를 다시 보내세요."
     }
   },
   "Products": {
@@ -3946,7 +3967,11 @@
       "stockMore": "하나 늘리기",
       "gst": "GST 세율",
       "gstHint": "설정 → 결제에서 GST를 켜면 주문에 사용됩니다.",
-      "gstDefault": "상점 기본값"
+      "gstDefault": "상점 기본값",
+      "salePrice": "할인가",
+      "salePriceHint": "WhatsApp에 정가에 취소선을 그어 표시되며, 장바구니에 적용됩니다.",
+      "saleEnds": "할인 종료일 (선택)",
+      "optional": "선택"
     },
     "stockLeft": "{count, plural, other {재고 #개}}",
     "view": "보기",
@@ -3974,7 +3999,9 @@
       "sold": "판매",
       "left": "현재 남은 수량",
       "gst": "GST 세율",
-      "gstDefault": "상점 기본값"
+      "gstDefault": "상점 기본값",
+      "saleUntil": "{date}까지 할인 중",
+      "saleOn": "할인 중"
     },
     "stockCounts": "설정 재고 {set} · {sold}개 판매 · 현재 {left}개 남음",
     "shopBar": {
@@ -4120,7 +4147,8 @@
         "subtotal": "배송비와 추가 GST 전 상품 합계",
         "delivery": "배송비 또는 \"무료\" (배송비를 받지 않으면 이 줄은 빠집니다)",
         "gst": "GST 금액. 가격에 포함된 경우 \"(included)\"로 표시 (GST가 꺼져 있으면 줄이 빠집니다)",
-        "gstin": "GSTIN (설정하지 않으면 줄이 빠집니다)"
+        "gstin": "GSTIN (설정하지 않으면 줄이 빠집니다)",
+        "discount": "할인 금액과 코드 (없으면 줄이 빠집니다)"
       }
     },
     "shop": {
@@ -4163,6 +4191,49 @@
       "gstinHint": "청구서에 표시됩니다. 영문과 숫자 15자.",
       "example": "예: {example}",
       "customRate": "직접 입력…"
+    },
+    "discounts": {
+      "title": "할인 코드",
+      "description": "고객이 WhatsApp 주문에 사용할 수 있는 코드입니다(예: DIWALI10).",
+      "add": "코드 추가",
+      "needsMigration": "할인 코드에는 마이그레이션 073이 필요합니다. Supabase에서 실행한 뒤 이 페이지를 새로 고치세요.",
+      "empty": "아직 할인 코드가 없습니다.",
+      "off": "{amount} 할인",
+      "upTo": "최대 {amount}",
+      "minOrder": "{amount} 이상 주문",
+      "until": "{date}까지",
+      "limit": "총 {count}회",
+      "oncePerCustomer": "고객당 1회",
+      "stats": "{uses, plural, =0 {아직 사용 안 됨} other {#회 사용}} · {given} 할인",
+      "expired": "만료됨",
+      "usedUp": "소진됨",
+      "active": "사용 중",
+      "edit": "편집",
+      "delete": "삭제",
+      "deleteConfirm": "{code} 코드를 삭제할까요? 이미 사용한 주문은 할인이 유지됩니다.",
+      "deleteFailed": "코드를 삭제하지 못했습니다.",
+      "deleted": "{code} 삭제됨.",
+      "saveFailed": "코드를 저장하지 못했습니다.",
+      "howItWorks": "고객은 장바구니와 함께 보내는 메모나 바로 다음 메시지에 코드를 입력합니다. 할인이 적용된 청구서가 발송되며 GST는 할인된 가격으로 계산됩니다. 주문에 직접 코드나 금액을 적용할 수도 있습니다.",
+      "editTitle": "할인 코드 편집",
+      "newTitle": "새 할인 코드",
+      "dialogHint": "변경 사항은 새 주문에 적용되며, 이미 코드를 사용한 주문은 할인이 유지됩니다.",
+      "code": "코드",
+      "percent": "퍼센트 할인",
+      "amount": "금액 할인 ({currency})",
+      "valuePercent": "할인 (%)",
+      "valueAmount": "할인 ({currency})",
+      "maxDiscount": "최대 할인 ({currency})",
+      "optional": "선택",
+      "minOrderLabel": "최소 주문 ({currency})",
+      "usageLimit": "사용 한도",
+      "unlimited": "제한 없음",
+      "endsOn": "종료일 (선택)",
+      "oncePerCustomerLabel": "고객당 한 번만 사용",
+      "cancel": "취소",
+      "save": "저장",
+      "updated": "코드를 업데이트했습니다.",
+      "created": "{code} 생성됨."
     }
   }
 }

@@ -140,6 +140,10 @@ export interface MessageValues {
   gstIncluded?: boolean
   /** The shop's GSTIN, shown on the bill when set. */
   gstin?: string | null
+  /** Taken off the items (already out of `amount`); null or 0: no line. */
+  discount?: number | null
+  /** The code used, shown next to the discount. */
+  discountCode?: string | null
   /** The merchant's own wording (Settings → Payments), by message. */
   texts?: Partial<Record<MessageKey, string>> | null
 }
@@ -149,17 +153,17 @@ export const MESSAGE_KEYS = ['request', 'reminder', 'received', 'confirmed', 'sh
 export type MessageKey = (typeof MESSAGE_KEYS)[number]
 
 /** Words a merchant can put in a message; each is filled in per order. */
-export const MESSAGE_PLACEHOLDERS = ['name', 'order', 'items', 'subtotal', 'delivery', 'gst', 'total', 'gstin', 'tracking'] as const
+export const MESSAGE_PLACEHOLDERS = ['name', 'order', 'items', 'subtotal', 'discount', 'delivery', 'gst', 'total', 'gstin', 'tracking'] as const
 
 /** The default wording. WhatsApp shows *text* in bold. */
 export const DEFAULT_MESSAGES: Record<MessageKey, string> = {
   request:
-    'Hi {name}! 🛒 Here is the bill for your order {order}:\n\n{items}\n\nSubtotal: {subtotal}\nDelivery: {delivery}\nGST: {gst}\n*Total: {total}*\nGSTIN: {gstin}\n\nTap "Pay now" to pay securely.',
+    'Hi {name}! 🛒 Here is the bill for your order {order}:\n\n{items}\n\nSubtotal: {subtotal}\nDiscount: {discount}\nDelivery: {delivery}\nGST: {gst}\n*Total: {total}*\nGSTIN: {gstin}\n\nTap "Pay now" to pay securely.',
   reminder:
-    'Hi {name}, a friendly reminder: your order {order} is waiting for payment.\n\n{items}\n\nSubtotal: {subtotal}\nDelivery: {delivery}\nGST: {gst}\n*Total: {total}*\n\nTap "Pay now" to complete it.',
+    'Hi {name}, a friendly reminder: your order {order} is waiting for payment.\n\n{items}\n\nSubtotal: {subtotal}\nDiscount: {discount}\nDelivery: {delivery}\nGST: {gst}\n*Total: {total}*\n\nTap "Pay now" to complete it.',
   received: 'Payment received ✅\n\nThank you {name}! We got *{total}* for order {order}.\n\n{items}\n\nWe will let you know when it ships.',
   confirmed:
-    '✅ Your order {order} is confirmed, {name}!\n\n{items}\n\nSubtotal: {subtotal}\nDelivery: {delivery}\nGST: {gst}\n*Total: {total}*\n\nWe are getting it ready.',
+    '✅ Your order {order} is confirmed, {name}!\n\n{items}\n\nSubtotal: {subtotal}\nDiscount: {discount}\nDelivery: {delivery}\nGST: {gst}\n*Total: {total}*\n\nWe are getting it ready.',
   shipped: 'Good news, {name}! Your order {order} is on its way 🚚\n\nTrack it here: {tracking}',
   delivered: 'Your order {order} has been delivered 📦\n\nThank you for shopping with us, {name}!',
   cancelled:
@@ -189,16 +193,17 @@ export function itemsList(items: OrderItem[] | undefined, currency: string): str
  * lines never pile up.
  */
 export function renderMessage(template: string, v: MessageValues): string {
+  const hasDiscount = !!v.discount && v.discount > 0
+  const gstOnTop = v.gst != null && !v.gstIncluded
+  const itemsTotal = v.amount - (v.delivery ?? 0) - (gstOnTop ? v.gst! : 0) + (hasDiscount ? v.discount! : 0)
   const values: Record<string, string> = {
     name: greetingName(v.name),
     order: v.order,
     items: itemsList(v.items, v.currency),
-    // Items before delivery and before GST added on top. Shown only when
-    // something comes between it and the total (delivery, or GST on top).
-    subtotal:
-      v.delivery == null && !(v.gst != null && !v.gstIncluded)
-        ? ''
-        : formatMoney(v.amount - (v.delivery ?? 0) - (v.gst != null && !v.gstIncluded ? v.gst : 0), v.currency),
+    // The items before any discount, delivery or GST added on top. Shown
+    // only when something comes between it and the total.
+    subtotal: !hasDiscount && v.delivery == null && !gstOnTop ? '' : formatMoney(itemsTotal, v.currency),
+    discount: hasDiscount ? `−${formatMoney(v.discount!, v.currency)}${v.discountCode ? ` (${v.discountCode})` : ''}` : '',
     delivery: v.delivery == null ? '' : v.delivery > 0 ? formatMoney(v.delivery, v.currency) : 'Free',
     gst: v.gst == null ? '' : v.gstIncluded ? `${formatMoney(v.gst, v.currency)} (included)` : formatMoney(v.gst, v.currency),
     gstin: v.gstin?.trim() ?? '',
@@ -424,11 +429,17 @@ export function isValidGstin(v: string): boolean {
  * that is GST. 'exclusive': what gets added on top. 'off': 0.
  * Each line uses its own gst_rate, or the default rate.
  */
-export function gstForItems(items: OrderItem[] | null | undefined, mode: GstMode, defaultRate: number): number {
+export function gstForItems(
+  items: OrderItem[] | null | undefined,
+  mode: GstMode,
+  defaultRate: number,
+  /** Share of each price still charged after a discount (0..1). */
+  scale = 1,
+): number {
   if (mode === 'off') return 0
   let tax = 0
   for (const i of items ?? []) {
-    const line = Number(i.item_price) * (Number(i.quantity) || 0)
+    const line = Number(i.item_price) * (Number(i.quantity) || 0) * scale
     const rate = typeof i.gst_rate === 'number' ? i.gst_rate : defaultRate
     if (!(line > 0) || !(rate > 0)) continue
     tax += mode === 'inclusive' ? line - line / (1 + rate / 100) : (line * rate) / 100
@@ -457,20 +468,192 @@ export function withGstRates(items: OrderItem[], rates: Map<string, number>, def
   return items.map((i) => ({ ...i, gst_rate: rates.get(i.product_retailer_id) ?? defaultRate }))
 }
 
+/** What an order comes to, step by step. */
+export interface OrderPrice {
+  /** The items, before any discount. */
+  subtotal: number
+  discount: number
+  deliveryFee: number
+  gst: number
+  gstMode: GstMode
+  total: number
+}
+
+const round2 = (n: number) => Math.round(n * 100) / 100
+
 /**
- * What a new order comes to. Delivery is worked out on the items alone;
- * GST added on top ('exclusive') is part of the total, GST already in the
- * prices ('inclusive') is only shown.
+ * Price an order: items, less the discount, plus delivery, plus GST when
+ * it is added on top. GST is charged on the discounted prices (each line
+ * shrinks by the same share), as Indian GST rules ask.
+ */
+export function priceOrder(args: {
+  items: OrderItem[]
+  gstMode: GstMode
+  defaultRate: number
+  deliveryFee: number
+  discount?: number
+  subtotal?: number
+}): OrderPrice {
+  const subtotal = round2(args.subtotal ?? itemsSubtotal(args.items))
+  const discount = round2(Math.min(Math.max(args.discount ?? 0, 0), subtotal))
+  const scale = subtotal > 0 ? (subtotal - discount) / subtotal : 1
+  const gst = gstForItems(args.items, args.gstMode, args.defaultRate, scale)
+  const deliveryFee = round2(Math.max(args.deliveryFee, 0))
+  const total = round2(subtotal - discount + deliveryFee + (args.gstMode === 'exclusive' ? gst : 0))
+  return { subtotal, discount, deliveryFee, gst, gstMode: args.gstMode, total }
+}
+
+/**
+ * What a new order comes to with the shop's settings. Free delivery is
+ * judged on the items after the discount.
  */
 export function orderCharges(
   items: OrderItem[],
   s: (DeliverySettings & GstSettings) | null | undefined,
-  opts: { subtotal?: number; deliveryFee?: number } = {},
-): { subtotal: number; deliveryFee: number; gst: number; gstMode: GstMode; total: number } {
+  opts: { subtotal?: number; deliveryFee?: number; discount?: number } = {},
+): OrderPrice {
   const subtotal = opts.subtotal ?? itemsSubtotal(items)
-  const deliveryFee = opts.deliveryFee ?? deliveryFeeFor(subtotal, s)
-  const gstMode = gstModeOf(s)
-  const gst = gstForItems(items, gstMode, defaultGstRate(s))
-  const total = Math.round((subtotal + deliveryFee + (gstMode === 'exclusive' ? gst : 0)) * 100) / 100
-  return { subtotal, deliveryFee, gst, gstMode, total }
+  const discount = Math.min(Math.max(opts.discount ?? 0, 0), subtotal)
+  return priceOrder({
+    items,
+    subtotal,
+    discount,
+    gstMode: gstModeOf(s),
+    defaultRate: defaultGstRate(s),
+    deliveryFee: opts.deliveryFee ?? deliveryFeeFor(subtotal - discount, s),
+  })
+}
+
+// ── Discount codes (migration 073) ────────────────────────────────
+
+export type DiscountKind = 'percent' | 'amount'
+
+export interface DiscountCode {
+  id: string
+  code: string
+  kind: DiscountKind
+  /** Percent (1–100) or an amount in the shop's currency. */
+  value: number
+  /** The items must come to at least this much. */
+  min_order: number | null
+  /** The most a percent code takes off. */
+  max_discount: number | null
+  expires_at: string | null
+  /** Orders that may use it in all; null = no limit. */
+  usage_limit: number | null
+  once_per_customer: boolean
+  active: boolean
+}
+
+/** Codes are letters, digits, dashes and underscores, 3–30 long, upper case. */
+export const DISCOUNT_CODE_RE = /^[A-Z0-9][A-Z0-9_-]{2,29}$/
+
+export function normalizeDiscountCode(raw: unknown): string {
+  return typeof raw === 'string' ? raw.trim().toUpperCase() : ''
+}
+
+/** What a code takes off items worth `subtotal`. */
+export function discountAmount(code: Pick<DiscountCode, 'kind' | 'value' | 'max_discount'>, subtotal: number): number {
+  if (!(subtotal > 0) || !(code.value > 0)) return 0
+  let off = code.kind === 'percent' ? (subtotal * Math.min(code.value, 100)) / 100 : code.value
+  if (code.kind === 'percent' && code.max_discount != null && code.max_discount > 0) off = Math.min(off, code.max_discount)
+  return round2(Math.min(off, subtotal))
+}
+
+export type DiscountProblem = 'inactive' | 'expired' | 'min_order' | 'used_up' | 'already_used'
+
+/** Can this code be used on an order now? */
+export function checkDiscount(
+  code: DiscountCode,
+  ctx: { subtotal: number; now?: Date; timesUsed: number; timesUsedByCustomer: number },
+): { ok: true; amount: number } | { ok: false; problem: DiscountProblem } {
+  const now = ctx.now ?? new Date()
+  if (!code.active) return { ok: false, problem: 'inactive' }
+  if (code.expires_at && new Date(code.expires_at).getTime() <= now.getTime()) return { ok: false, problem: 'expired' }
+  if (code.usage_limit != null && ctx.timesUsed >= code.usage_limit) return { ok: false, problem: 'used_up' }
+  if (code.once_per_customer && ctx.timesUsedByCustomer > 0) return { ok: false, problem: 'already_used' }
+  if (code.min_order != null && ctx.subtotal < code.min_order) return { ok: false, problem: 'min_order' }
+  const amount = discountAmount(code, ctx.subtotal)
+  return amount > 0 ? { ok: true, amount } : { ok: false, problem: 'min_order' }
+}
+
+/** Why a code didn't work, in words for the customer and the team. */
+export function discountProblemText(problem: DiscountProblem, code: Pick<DiscountCode, 'code' | 'min_order'>, currency: string): string {
+  switch (problem) {
+    case 'expired':
+      return `The code ${code.code} has expired.`
+    case 'used_up':
+      return `The code ${code.code} has been fully used.`
+    case 'already_used':
+      return `The code ${code.code} can be used once per customer, and you have already used it.`
+    case 'min_order':
+      return code.min_order != null
+        ? `The code ${code.code} needs an order of at least ${formatMoney(code.min_order, currency)}.`
+        : `The code ${code.code} can't be used on this order.`
+    default:
+      return `The code ${code.code} isn't active.`
+  }
+}
+
+/**
+ * The first known code in a customer's text: "use DIWALI10 please" finds
+ * DIWALI10. Matching ignores case; codes must stand as whole words.
+ */
+export function findDiscountCode(text: string | null | undefined, codes: string[]): string | null {
+  if (!text || codes.length === 0) return null
+  const known = new Set(codes.map((c) => c.toUpperCase()))
+  for (const word of text.toUpperCase().split(/[^A-Z0-9_-]+/)) {
+    if (word && known.has(word)) return word
+  }
+  return null
+}
+
+/** A discount code typed in Settings; returns the row to save, or an error. */
+export function parseDiscountInput(raw: unknown): { code: Omit<DiscountCode, 'id'> } | { error: string } {
+  if (!raw || typeof raw !== 'object') return { error: 'Invalid discount code.' }
+  const r = raw as Record<string, unknown>
+  const code = normalizeDiscountCode(r.code)
+  if (!DISCOUNT_CODE_RE.test(code)) {
+    return { error: 'The code needs 3 to 30 letters or digits (dashes and underscores allowed), like DIWALI10.' }
+  }
+  const kind: DiscountKind = r.kind === 'amount' ? 'amount' : 'percent'
+  const value = Number(r.value)
+  if (!Number.isFinite(value) || value <= 0) return { error: 'Enter how much the code takes off.' }
+  if (kind === 'percent' && value > 100) return { error: 'A percent discount can be at most 100%.' }
+  if (kind === 'amount' && value > 10_000_000) return { error: 'That discount is too large.' }
+  const num = (k: string): number | null | 'bad' => {
+    const v = r[k]
+    if (v === '' || v == null) return null
+    const n = Number(v)
+    return Number.isFinite(n) && n >= 0 ? round2(n) : 'bad'
+  }
+  const minOrder = num('min_order')
+  const maxDiscount = num('max_discount')
+  if (minOrder === 'bad') return { error: 'Enter the minimum order as a number, or leave it blank.' }
+  if (maxDiscount === 'bad') return { error: 'Enter the maximum discount as a number, or leave it blank.' }
+  let usageLimit: number | null = null
+  if (r.usage_limit !== '' && r.usage_limit != null) {
+    const n = Number(r.usage_limit)
+    if (!Number.isInteger(n) || n < 1) return { error: 'The usage limit must be a whole number of 1 or more, or blank.' }
+    usageLimit = n
+  }
+  let expiresAt: string | null = null
+  if (typeof r.expires_at === 'string' && r.expires_at.trim()) {
+    const d = new Date(r.expires_at)
+    if (Number.isNaN(d.getTime())) return { error: 'Pick a valid end date.' }
+    expiresAt = d.toISOString()
+  }
+  return {
+    code: {
+      code,
+      kind,
+      value: round2(value),
+      min_order: minOrder,
+      max_discount: kind === 'percent' ? maxDiscount : null,
+      expires_at: expiresAt,
+      usage_limit: usageLimit,
+      once_per_customer: r.once_per_customer === true,
+      active: r.active !== false,
+    },
+  }
 }

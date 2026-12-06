@@ -9,6 +9,11 @@ import {
   cleanMessageTexts,
   DEFAULT_MESSAGES,
   deliveryFeeFor,
+  checkDiscount,
+  discountAmount,
+  findDiscountCode,
+  parseDiscountInput,
+  priceOrder,
   gstForItems,
   isValidGstin,
   orderCharges,
@@ -344,7 +349,7 @@ describe('GST', () => {
 
   it('puts GST on top into the total, but not GST already in the prices', () => {
     const s = { delivery_fee: 40, gst_mode: 'exclusive', gst_default_rate: 18 }
-    expect(orderCharges(items, s)).toEqual({ subtotal: 2180, deliveryFee: 40, gst: 262.4, gstMode: 'exclusive', total: 2482.4 })
+    expect(orderCharges(items, s)).toEqual({ subtotal: 2180, discount: 0, deliveryFee: 40, gst: 262.4, gstMode: 'exclusive', total: 2482.4 })
     expect(orderCharges(items, { ...s, gst_mode: 'inclusive' }).total).toBe(2220)
     expect(orderCharges(items, { ...s, gst_mode: 'nonsense' })).toMatchObject({ gst: 0, gstMode: 'off', total: 2220 })
   })
@@ -388,5 +393,76 @@ describe('cancelled message', () => {
     expect(text).toContain('#7 has been cancelled')
     expect(text).toContain('₹499.00')
     expect(text).toMatch(/^Hi Priya,/)
+  })
+})
+
+describe('discount codes', () => {
+  const pct = {
+    id: '1',
+    code: 'DIWALI10',
+    kind: 'percent' as const,
+    value: 10,
+    min_order: 500,
+    max_discount: 100,
+    expires_at: null,
+    usage_limit: 2,
+    once_per_customer: true,
+    active: true,
+  }
+  const now = new Date('2026-12-06T10:00:00Z')
+
+  it('works out the amount, capped and never above the items', () => {
+    expect(discountAmount(pct, 747)).toBe(74.7)
+    expect(discountAmount(pct, 5000)).toBe(100)
+    expect(discountAmount({ kind: 'amount', value: 900, max_discount: null }, 747)).toBe(747)
+  })
+
+  it('checks every rule', () => {
+    const ok = { subtotal: 747, now, timesUsed: 0, timesUsedByCustomer: 0 }
+    expect(checkDiscount(pct, ok)).toEqual({ ok: true, amount: 74.7 })
+    expect(checkDiscount({ ...pct, active: false }, ok)).toMatchObject({ problem: 'inactive' })
+    expect(checkDiscount({ ...pct, expires_at: '2026-12-01T00:00:00Z' }, ok)).toMatchObject({ problem: 'expired' })
+    expect(checkDiscount(pct, { ...ok, timesUsed: 2 })).toMatchObject({ problem: 'used_up' })
+    expect(checkDiscount(pct, { ...ok, timesUsedByCustomer: 1 })).toMatchObject({ problem: 'already_used' })
+    expect(checkDiscount(pct, { ...ok, subtotal: 499 })).toMatchObject({ problem: 'min_order' })
+  })
+
+  it('finds a code as a whole word, any case', () => {
+    expect(findDiscountCode('please apply diwali10 thanks', ['DIWALI10'])).toBe('DIWALI10')
+    expect(findDiscountCode('XDIWALI10', ['DIWALI10'])).toBeNull()
+    expect(findDiscountCode(null, ['DIWALI10'])).toBeNull()
+  })
+
+  it('charges GST on the discounted price and adds it on top', () => {
+    const items = [{ product_retailer_id: 'a', quantity: 3, item_price: 249, currency: 'INR', gst_rate: 18 }]
+    expect(priceOrder({ items, gstMode: 'exclusive', defaultRate: 18, deliveryFee: 0, discount: 74.7 })).toEqual({
+      subtotal: 747,
+      discount: 74.7,
+      deliveryFee: 0,
+      gst: 121.01,
+      gstMode: 'exclusive',
+      total: 793.31,
+    })
+  })
+
+  it('shows the discount on the bill', () => {
+    const text = messageText('request', {
+      name: 'Priya',
+      order: '#1',
+      amount: 793.31,
+      currency: 'INR',
+      gst: 121.01,
+      discount: 74.7,
+      discountCode: 'DIWALI10',
+    })
+    expect(text).toContain('Subtotal: ₹747.00')
+    expect(text).toContain('Discount: −₹74.70 (DIWALI10)')
+    expect(text).toContain('*Total: ₹793.31*')
+  })
+
+  it('validates codes typed in Settings', () => {
+    expect(parseDiscountInput({ code: 'diwali10', kind: 'percent', value: 10 })).toMatchObject({ code: { code: 'DIWALI10', value: 10 } })
+    expect(parseDiscountInput({ code: 'x', kind: 'percent', value: 10 })).toHaveProperty('error')
+    expect(parseDiscountInput({ code: 'BIG', kind: 'percent', value: 150 })).toHaveProperty('error')
   })
 })

@@ -26,6 +26,7 @@ import { Switch } from '@/components/ui/switch';
 import { useCan } from '@/hooks/use-can';
 import { cn } from '@/lib/utils';
 import type { GstMode, MessageKey } from '@/lib/payments/rules';
+import { DiscountCodesSettings } from './discount-codes-settings';
 import { GstRateSelect } from './gst-rate-select';
 import { OrderMessagesEditor } from './order-messages-editor';
 import { SettingsPanelHead } from './settings-panel-head';
@@ -568,6 +569,8 @@ export function PaymentsSettings() {
           <p className="text-xs text-muted-foreground">{t('gst.example', { example: gstExample(form.gst_mode ?? 'off', Number(form.gst_default_rate ?? 18) || 0, form.currency ?? 'INR') })}</p>
         )}
       </Card>
+
+      <DiscountCodesSettings currency={form.currency ?? 'INR'} />
 
       <OrderMessagesEditor
         texts={form.message_texts ?? {}}

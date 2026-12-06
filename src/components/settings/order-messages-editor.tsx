@@ -22,10 +22,13 @@ import { cn } from '@/lib/utils';
 const SAMPLE: Omit<MessageValues, 'currency'> = {
   name: 'Priya Sharma',
   order: '#1042',
-  // ₹648 of items + ₹40 delivery + ₹116.64 GST at 18% on top.
-  amount: 804.64,
+  // ₹648 of items − ₹64.80 (DIWALI10, 10%) + ₹40 delivery + ₹104.98 GST
+  // at 18% on the discounted ₹583.20.
+  amount: 728.18,
+  discount: 64.8,
+  discountCode: 'DIWALI10',
   delivery: 40,
-  gst: 116.64,
+  gst: 104.98,
   gstin: '36ABCDE1234F1Z5',
   tracking: 'https://track.example.com/AB123',
   items: [

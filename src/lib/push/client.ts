@@ -103,31 +103,109 @@ export async function enablePush(): Promise<EnablePushResult> {
   if (permission !== 'granted') return 'denied';
 
   const reg = await registration();
+  const sub = await currentOrNewSubscription(reg, key);
+  await saveSubscription(sub);
+  setPushFlag(true);
+  return 'enabled';
+}
+
+/** The endpoint this device last saved on the server. */
+const SAVED_ENDPOINT_KEY = 'devilx:push-endpoint';
+
+function savedEndpoint(): string | null {
+  try {
+    return localStorage.getItem(SAVED_ENDPOINT_KEY);
+  } catch {
+    return null;
+  }
+}
+
+/** Same bytes as the VAPID key, so the subscription still works. */
+function sameKey(sub: PushSubscription, key: string): boolean {
+  const current = sub.options?.applicationServerKey;
+  if (!current) return true; // Older browsers don't report it.
+  const a = new Uint8Array(current);
+  const b = urlBase64ToUint8Array(key);
+  return a.length === b.length && a.every((v, i) => v === b[i]);
+}
+
+/**
+ * This device's subscription, made fresh if there is none or it was made
+ * with an old server key (pushes to it would be refused).
+ */
+async function currentOrNewSubscription(
+  reg: ServiceWorkerRegistration,
+  key: string,
+): Promise<PushSubscription> {
   let sub = await reg.pushManager.getSubscription();
-  if (!sub) {
-    sub = await reg.pushManager.subscribe({
+  if (sub && !sameKey(sub, key)) {
+    await sub.unsubscribe().catch(() => false);
+    sub = null;
+  }
+  return (
+    sub ??
+    reg.pushManager.subscribe({
       userVisibleOnly: true,
       applicationServerKey: urlBase64ToUint8Array(key),
-    });
-  }
+    })
+  );
+}
 
+/** Save the subscription, replacing the one this device saved before. */
+async function saveSubscription(sub: PushSubscription): Promise<void> {
+  const previous = savedEndpoint();
   const res = await fetch('/api/push/subscribe', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ subscription: sub.toJSON() }),
+    body: JSON.stringify({
+      subscription: sub.toJSON(),
+      replaces: previous && previous !== sub.endpoint ? previous : undefined,
+    }),
   });
   if (!res.ok) {
     const data = await res.json().catch(() => ({}));
     throw new Error((data as { error?: string }).error || `HTTP ${res.status}`);
   }
-  setPushFlag(true);
-  return 'enabled';
+  try {
+    localStorage.setItem(SAVED_ENDPOINT_KEY, sub.endpoint);
+  } catch {
+    // ignore
+  }
+}
+
+/**
+ * On each app start, for a device that turned notifications on: make
+ * sure it still has a working subscription and the server has it.
+ * Phones replace or drop subscriptions without telling the page; this
+ * puts the device back on the list. Quiet and best-effort.
+ */
+export async function syncPushSubscription(): Promise<void> {
+  try {
+    if (!isPushEnabledOnDevice() || getPushSupport() !== 'supported') return;
+    const key = vapidPublicKey();
+    if (!key) return;
+    if (Notification.permission !== 'granted') {
+      // Notifications were switched off in the phone's settings.
+      setPushFlag(false);
+      return;
+    }
+    const reg = await navigator.serviceWorker.ready;
+    const sub = await currentOrNewSubscription(reg, key);
+    await saveSubscription(sub);
+  } catch (err) {
+    console.warn('[push] could not refresh subscription:', err instanceof Error ? err.message : err);
+  }
 }
 
 /** Unsubscribe this device and forget it on the server. Best-effort. */
 export async function disablePush(): Promise<void> {
   const sub = await getCurrentPushSubscription().catch(() => null);
   setPushFlag(false);
+  try {
+    localStorage.removeItem(SAVED_ENDPOINT_KEY);
+  } catch {
+    // ignore
+  }
   if (!sub) return;
   const endpoint = sub.endpoint;
   await sub.unsubscribe().catch(() => false);

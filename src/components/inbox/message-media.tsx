@@ -33,6 +33,60 @@ type Translator = ReturnType<typeof useTranslations>;
 
 /** Inline media size cap, shared so the four bubbles can't drift apart. */
 const MEDIA_BOX = "max-h-64 max-w-60";
+/** The cap in pixels: max-w-60 / max-h-64. */
+const MAX_W = 240;
+const MAX_H = 256;
+/** Stickers get a fixed square, like WhatsApp. */
+const STICKER_PX = 160;
+
+/**
+ * Stickers arrive as images; WhatsApp sends them as WebP and photos as
+ * JPEG, so a WebP image without a caption is treated as a sticker.
+ */
+export function isStickerMessage(message: Message): boolean {
+  return (
+    message.content_type === "image" &&
+    (message.media_type ?? "").toLowerCase() === "image/webp" &&
+    !message.content_text
+  );
+}
+
+// The size each photo was shown at, so the next time the chat opens the
+// space is reserved before the image loads and nothing moves.
+const SIZES_KEY = "devilx:media-sizes";
+const MAX_REMEMBERED = 400;
+let sizes: Record<string, [number, number]> | null = null;
+
+function rememberedSizes(): Record<string, [number, number]> {
+  if (sizes) return sizes;
+  try {
+    sizes = JSON.parse(localStorage.getItem(SIZES_KEY) ?? "{}") ?? {};
+  } catch {
+    sizes = {};
+  }
+  return sizes!;
+}
+
+function rememberSize(id: string, w: number, h: number): void {
+  const all = rememberedSizes();
+  const prev = all[id];
+  if (prev && prev[0] === w && prev[1] === h) return;
+  delete all[id];
+  all[id] = [w, h];
+  const keys = Object.keys(all);
+  for (const k of keys.slice(0, Math.max(0, keys.length - MAX_REMEMBERED))) delete all[k];
+  try {
+    localStorage.setItem(SIZES_KEY, JSON.stringify(all));
+  } catch {
+    // Storage full or blocked: the size is still kept for this visit.
+  }
+}
+
+/** A photo's on-screen size, capped like MEDIA_BOX. */
+function fitted(naturalW: number, naturalH: number): [number, number] {
+  const scale = Math.min(1, MAX_W / naturalW, MAX_H / naturalH);
+  return [Math.max(1, Math.round(naturalW * scale)), Math.max(1, Math.round(naturalH * scale))];
+}
 
 export function MediaUnavailable({
   label,
@@ -104,9 +158,19 @@ function MediaActionButton({
   );
 }
 
-function MediaPlaceholder({ children }: { children: React.ReactNode }) {
+function MediaPlaceholder({
+  children,
+  size,
+}: {
+  children: React.ReactNode;
+  /** Exact size to hold, when the final size is known. */
+  size?: [number, number];
+}) {
   return (
-    <div className="flex h-40 w-60 items-center justify-center rounded-lg bg-muted">
+    <div
+      className={cn("flex items-center justify-center rounded-lg bg-muted", !size && "h-40 w-60")}
+      style={size ? { width: size[0], height: size[1] } : undefined}
+    >
       {children}
     </div>
   );
@@ -126,10 +190,16 @@ export function MediaImageBubble({
   // The fetch can succeed and the bytes still not be a decodable image.
   const [broken, setBroken] = useState(false);
   const { downloading, download } = useMediaDownload(message, t);
+  const sticker = isStickerMessage(message);
+  // Known size: a sticker's fixed square, or what this photo was shown
+  // at last time. The box keeps that size from first paint to loaded.
+  const [size, setSize] = useState<[number, number] | undefined>(() =>
+    sticker ? [STICKER_PX, STICKER_PX] : rememberedSizes()[message.id],
+  );
 
   if (status === "error" || broken) {
     return (
-      <MediaPlaceholder>
+      <MediaPlaceholder size={size}>
         <ImageOff className="h-8 w-8 text-muted-foreground" />
       </MediaPlaceholder>
     );
@@ -137,7 +207,7 @@ export function MediaImageBubble({
 
   if (status !== "ready" || !src) {
     return (
-      <MediaPlaceholder>
+      <MediaPlaceholder size={size}>
         <div className="h-5 w-5 animate-spin rounded-full border-2 border-primary border-t-transparent" />
       </MediaPlaceholder>
     );
@@ -148,7 +218,16 @@ export function MediaImageBubble({
     <img
       src={src}
       alt={t("imageAlt")}
-      className={cn(MEDIA_BOX, "rounded-lg object-contain")}
+      className={cn(size ? "block" : MEDIA_BOX, "rounded-lg object-contain")}
+      style={size ? { width: size[0], height: size[1] } : undefined}
+      onLoad={(e) => {
+        if (sticker) return;
+        const img = e.currentTarget;
+        if (!img.naturalWidth || !img.naturalHeight) return;
+        const next = fitted(img.naturalWidth, img.naturalHeight);
+        rememberSize(message.id, next[0], next[1]);
+        if (!size || size[0] !== next[0] || size[1] !== next[1]) setSize(next);
+      }}
       onError={() => setBroken(true)}
     />
   );

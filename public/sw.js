@@ -86,10 +86,23 @@ self.addEventListener("push", (event) => {
   };
 
   event.waitUntil(
-    isConversationOnScreen(data.conversationId).then((onScreen) => {
-      // The agent is already looking at this chat — no need to alert.
-      if (onScreen) return undefined;
-      return self.registration.showNotification(title, options);
+    isConversationOnScreen(data.conversationId).then(async (onScreen) => {
+      if (!onScreen) return self.registration.showNotification(title, options);
+      // The agent is already looking at this chat, so no alert. But every
+      // push must still show a notification: iPhones cancel the device's
+      // push subscription after a few pushes that show nothing. So show a
+      // silent one and close it straight away.
+      const tag = `quiet-${options.tag}`;
+      await self.registration.showNotification(title, {
+        ...options,
+        tag,
+        renotify: false,
+        silent: true,
+        vibrate: undefined,
+      });
+      const shown = await self.registration.getNotifications({ tag });
+      shown.forEach((n) => n.close());
+      return undefined;
     }),
   );
 });

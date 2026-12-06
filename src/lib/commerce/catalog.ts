@@ -42,6 +42,9 @@ export interface CatalogProduct {
   review_status?: string | null;
   /** The product's own GST rate (%); null = the shop's default (migration 072). */
   gst_rate?: number | null;
+  /** A running sale: the price customers pay now, and when it ends (null: until stopped). */
+  sale_price?: string | null;
+  sale_ends?: string | null;
 }
 
 export interface ProductRef {

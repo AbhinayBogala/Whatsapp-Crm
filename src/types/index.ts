@@ -320,6 +320,9 @@ export interface Order {
   /** GST on the order and how it was charged (migration 072). */
   gst_amount?: number | string | null;
   gst_mode?: 'off' | 'inclusive' | 'exclusive' | null;
+  /** Discount code used and what it took off; already out of total (migration 073). */
+  discount_code?: string | null;
+  discount_amount?: number | string | null;
   // Migration 069: the order's items were taken from catalog stock.
   stock_applied?: boolean;
   contact?: Pick<Contact, 'id' | 'name' | 'phone'> | null;

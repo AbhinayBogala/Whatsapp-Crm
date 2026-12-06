@@ -1333,6 +1333,11 @@ export interface CatalogProductInput {
   brand?: string
   /** Units in stock. Left out: no limit. */
   inventory?: number
+  /**
+   * A sale: the sale price (minor units) from now, until `ends` (ISO)
+   * or for good. 'end' stops a running sale. Left out: unchanged.
+   */
+  sale?: { price_minor: number; ends: string | null } | 'end'
 }
 
 function catalogProductParams(input: CatalogProductInput): URLSearchParams {
@@ -1352,6 +1357,15 @@ function catalogProductParams(input: CatalogProductInput): URLSearchParams {
     // only holds the first value. Send both.
     params.set('inventory', String(input.inventory))
     params.set('quantity_to_sell_on_facebook', String(input.inventory))
+  }
+  if (input.sale === 'end') {
+    // Meta has no "clear" for a sale price: ending it now does the same.
+    params.set('sale_price_end_date', new Date(Date.now() - 60_000).toISOString())
+  } else if (input.sale) {
+    params.set('sale_price', String(Math.round(input.sale.price_minor)))
+    params.set('sale_price_start_date', new Date(Date.now() - 60_000).toISOString())
+    // Without an end date the sale runs until it is stopped.
+    params.set('sale_price_end_date', input.sale.ends ?? new Date(Date.now() + 10 * 365 * 86_400_000).toISOString())
   }
   return params
 }
@@ -1524,6 +1538,25 @@ export interface MetaCatalogProduct {
   capability_to_review_status?: { key?: string; value?: string }[]
   /** Meta's policy review: approved, pending, rejected, outdated. */
   review_status?: string
+  /** A sale price as text, like "₹199.00", and when the sale runs. */
+  sale_price?: string
+  sale_price_start_date?: string
+  sale_price_end_date?: string
+}
+
+/** The product's sale, when one is running now. */
+export function activeSale(
+  p: Pick<MetaCatalogProduct, 'sale_price' | 'sale_price_start_date' | 'sale_price_end_date'>,
+  now: Date = new Date(),
+): { price: string; ends: string | null } | null {
+  if (!p.sale_price) return null
+  const t = now.getTime()
+  if (p.sale_price_start_date && new Date(p.sale_price_start_date).getTime() > t) return null
+  if (p.sale_price_end_date && new Date(p.sale_price_end_date).getTime() <= t) return null
+  // A far-off end date stands for "until stopped".
+  const ends =
+    p.sale_price_end_date && new Date(p.sale_price_end_date).getTime() - t < 5 * 365 * 86_400_000 ? p.sale_price_end_date : null
+  return { price: p.sale_price, ends }
 }
 
 /** A product's units in stock now, or null when it has no limit. */
@@ -1547,7 +1580,7 @@ export async function listCatalogProducts(args: {
 }): Promise<{ products: MetaCatalogProduct[]; next: string | null }> {
   const params = new URLSearchParams({
     fields: args.detailed
-      ? 'id,retailer_id,name,price,image_url,availability,description,url,currency,brand,inventory,quantity_to_sell_on_facebook,review_status,capability_to_review_status'
+      ? 'id,retailer_id,name,price,image_url,availability,description,url,currency,brand,inventory,quantity_to_sell_on_facebook,review_status,capability_to_review_status,sale_price,sale_price_start_date,sale_price_end_date'
       : 'id,retailer_id,name,price,image_url,availability',
     limit: String(Math.min(Math.max(args.limit ?? 50, 1), 100)),
   })

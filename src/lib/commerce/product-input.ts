@@ -34,6 +34,22 @@ export function parseProductInput(
   if (inventory !== null && (!Number.isInteger(inventory) || inventory < 0 || inventory > 1_000_000)) {
     return { error: 'Stock quantity must be a whole number from 0 to 1,000,000, or blank for no limit.' }
   }
+  // Sale price: a number below the price; '' or null stops a sale.
+  let sale: CatalogProductInput['sale'] | undefined
+  if (r.sale_price === '' || r.sale_price === null) sale = 'end'
+  else if (r.sale_price !== undefined) {
+    const salePrice = Number(r.sale_price)
+    if (!Number.isFinite(salePrice) || salePrice <= 0) return { error: 'Enter a sale price above 0, or leave it blank.' }
+    if (salePrice >= price) return { error: 'The sale price must be lower than the regular price.' }
+    let ends: string | null = null
+    if (typeof r.sale_ends === 'string' && r.sale_ends.trim()) {
+      const d = new Date(r.sale_ends)
+      if (Number.isNaN(d.getTime())) return { error: 'Pick a valid sale end date.' }
+      if (d.getTime() <= Date.now()) return { error: 'The sale end date must be in the future.' }
+      ends = d.toISOString()
+    }
+    sale = { price_minor: toMinor(salePrice, currency), ends }
+  }
   if (retailerId && !RETAILER_ID_RE.test(retailerId)) {
     return { error: 'The product code can use letters, numbers, dots, dashes and underscores.' }
   }
@@ -50,6 +66,7 @@ export function parseProductInput(
       availability: inventory === 0 || r.availability === 'out of stock' ? 'out of stock' : 'in stock',
       ...(inventory !== null ? { inventory } : {}),
       ...(brand ? { brand } : {}),
+      ...(sale ? { sale } : {}),
     },
   }
 }

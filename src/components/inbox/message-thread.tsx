@@ -60,7 +60,6 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { ScrollArea } from "@/components/ui/scroll-area";
 import { MessageBubble, type MessageSender } from "./message-bubble";
 import { MessageActions } from "./message-actions";
 import { MediaLightbox } from "./media-lightbox";
@@ -243,6 +242,10 @@ export function MessageThread({
   const { user, isOwner, accountId } = useAuth();
   const { getPresence, getRow, now } = usePresence();
   const [loading, setLoading] = useState(false);
+  // The chat whose messages are on screen. A refetch of the same chat
+  // (tab back in focus, realtime reconnect, refresh button) happens
+  // quietly, without the spinner, so the thread doesn't flash and jump.
+  const shownConversationRef = useRef<string | null>(null);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -665,8 +668,9 @@ export function MessageThread({
     const supabase = createClient();
     let cancelled = false;
 
+    const quiet = shownConversationRef.current === conversationId;
     (async () => {
-      setLoading(true);
+      if (!quiet) setLoading(true);
 
       const { data, error } = await supabase
         .from("messages")
@@ -682,11 +686,16 @@ export function MessageThread({
         console.error("Failed to fetch messages:", error);
       } else {
         const newestPage = ((data ?? []) as Message[]).slice().reverse();
-        setOlderPages({
-          conversationId,
-          hasOlder: newestPage.length === MESSAGE_PAGE_SIZE,
-        });
+        // A quiet refetch keeps what is known about older pages, so the
+        // "load older" state of a thread scrolled back doesn't reset.
+        if (!quiet) {
+          setOlderPages({
+            conversationId,
+            hasOlder: newestPage.length === MESSAGE_PAGE_SIZE,
+          });
+        }
         onMessagesLoadedRef.current(newestPage, conversationId);
+        shownConversationRef.current = conversationId;
       }
 
       if (!cancelled) setLoading(false);
@@ -871,11 +880,22 @@ export function MessageThread({
   // Track whether the reader is at the bottom. Layout changes do not
   // fire a scroll event, so this still holds the pre-change answer when
   // the area is resized — which is exactly what the observer below needs.
+  //
+  // Only the reader moving up lets go of the bottom. When content grows
+  // under them (an image or sticker finishing loading, a card filling in)
+  // the browser can fire a scroll event while the newest message is
+  // briefly out of view; that must not count as "scrolled up", or the
+  // chat would open halfway down.
+  // A move while the content changed size is the layout, not the reader.
+  const lastScrollRef = useRef({ top: 0, height: 0 });
   const handleThreadScroll = useCallback(() => {
     const el = scrollRef.current;
     if (!el) return;
-    stickToBottomRef.current =
-      el.scrollHeight - el.scrollTop - el.clientHeight < 80;
+    const atBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
+    const last = lastScrollRef.current;
+    if (atBottom) stickToBottomRef.current = true;
+    else if (el.scrollHeight === last.height && el.scrollTop < last.top - 2) stickToBottomRef.current = false;
+    lastScrollRef.current = { top: el.scrollTop, height: el.scrollHeight };
   }, []);
 
   // Keep the newest message in view when messages change — but only
@@ -919,6 +939,7 @@ export function MessageThread({
   // shorter and the browser keeps its scroll offset — so the newest
   // message slides out of view underneath. Re-pin to the bottom on any
   // size change, but only for a reader who was at the bottom.
+  const threadReady = !!conversation && !!contact;
   useEffect(() => {
     const el = scrollRef.current;
     if (!el || typeof ResizeObserver === "undefined") return;
@@ -932,7 +953,11 @@ export function MessageThread({
     // loading spinner, when notes arrive, and when images finish loading.
     if (scrollContentRef.current) observer.observe(scrollContentRef.current);
     return () => observer.disconnect();
-  }, [conversationId]);
+    // threadReady: until the conversation and contact have loaded this
+    // component shows a placeholder with no message area, so there is
+    // nothing to watch yet. Without it the chat was never watched after a
+    // page load, and every image or card that loaded pushed it up.
+  }, [conversationId, threadReady]);
 
   const handleSend = useCallback(
     async (text: string, replyToId?: string) => {
@@ -1373,7 +1398,7 @@ export function MessageThread({
         preview: buildReplyPreview(msg, tQuote),
       });
     },
-    [authorLabelFor],
+    [authorLabelFor, tQuote],
   );
 
   // Single reaction-set primitive. emoji === "" removes; otherwise adds/swaps.
@@ -1805,7 +1830,7 @@ export function MessageThread({
       <div
         ref={scrollRef}
         onScroll={handleThreadScroll}
-        className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-y-contain px-4 py-4"
+        className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-y-contain px-4 py-4 [overflow-anchor:none]"
       >
         {/* Wrapper so the content's own height can be watched (see the
             ResizeObserver above): the chat renders after the spinner,

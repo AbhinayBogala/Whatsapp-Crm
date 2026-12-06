@@ -416,6 +416,7 @@ function OrderSheet({
                   editable={canAct && ps !== "paid"}
                   saving={saving}
                   onSave={(fee) => void save({ delivery_fee: fee })}
+                  onOrder={onOrder}
                 />
                 {order.note && <p className="mt-2 whitespace-pre-wrap rounded-lg bg-muted p-2 text-sm">{order.note}</p>}
                 <p className="mt-2 flex items-center gap-1.5 text-xs text-muted-foreground">
@@ -763,11 +764,13 @@ function DeliveryLines({
   editable,
   saving,
   onSave,
+  onOrder,
 }: {
   order: Order;
   editable: boolean;
   saving: boolean;
   onSave: (fee: string) => void;
+  onOrder: (o: Order) => void;
 }) {
   const t = useTranslations("Orders");
   const currency = order.currency || "INR";
@@ -776,6 +779,8 @@ function DeliveryLines({
   // GST as charged on this order: on top (part of the total) or inside the prices.
   const gst = order.gst_mode === "inclusive" || order.gst_mode === "exclusive" ? Number(order.gst_amount ?? 0) : 0;
   const gstOnTop = order.gst_mode === "exclusive" ? gst : 0;
+  const discount = Number(order.discount_amount ?? 0);
+  const [discounting, setDiscounting] = useState(false);
   const [editing, setEditing] = useState(false);
   const [value, setValue] = useState(String(fee));
 
@@ -783,8 +788,34 @@ function DeliveryLines({
     <dl className="mt-2 space-y-1 text-sm">
       <div className="flex justify-between text-muted-foreground">
         <dt>{t("delivery.subtotal")}</dt>
-        <dd className="tabular-nums">{formatMoney(total - fee - gstOnTop, currency)}</dd>
+        <dd className="tabular-nums">{formatMoney(total - fee - gstOnTop + discount, currency)}</dd>
       </div>
+      <div className="flex items-center justify-between gap-2 text-muted-foreground">
+        <dt>
+          {t("discount.label")}
+          {order.discount_code && <span className="ml-1 font-mono text-xs">({order.discount_code})</span>}
+        </dt>
+        <dd className="flex items-center gap-2">
+          <span className={cn("tabular-nums", discount > 0 && "text-emerald-600 dark:text-emerald-400")}>
+            {discount > 0 ? `−${formatMoney(discount, currency)}` : t("discount.none")}
+          </span>
+          {editable && order.status !== "cancelled" && (
+            <button type="button" className="text-xs font-medium text-primary hover:underline" onClick={() => setDiscounting(true)}>
+              {discount > 0 ? t("delivery.change") : t("discount.apply")}
+            </button>
+          )}
+        </dd>
+      </div>
+      {discounting && (
+        <DiscountDialog
+          order={order}
+          onClose={() => setDiscounting(false)}
+          onOrder={(o) => {
+            setDiscounting(false);
+            onOrder(o);
+          }}
+        />
+      )}
       <div className="flex items-center justify-between gap-2 text-muted-foreground">
         <dt>{t("delivery.label")}</dt>
         <dd className="flex items-center gap-2">
@@ -841,5 +872,105 @@ function DeliveryLines({
         <dd className="tabular-nums">{formatMoney(total, currency)}</dd>
       </div>
     </dl>
+  );
+}
+
+/** Put a discount on an order: one of the shop's codes, or any amount. */
+function DiscountDialog({ order, onClose, onOrder }: { order: Order; onClose: () => void; onOrder: (o: Order) => void }) {
+  const t = useTranslations("Orders.discount");
+  const currency = order.currency || "INR";
+  const [mode, setMode] = useState<"code" | "amount">(order.discount_code || !order.discount_amount ? "code" : "amount");
+  const [code, setCode] = useState(order.discount_code ?? "");
+  const [amount, setAmount] = useState(order.discount_code ? "" : String(Number(order.discount_amount ?? 0) || ""));
+  const [resend, setResend] = useState(order.payment_status === "link_sent" || order.payment_status === "expired");
+  const [busy, setBusy] = useState<"apply" | "remove" | null>(null);
+  const has = Number(order.discount_amount ?? 0) > 0;
+
+  async function send(body: Record<string, unknown>, which: "apply" | "remove") {
+    setBusy(which);
+    try {
+      const res = await fetch(`/api/orders/${order.id}/discount`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ...body, resend }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        toast.error(data.error || t("failed"));
+        return;
+      }
+      toast.success(which === "remove" ? t("removed") : t("applied"));
+      if (data.resent) toast.success(t("billResent"));
+      if (data.resendError) toast.warning(t("resendFailed", { reason: data.resendError }), { duration: 10_000 });
+      if (data.relink) toast.warning(t("relink"), { duration: 10_000 });
+      onOrder(data.order as Order);
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  return (
+    <Dialog open onOpenChange={(o) => !o && onClose()}>
+      <DialogContent className="border-border sm:max-w-sm">
+        <DialogHeader>
+          <DialogTitle>{t("title")}</DialogTitle>
+          <DialogDescription>{t("hint")}</DialogDescription>
+        </DialogHeader>
+        <div className="space-y-3">
+          <div className="grid grid-cols-2 gap-2">
+            {(["code", "amount"] as const).map((m) => (
+              <button
+                key={m}
+                type="button"
+                onClick={() => setMode(m)}
+                className={cn(
+                  "rounded-lg border px-3 py-2 text-sm font-medium transition-colors",
+                  mode === m ? "border-primary bg-primary/5 ring-1 ring-primary" : "border-border hover:bg-muted/50",
+                )}
+              >
+                {m === "code" ? t("byCode") : t("byAmount")}
+              </button>
+            ))}
+          </div>
+          {mode === "code" ? (
+            <Input
+              value={code}
+              onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9_-]/g, ""))}
+              placeholder="DIWALI10"
+              className="font-mono uppercase"
+              autoFocus
+            />
+          ) : (
+            <Input
+              value={amount}
+              onChange={(e) => setAmount(e.target.value)}
+              inputMode="decimal"
+              placeholder={t("amountPlaceholder", { currency })}
+              autoFocus
+            />
+          )}
+          <label className="flex items-center justify-between gap-3 rounded-lg border border-border px-3 py-2 text-sm">
+            <span>
+              {t("resend")}
+              <span className="block text-xs text-muted-foreground">{t("resendHint")}</span>
+            </span>
+            <Switch checked={resend} onCheckedChange={(v) => setResend(!!v)} />
+          </label>
+        </div>
+        <DialogFooter className="gap-2">
+          {has && (
+            <Button variant="outline" onClick={() => void send({ remove: true }, "remove")} disabled={busy !== null}>
+              {t("remove")}
+            </Button>
+          )}
+          <Button
+            onClick={() => void send(mode === "code" ? { code } : { amount }, "apply")}
+            disabled={busy !== null || (mode === "code" ? code.length < 3 : !(Number(amount) > 0))}
+          >
+            {t("applyButton")}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }

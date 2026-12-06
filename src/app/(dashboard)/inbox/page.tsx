@@ -15,7 +15,6 @@ import { ConversationList } from "@/components/inbox/conversation-list";
 import { parseInboxFilter } from "@/lib/inbox/inbox-filters";
 import { MessageThread } from "@/components/inbox/message-thread";
 import { ContactSidebar } from "@/components/inbox/contact-sidebar";
-import { toast } from "sonner";
 import { Ban, RefreshCw, WifiOff } from "lucide-react";
 import { HeaderSlot } from "@/components/layout/header-slot";
 import { cn } from "@/lib/utils";

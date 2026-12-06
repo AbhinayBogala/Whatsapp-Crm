@@ -3522,7 +3522,8 @@
     "subtotal": "Subtotal",
     "delivery": "Delivery",
     "gst": "GST",
-    "gstIncluded": "GST (included)"
+    "gstIncluded": "GST (included)",
+    "discount": "Discount"
   },
   "WaLinks": {
     "title": "WhatsApp links & QR codes",
@@ -3880,6 +3881,26 @@
     "gst": {
       "label": "GST",
       "included": "GST (included)"
+    },
+    "discount": {
+      "label": "Discount",
+      "none": "None",
+      "apply": "Apply",
+      "title": "Discount",
+      "hint": "Use one of your discount codes, or take off any amount. GST is worked out again on the new price.",
+      "byCode": "Code",
+      "byAmount": "Amount",
+      "amountPlaceholder": "Amount off ({currency})",
+      "resend": "Send the new bill",
+      "resendHint": "The customer gets the updated bill with a fresh payment link.",
+      "remove": "Remove discount",
+      "applyButton": "Apply discount",
+      "failed": "Could not change the discount.",
+      "removed": "Discount removed.",
+      "applied": "Discount applied.",
+      "billResent": "New bill sent to the customer.",
+      "resendFailed": "The new bill was not sent: {reason}",
+      "relink": "The payment link already sent is for the old amount. Send the payment link again."
     }
   },
   "Products": {
@@ -3946,7 +3967,11 @@
       "stockMore": "One more",
       "gst": "GST rate",
       "gstHint": "Used on orders when GST is on in Settings → Payments.",
-      "gstDefault": "Shop default"
+      "gstDefault": "Shop default",
+      "salePrice": "Sale price",
+      "salePriceHint": "Shown in WhatsApp with the regular price struck through; carts use it.",
+      "saleEnds": "Sale ends (optional)",
+      "optional": "Optional"
     },
     "stockLeft": "{count, plural, one {# in stock} other {# in stock}}",
     "view": "View",
@@ -3974,7 +3999,9 @@
       "sold": "Sold",
       "left": "Left now",
       "gst": "GST rate",
-      "gstDefault": "Shop default"
+      "gstDefault": "Shop default",
+      "saleUntil": "On sale until {date}",
+      "saleOn": "On sale"
     },
     "stockCounts": "Stock set {set} · {sold} sold · {left} left now",
     "shopBar": {
@@ -4120,7 +4147,8 @@
         "subtotal": "What the items come to, before delivery and GST added on top",
         "delivery": "The delivery charge, or \"Free\" (the line is left out if you don't charge delivery)",
         "gst": "The GST amount, marked \"(included)\" when prices include it (the line is left out when GST is off)",
-        "gstin": "Your GSTIN (the line is left out when it isn't set)"
+        "gstin": "Your GSTIN (the line is left out when it isn't set)",
+        "discount": "The discount and its code (the line is left out when there is none)"
       }
     },
     "shop": {
@@ -4163,6 +4191,49 @@
       "gstinHint": "Shown on the bill. 15 letters and digits.",
       "example": "Example: {example}",
       "customRate": "Custom rate…"
+    },
+    "discounts": {
+      "title": "Discount codes",
+      "description": "Codes customers can use on their WhatsApp orders, like DIWALI10.",
+      "add": "Add code",
+      "needsMigration": "Discount codes need migration 073. Run it in Supabase, then refresh this page.",
+      "empty": "No discount codes yet.",
+      "off": "{amount} off",
+      "upTo": "up to {amount}",
+      "minOrder": "orders over {amount}",
+      "until": "until {date}",
+      "limit": "{count, plural, one {# use} other {# uses}} in all",
+      "oncePerCustomer": "once per customer",
+      "stats": "Used {uses, plural, =0 {no times yet} one {once} other {# times}} · {given} given",
+      "expired": "Expired",
+      "usedUp": "Used up",
+      "active": "Active",
+      "edit": "Edit",
+      "delete": "Delete",
+      "deleteConfirm": "Delete the code {code}? Orders that used it keep their discount.",
+      "deleteFailed": "Could not delete the code.",
+      "deleted": "{code} deleted.",
+      "saveFailed": "Could not save the code.",
+      "howItWorks": "Customers type the code in the note they send with their cart, or in a message right after it. The bill comes with the discount taken off, and GST is worked out on the lower price. You can also apply a code or any amount on the order yourself.",
+      "editTitle": "Edit discount code",
+      "newTitle": "New discount code",
+      "dialogHint": "Changes apply to new orders; orders that already used the code keep their discount.",
+      "code": "Code",
+      "percent": "Percent off",
+      "amount": "Amount off ({currency})",
+      "valuePercent": "Discount (%)",
+      "valueAmount": "Discount ({currency})",
+      "maxDiscount": "Max discount ({currency})",
+      "optional": "Optional",
+      "minOrderLabel": "Minimum order ({currency})",
+      "usageLimit": "Usage limit",
+      "unlimited": "No limit",
+      "endsOn": "Ends on (optional)",
+      "oncePerCustomerLabel": "Each customer can use it once",
+      "cancel": "Cancel",
+      "save": "Save",
+      "updated": "Code updated.",
+      "created": "{code} created."
     }
   }
 }

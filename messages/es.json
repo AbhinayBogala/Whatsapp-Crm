@@ -3522,7 +3522,8 @@
     "subtotal": "Subtotal",
     "delivery": "Envío",
     "gst": "GST",
-    "gstIncluded": "GST (incluido)"
+    "gstIncluded": "GST (incluido)",
+    "discount": "Descuento"
   },
   "WaLinks": {
     "title": "Enlaces y códigos QR de WhatsApp",
@@ -3880,6 +3881,26 @@
     "gst": {
       "label": "GST",
       "included": "GST (incluido)"
+    },
+    "discount": {
+      "label": "Descuento",
+      "none": "Ninguno",
+      "apply": "Aplicar",
+      "title": "Descuento",
+      "hint": "Usa uno de tus códigos o descuenta cualquier importe. El GST se vuelve a calcular sobre el nuevo precio.",
+      "byCode": "Código",
+      "byAmount": "Importe",
+      "amountPlaceholder": "Importe a descontar ({currency})",
+      "resend": "Enviar la nueva factura",
+      "resendHint": "El cliente recibe la factura actualizada con un nuevo enlace de pago.",
+      "remove": "Quitar descuento",
+      "applyButton": "Aplicar descuento",
+      "failed": "No se pudo cambiar el descuento.",
+      "removed": "Descuento quitado.",
+      "applied": "Descuento aplicado.",
+      "billResent": "Nueva factura enviada al cliente.",
+      "resendFailed": "No se envió la nueva factura: {reason}",
+      "relink": "El enlace de pago ya enviado es por el importe anterior. Envía el enlace de pago de nuevo."
     }
   },
   "Products": {
@@ -3946,7 +3967,11 @@
       "stockMore": "Una más",
       "gst": "Tasa de GST",
       "gstHint": "Se usa en los pedidos cuando el GST está activado en Ajustes → Pagos.",
-      "gstDefault": "Predeterminada de la tienda"
+      "gstDefault": "Predeterminada de la tienda",
+      "salePrice": "Precio de oferta",
+      "salePriceHint": "Se muestra en WhatsApp con el precio normal tachado; los carritos lo usan.",
+      "saleEnds": "Fin de la oferta (opcional)",
+      "optional": "Opcional"
     },
     "stockLeft": "{count, plural, one {# en stock} other {# en stock}}",
     "view": "Ver",
@@ -3974,7 +3999,9 @@
       "sold": "Vendidos",
       "left": "Quedan",
       "gst": "Tasa de GST",
-      "gstDefault": "Predeterminada de la tienda"
+      "gstDefault": "Predeterminada de la tienda",
+      "saleUntil": "En oferta hasta el {date}",
+      "saleOn": "En oferta"
     },
     "stockCounts": "Stock fijado {set} · {sold} vendidos · quedan {left}",
     "shopBar": {
@@ -4120,7 +4147,8 @@
         "subtotal": "Lo que suman los artículos, antes del envío y del GST añadido",
         "delivery": "Los gastos de envío, o \"Gratis\" (la línea se omite si no cobras envío)",
         "gst": "El importe del GST, marcado \"(included)\" si los precios lo incluyen (la línea se omite si el GST está desactivado)",
-        "gstin": "Tu GSTIN (la línea se omite si no está configurado)"
+        "gstin": "Tu GSTIN (la línea se omite si no está configurado)",
+        "discount": "El descuento y su código (la línea se omite si no hay)"
       }
     },
     "shop": {
@@ -4163,6 +4191,49 @@
       "gstinHint": "Se muestra en la factura. 15 letras y números.",
       "example": "Ejemplo: {example}",
       "customRate": "Tasa personalizada…"
+    },
+    "discounts": {
+      "title": "Códigos de descuento",
+      "description": "Códigos que los clientes pueden usar en sus pedidos de WhatsApp, como DIWALI10.",
+      "add": "Añadir código",
+      "needsMigration": "Los códigos de descuento necesitan la migración 073. Ejecútala en Supabase y recarga esta página.",
+      "empty": "Aún no hay códigos de descuento.",
+      "off": "{amount} de descuento",
+      "upTo": "hasta {amount}",
+      "minOrder": "pedidos desde {amount}",
+      "until": "hasta el {date}",
+      "limit": "{count, plural, one {# uso} other {# usos}} en total",
+      "oncePerCustomer": "una vez por cliente",
+      "stats": "Usado {uses, plural, =0 {ninguna vez} one {una vez} other {# veces}} · {given} descontado",
+      "expired": "Vencido",
+      "usedUp": "Agotado",
+      "active": "Activo",
+      "edit": "Editar",
+      "delete": "Eliminar",
+      "deleteConfirm": "¿Eliminar el código {code}? Los pedidos que lo usaron conservan su descuento.",
+      "deleteFailed": "No se pudo eliminar el código.",
+      "deleted": "{code} eliminado.",
+      "saveFailed": "No se pudo guardar el código.",
+      "howItWorks": "Los clientes escriben el código en la nota que envían con su carrito, o en un mensaje justo después. La factura llega con el descuento aplicado y el GST se calcula sobre el precio rebajado. También puedes aplicar un código o cualquier importe en el pedido.",
+      "editTitle": "Editar código de descuento",
+      "newTitle": "Nuevo código de descuento",
+      "dialogHint": "Los cambios se aplican a pedidos nuevos; los pedidos que ya usaron el código conservan su descuento.",
+      "code": "Código",
+      "percent": "Porcentaje",
+      "amount": "Importe ({currency})",
+      "valuePercent": "Descuento (%)",
+      "valueAmount": "Descuento ({currency})",
+      "maxDiscount": "Descuento máximo ({currency})",
+      "optional": "Opcional",
+      "minOrderLabel": "Pedido mínimo ({currency})",
+      "usageLimit": "Límite de usos",
+      "unlimited": "Sin límite",
+      "endsOn": "Termina el (opcional)",
+      "oncePerCustomerLabel": "Cada cliente puede usarlo una vez",
+      "cancel": "Cancelar",
+      "save": "Guardar",
+      "updated": "Código actualizado.",
+      "created": "{code} creado."
     }
   }
 }

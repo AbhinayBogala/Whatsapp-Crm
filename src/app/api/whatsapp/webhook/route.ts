@@ -50,7 +50,9 @@ import {
 import { applyMessageStatus } from '@/lib/whatsapp/message-status-sync'
 import { isWhatsappMessagingSuspended } from '@/lib/platform/access'
 import { autoBillNewOrder, loadPaymentSettings, productGstRates } from '@/lib/payments/server'
-import { defaultGstRate, gstModeOf, itemsSubtotal, orderCharges, withGstRates } from '@/lib/payments/rules'
+import { applyCodeFromMessage, loadDiscountCodes, resolveDiscount } from '@/lib/payments/discounts'
+import { sendMessageToConversation } from '@/lib/whatsapp/send-message'
+import { defaultGstRate, findDiscountCode, gstModeOf, itemsSubtotal, orderCharges, withGstRates } from '@/lib/payments/rules'
 
 // The `after()` callback in POST runs within this route's max duration.
 // Inbound processing can fan out to per-media Meta verification calls, so
@@ -843,6 +845,17 @@ async function processMessage(
     if (orderId) {
       after(() => autoBillNewOrder(supabaseAdmin(), { accountId, orderId }).then(() => undefined))
     }
+  } else if (message.type === 'text' && message.text?.body) {
+    // A discount code sent after the cart: apply it and send the new bill.
+    const text = message.text.body
+    after(() =>
+      applyCodeFromMessage(supabaseAdmin(), {
+        accountId,
+        contactId: contactRecord.id,
+        conversationId: conversation.id,
+        text,
+      }),
+    )
   }
 
   // If this contact was a recent broadcast recipient, flag the reply
@@ -1309,7 +1322,7 @@ async function saveOrder(args: {
   messageRowId: string
   order: OrderPayload
 }): Promise<string | null> {
-  // Delivery (migration 071) and GST (migration 072) on top of the cart.
+  // Discount code in the cart note (073), delivery (071) and GST (072).
   const db = supabaseAdmin()
   const settings = await loadPaymentSettings(db, args.accountId)
   const gstOn = gstModeOf(settings) !== 'off'
@@ -1320,44 +1333,56 @@ async function saveOrder(args: {
         defaultGstRate(settings),
       )
     : args.order.items
-  const charges = orderCharges(items, settings, { subtotal: args.order.total ?? itemsSubtotal(items) })
-  const row: Record<string, unknown> = {
-    account_id: args.accountId,
-    conversation_id: args.conversationId,
-    contact_id: args.contactId,
-    message_id: args.messageRowId,
-    catalog_id: args.order.catalog_id,
-    items,
-    total: charges.total,
-    currency: args.order.currency,
-    note: args.order.text,
-    delivery_fee: charges.deliveryFee,
-    gst_amount: charges.gst,
-    gst_mode: charges.gstMode,
+  const subtotal = args.order.total ?? itemsSubtotal(items)
+  let discount: { code: string; amount: number } | null = null
+  let discountProblem: string | null = null
+  const codes = await loadDiscountCodes(db, args.accountId)
+  const typed = findDiscountCode(args.order.text, codes.map((c) => c.code))
+  if (typed) {
+    const check = await resolveDiscount(db, {
+      accountId: args.accountId,
+      rawCode: typed,
+      subtotal,
+      currency: args.order.currency || settings?.currency || 'INR',
+      contactId: args.contactId,
+      codes,
+    })
+    if (check.ok) discount = { code: check.code.code, amount: check.amount }
+    else discountProblem = check.message
   }
-  let { data, error } = await db.from('orders').insert(row).select('id').single()
-  if (error && /gst_/.test(error.message)) {
-    // Before migration 072: no GST.
-    const { gst_amount: _g, gst_mode: _m, ...rest } = row
-    void _g
-    void _m
-    ;({ data, error } = await db
-      .from('orders')
-      .insert({ ...rest, total: Math.round((charges.subtotal + charges.deliveryFee) * 100) / 100 })
-      .select('id')
-      .single())
+
+  // Before a migration, its columns don't exist: save without them.
+  const use = { discount: true, gst: true, delivery: true }
+  const build = (): Record<string, unknown> => {
+    const charges = orderCharges(items, use.gst ? settings : { ...settings, gst_mode: 'off' }, {
+      subtotal,
+      discount: use.discount ? (discount?.amount ?? 0) : 0,
+      ...(use.delivery ? {} : { deliveryFee: 0 }),
+    })
+    return {
+      account_id: args.accountId,
+      conversation_id: args.conversationId,
+      contact_id: args.contactId,
+      message_id: args.messageRowId,
+      catalog_id: args.order.catalog_id,
+      items,
+      total: charges.total,
+      currency: args.order.currency,
+      note: args.order.text,
+      ...(use.delivery ? { delivery_fee: charges.deliveryFee } : {}),
+      ...(use.gst ? { gst_amount: charges.gst, gst_mode: charges.gstMode } : {}),
+      ...(use.discount ? { discount_code: discount?.code ?? null, discount_amount: charges.discount } : {}),
+    }
   }
-  if (error && /delivery_fee/.test(error.message)) {
-    // Before migration 071: save the cart as it came.
-    const { delivery_fee: _fee, gst_amount: _g, gst_mode: _m, ...rest } = row
-    void _fee
-    void _g
-    void _m
-    ;({ data, error } = await db
-      .from('orders')
-      .insert({ ...rest, total: args.order.total })
-      .select('id')
-      .single())
+  let { data, error } = await db.from('orders').insert(build()).select('id').single()
+  for (const [key, re] of [
+    ['discount', /discount_/],
+    ['gst', /gst_/],
+    ['delivery', /delivery_fee/],
+  ] as const) {
+    if (!error || !re.test(error.message)) continue
+    use[key] = false
+    ;({ data, error } = await db.from('orders').insert(build()).select('id').single())
   }
   if (error || !data) {
     // Most likely migration 065 isn't applied yet.
@@ -1368,6 +1393,15 @@ async function saveOrder(args: {
     .from('messages')
     .update({ commerce_payload: { ...args.order, order_id: data.id } })
     .eq('id', args.messageRowId)
+  if (discountProblem) {
+    // The code in the note couldn't be used: say why, before the bill.
+    await sendMessageToConversation(db, args.accountId, {
+      conversationId: args.conversationId,
+      messageType: 'text',
+      contentText: `Sorry, ${discountProblem.charAt(0).toLowerCase()}${discountProblem.slice(1)}`,
+      senderId: null,
+    }).catch((err) => console.warn('[orders] discount reply not sent:', err instanceof Error ? err.message : err))
+  }
   return data.id as string
 }
 

@@ -3522,7 +3522,8 @@
     "subtotal": "Subtotal",
     "delivery": "Entrega",
     "gst": "GST",
-    "gstIncluded": "GST (incluído)"
+    "gstIncluded": "GST (incluído)",
+    "discount": "Desconto"
   },
   "WaLinks": {
     "title": "Links e QR codes do WhatsApp",
@@ -3880,6 +3881,26 @@
     "gst": {
       "label": "GST",
       "included": "GST (incluído)"
+    },
+    "discount": {
+      "label": "Desconto",
+      "none": "Nenhum",
+      "apply": "Aplicar",
+      "title": "Desconto",
+      "hint": "Use um dos seus cupons ou desconte qualquer valor. O GST é recalculado sobre o novo preço.",
+      "byCode": "Cupom",
+      "byAmount": "Valor",
+      "amountPlaceholder": "Valor a descontar ({currency})",
+      "resend": "Enviar a nova conta",
+      "resendHint": "O cliente recebe a conta atualizada com um novo link de pagamento.",
+      "remove": "Remover desconto",
+      "applyButton": "Aplicar desconto",
+      "failed": "Não foi possível alterar o desconto.",
+      "removed": "Desconto removido.",
+      "applied": "Desconto aplicado.",
+      "billResent": "Nova conta enviada ao cliente.",
+      "resendFailed": "A nova conta não foi enviada: {reason}",
+      "relink": "O link de pagamento já enviado é do valor antigo. Envie o link de pagamento novamente."
     }
   },
   "Products": {
@@ -3946,7 +3967,11 @@
       "stockMore": "Uma a mais",
       "gst": "Alíquota de GST",
       "gstHint": "Usada nos pedidos quando o GST está ligado em Configurações → Pagamentos.",
-      "gstDefault": "Padrão da loja"
+      "gstDefault": "Padrão da loja",
+      "salePrice": "Preço promocional",
+      "salePriceHint": "Aparece no WhatsApp com o preço normal riscado; os carrinhos usam esse preço.",
+      "saleEnds": "Fim da promoção (opcional)",
+      "optional": "Opcional"
     },
     "stockLeft": "{count, plural, one {# em estoque} other {# em estoque}}",
     "view": "Ver",
@@ -3974,7 +3999,9 @@
       "sold": "Vendidos",
       "left": "Restam",
       "gst": "Alíquota de GST",
-      "gstDefault": "Padrão da loja"
+      "gstDefault": "Padrão da loja",
+      "saleUntil": "Em promoção até {date}",
+      "saleOn": "Em promoção"
     },
     "stockCounts": "Estoque definido {set} · {sold} vendidos · restam {left}",
     "shopBar": {
@@ -4120,7 +4147,8 @@
         "subtotal": "O valor dos itens, antes da entrega e do GST somado",
         "delivery": "A taxa de entrega, ou \"Grátis\" (a linha some se você não cobra entrega)",
         "gst": "O valor do GST, marcado \"(included)\" quando os preços o incluem (a linha é omitida quando o GST está desligado)",
-        "gstin": "Seu GSTIN (a linha é omitida quando não está definido)"
+        "gstin": "Seu GSTIN (a linha é omitida quando não está definido)",
+        "discount": "O desconto e seu cupom (a linha é omitida quando não há)"
       }
     },
     "shop": {
@@ -4163,6 +4191,49 @@
       "gstinHint": "Mostrado na conta. 15 letras e números.",
       "example": "Exemplo: {example}",
       "customRate": "Alíquota personalizada…"
+    },
+    "discounts": {
+      "title": "Cupons de desconto",
+      "description": "Cupons que os clientes podem usar nos pedidos do WhatsApp, como DIWALI10.",
+      "add": "Adicionar cupom",
+      "needsMigration": "Os cupons precisam da migração 073. Execute-a no Supabase e recarregue esta página.",
+      "empty": "Nenhum cupom ainda.",
+      "off": "{amount} de desconto",
+      "upTo": "até {amount}",
+      "minOrder": "pedidos a partir de {amount}",
+      "until": "até {date}",
+      "limit": "{count, plural, one {# uso} other {# usos}} no total",
+      "oncePerCustomer": "uma vez por cliente",
+      "stats": "Usado {uses, plural, =0 {nenhuma vez} one {uma vez} other {# vezes}} · {given} descontado",
+      "expired": "Expirado",
+      "usedUp": "Esgotado",
+      "active": "Ativo",
+      "edit": "Editar",
+      "delete": "Excluir",
+      "deleteConfirm": "Excluir o cupom {code}? Os pedidos que o usaram mantêm o desconto.",
+      "deleteFailed": "Não foi possível excluir o cupom.",
+      "deleted": "{code} excluído.",
+      "saveFailed": "Não foi possível salvar o cupom.",
+      "howItWorks": "Os clientes digitam o cupom na observação que enviam com o carrinho, ou numa mensagem logo depois. A conta chega com o desconto aplicado e o GST é calculado sobre o preço menor. Você também pode aplicar um cupom ou qualquer valor no pedido.",
+      "editTitle": "Editar cupom",
+      "newTitle": "Novo cupom",
+      "dialogHint": "As mudanças valem para novos pedidos; pedidos que já usaram o cupom mantêm o desconto.",
+      "code": "Cupom",
+      "percent": "Porcentagem",
+      "amount": "Valor ({currency})",
+      "valuePercent": "Desconto (%)",
+      "valueAmount": "Desconto ({currency})",
+      "maxDiscount": "Desconto máximo ({currency})",
+      "optional": "Opcional",
+      "minOrderLabel": "Pedido mínimo ({currency})",
+      "usageLimit": "Limite de usos",
+      "unlimited": "Sem limite",
+      "endsOn": "Termina em (opcional)",
+      "oncePerCustomerLabel": "Cada cliente pode usar uma vez",
+      "cancel": "Cancelar",
+      "save": "Salvar",
+      "updated": "Cupom atualizado.",
+      "created": "{code} criado."
     }
   }
 }
