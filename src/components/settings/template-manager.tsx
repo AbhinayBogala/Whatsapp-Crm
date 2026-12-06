@@ -141,7 +141,11 @@ export function TemplateManager() {
   const categoryLabel = (category: string) =>
     t.has(`categoryLabels.${category}`) ? t(`categoryLabels.${category}`) : category;
   const supabase = createClient();
-  const { user, accountId, loading: authLoading } = useAuth();
+  const { user, accountId, loading: authLoading, canEditSettings } = useAuth();
+  // Creating, editing, syncing and deleting templates is for owners and
+  // admins (the API refuses everyone else too). Agents and viewers can
+  // browse the list; the buttons are disabled for them.
+  const canManage = canEditSettings;
 
   const [loading, setLoading] = useState(true);
   const [templates, setTemplates] = useState<MessageTemplate[]>([]);
@@ -247,6 +251,7 @@ export function TemplateManager() {
   }
 
   function openEdit(template: MessageTemplate) {
+    if (!canManage) return;
     setEditingId(template.id);
     setForm({
       name: template.name,
@@ -265,6 +270,7 @@ export function TemplateManager() {
   }
 
   function openCreate() {
+    if (!canManage) return;
     setEditingId(null);
     setForm(emptyForm);
     setDialogOpen(true);
@@ -528,27 +534,40 @@ export function TemplateManager() {
     <section className="animate-in fade-in-50 space-y-4 duration-200">
       <SettingsPanelHead
         title={t('title')}
-        description={t('description')}
+        description={
+          canManage ? t('description') : `${t('description')} ${t('adminOnlyHint')}`
+        }
         action={
           // Wraps on phones instead of running off the screen.
           <div className="flex flex-wrap items-center gap-2">
             <Button
               variant="outline"
               onClick={handleSyncFromMeta}
-              disabled={syncing}
-              title={t('syncTitle')}
+              disabled={syncing || !canManage}
+              title={canManage ? t('syncTitle') : t('adminOnlyHint')}
             >
               <RefreshCw className={`size-4 ${syncing ? 'animate-spin' : ''}`} />
               {syncing ? t('syncing') : t('syncFromMeta')}
             </Button>
-            <Link
-              href="/templates/carousel/new"
-              className={buttonVariants({ variant: 'outline' })}
+            {canManage ? (
+              <Link
+                href="/templates/carousel/new"
+                className={buttonVariants({ variant: 'outline' })}
+              >
+                <GalleryHorizontalEnd className="size-4" />
+                {t('newCarousel')}
+              </Link>
+            ) : (
+              <Button variant="outline" disabled title={t('adminOnlyHint')}>
+                <GalleryHorizontalEnd className="size-4" />
+                {t('newCarousel')}
+              </Button>
+            )}
+            <Button
+              onClick={openCreate}
+              disabled={!canManage}
+              title={canManage ? undefined : t('adminOnlyHint')}
             >
-              <GalleryHorizontalEnd className="size-4" />
-              {t('newCarousel')}
-            </Link>
-            <Button onClick={openCreate}>
               <Plus className="size-4" />
               {t('newTemplate')}
             </Button>
@@ -611,6 +630,7 @@ export function TemplateManager() {
                         </span>
                       )}
                     </div>
+                    {canManage && (
                     <div className="-mr-2 -mt-1 flex shrink-0 items-center gap-1">
                       {!!template.carousel_cards?.length &&
                         ['APPROVED', 'REJECTED', 'PAUSED', 'DRAFT'].includes(statusKey) && (
@@ -683,6 +703,7 @@ export function TemplateManager() {
                         )}
                       </Button>
                     </div>
+                    )}
                   </div>
                   {/* The whole message, as the customer reads it. */}
                   <p className="whitespace-pre-wrap text-sm text-muted-foreground [overflow-wrap:anywhere]">

@@ -2089,7 +2089,8 @@
         "Authentication": "Authentication"
       },
       "carouselBadge": "Carousel · {count, plural, one {# card} other {# cards}}",
-      "newCarousel": "New carousel"
+      "newCarousel": "New carousel",
+      "adminOnlyHint": "Only owners and admins can create or change templates."
     },
     "roles": {
       "admin": "Admin",

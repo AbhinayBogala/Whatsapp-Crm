@@ -2089,7 +2089,8 @@
         "Authentication": "Autenticação"
       },
       "carouselBadge": "Carrossel · {count, plural, one {# card} other {# cards}}",
-      "newCarousel": "Novo carrossel"
+      "newCarousel": "Novo carrossel",
+      "adminOnlyHint": "Somente proprietários e administradores podem criar ou alterar modelos."
     },
     "roles": {
       "admin": "Administrador",

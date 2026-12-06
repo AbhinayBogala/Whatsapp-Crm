@@ -2089,7 +2089,8 @@
         "Authentication": "Autenticación"
       },
       "carouselBadge": "Carrusel · {count, plural, one {# tarjeta} other {# tarjetas}}",
-      "newCarousel": "Nuevo carrusel"
+      "newCarousel": "Nuevo carrusel",
+      "adminOnlyHint": "Solo los propietarios y administradores pueden crear o cambiar plantillas."
     },
     "roles": {
       "admin": "Administrador",
