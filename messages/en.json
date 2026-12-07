@@ -2099,7 +2099,70 @@
       },
       "carouselBadge": "Carousel · {count, plural, one {# card} other {# cards}}",
       "newCarousel": "New carousel",
-      "adminOnlyHint": "Only owners and admins can create or change templates."
+      "adminOnlyHint": "Only owners and admins can create or change templates.",
+      "ai": {
+        "draftButton": "AI draft",
+        "analyseButton": "AI analyse",
+        "analysing": "Analysing…",
+        "chooseTitle": "Which kind of template is this?",
+        "marketingDesc": "Offers, launches, announcements, festive wishes, bringing customers back.",
+        "utilityDesc": "Order, booking, payment, delivery or account updates. Offers are left out so Meta approves it.",
+        "ideaTitle": "Write it as a {category} template",
+        "ideaPlaceholderMarketing": "e.g. Diwali sale, 20% off on all kurtas till Sunday, code DIWALI20, shop at https://…",
+        "ideaPlaceholderUtility": "e.g. Tell the customer their order is shipped with tracking id and expected delivery date",
+        "ideaHint": "Type or paste your message. The AI keeps all your content and rewrites the wording for this category, and also writes the header, footer, buttons and variables. Give your real link or phone number if you want a link or call button.",
+        "ideaHintConvert": "Leave empty to reword the body you already wrote, or type what to change. Your content is kept; only the wording, header, footer and buttons change for this category.",
+        "generate": "Generate template",
+        "convert": "Convert my message",
+        "drafting": "Writing…",
+        "back": "Change category",
+        "close": "Close",
+        "ideaRequired": "Type your message or idea first.",
+        "bodyRequired": "Write the body text first, then analyse.",
+        "draftApplied": "Template written as {category}. Review it before you submit.",
+        "draftFailed": "The AI could not write the template. Try again.",
+        "analyseFailed": "The AI could not analyse the template. Try again.",
+        "score": "Approval score {score}/100",
+        "verdict": {
+          "likely_approved": "Likely to be approved",
+          "needs_changes": "Needs changes",
+          "likely_rejected": "Likely to be rejected"
+        },
+        "categoryOk": "{category} is the right category.",
+        "categoryMismatch": "Chosen as {chosen}, but Meta will likely treat it as {suggested}.",
+        "switchCategory": "Switch to {category}",
+        "issues": "Issues",
+        "suggestions": "Suggestions",
+        "severity": {
+          "rule": "Rule",
+          "high": "High",
+          "medium": "Medium",
+          "low": "Low"
+        },
+        "rules": {
+          "body_empty": "The body is empty.",
+          "body_too_long": "The body is longer than 1024 characters.",
+          "var_not_contiguous": "Variables must be numbered 1, 2, 3 … in order with no gaps.",
+          "var_at_start": "The body must not start with a variable.",
+          "var_at_end": "The body must not end with a variable. Add text or a full stop after it.",
+          "var_adjacent": "Two variables are next to each other. Put words between them.",
+          "sample_missing": "Every variable needs a sample value.",
+          "too_many_vars": "Too many variables for this much text. Meta rejects templates that are mostly variables.",
+          "button_text_missing": "A button has no text.",
+          "button_url_missing": "A link button has no web address.",
+          "button_phone_missing": "A call button has no phone number."
+        },
+        "disclaimer": "This is the AI's estimate. Meta makes the final decision.",
+        "regenerate": "Write another version",
+        "regenerateHint": "Each click writes a new version of the template. Change the message above to change what it says.",
+        "rateLimited": "Your AI provider is busy (its per-minute limit was reached). Wait about 15 seconds and try again.",
+        "utilityClean": "Ready for Utility: no promotional content.",
+        "removedTitle": "Left out so Meta approves it as Utility (offers are only allowed in Marketing):",
+        "notUtility": "This message is an advertisement, not an update about an order, booking, payment or account. Meta will only approve it as Marketing.",
+        "useMarketing": "Write it as Marketing instead"
+      },
+      "copyName": "Copy template name",
+      "nameCopied": "Template name copied"
     },
     "roles": {
       "admin": "Admin",
@@ -3418,7 +3481,11 @@
         "savedIndexFailed": "Saved, but semantic indexing failed ({message}). Lexical search still works; use Reindex to retry.",
         "savedNotIndexed": "Saved, but indexing failed ({message}). The document is not searchable yet; use Reindex to retry.",
         "savedKeywordOnly": "Saved with keyword search only — your embeddings key could not be decrypted (check ENCRYPTION_KEY, then re-enter the key)."
-      }
+      },
+      "templateCategoryInvalid": "category must be \"Marketing\" or \"Utility\"",
+      "templateIdeaRequired": "Type a message or write a body to convert.",
+      "templateBodyRequired": "The template body is empty.",
+      "templateBadAnswer": "The AI gave an answer that could not be read. Try again."
     },
     "automations": {
       "copyName": "{name} (Copy)",

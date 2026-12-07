@@ -15,6 +15,8 @@ import {
   RotateCcw,
   Upload,
   GalleryHorizontalEnd,
+  Copy,
+  Check,
 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import {
@@ -59,6 +61,8 @@ import type {
   TemplateSampleValues,
 } from '@/types';
 import { templateStatusConfig } from '@/lib/template-status';
+import { TemplateAiAssist } from './template-ai-assist';
+import type { DraftCategory, TemplateDraft } from '@/lib/ai/template-assist';
 import {
   extractVariableIndices,
   TEMPLATE_LIMITS,
@@ -135,6 +139,32 @@ function emptyButton(type: TemplateButton['type']): TemplateButton {
   }
 }
 
+/** Copies a template name, e.g. to paste into an API call or automation. */
+function CopyNameButton({ name, label, copiedLabel }: { name: string; label: string; copiedLabel: string }) {
+  const [copied, setCopied] = useState(false);
+  if (!name) return null;
+  return (
+    <button
+      type="button"
+      onClick={async () => {
+        try {
+          await navigator.clipboard.writeText(name);
+          setCopied(true);
+          toast.success(copiedLabel);
+          setTimeout(() => setCopied(false), 1500);
+        } catch {
+          toast.error(name);
+        }
+      }}
+      className="inline-flex size-6 shrink-0 items-center justify-center rounded text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+      aria-label={label}
+      title={label}
+    >
+      {copied ? <Check className="size-3.5 text-emerald-500" /> : <Copy className="size-3.5" />}
+    </button>
+  );
+}
+
 export function TemplateManager() {
   const t = useTranslations('Settings.templates');
   // Meta's category ids (stored as-is) → display label in the UI language.
@@ -161,6 +191,33 @@ export function TemplateManager() {
   const editingTemplate = templates.find((template) => template.id === editingId);
   const categoryLocked =
     editingTemplate !== undefined && !canEditTemplateCategory(editingTemplate.status);
+  // Fill the form from an AI draft. A media header the admin set up is
+  // kept (the AI only writes text), and so are URL / phone buttons the
+  // AI had no real link or number for.
+  const applyAiDraft = (draft: TemplateDraft, category: DraftCategory) => {
+    setForm((prev) => {
+      const keepMedia = prev.header_format !== 'none' && prev.header_format !== 'text';
+      const keptButtons = prev.buttons.filter(
+        (b) =>
+          (b.type === 'URL' && b.url.trim() && !draft.buttons.some((d) => d.type === 'URL')) ||
+          (b.type === 'PHONE_NUMBER' &&
+            b.phone_number.trim() &&
+            !draft.buttons.some((d) => d.type === 'PHONE_NUMBER')),
+      );
+      return {
+        ...prev,
+        category: categoryLocked ? prev.category : category,
+        name: editingId !== null || prev.name.trim() ? prev.name : draft.name,
+        header_format: keepMedia ? prev.header_format : draft.header_text ? 'text' : 'none',
+        header_content: keepMedia ? prev.header_content : draft.header_text,
+        header_sample: keepMedia ? prev.header_sample : '',
+        body_text: draft.body_text,
+        body_samples: draft.body_samples,
+        footer_text: draft.footer_text,
+        buttons: [...draft.buttons, ...keptButtons].slice(0, TEMPLATE_LIMITS.maxButtonsTotal),
+      };
+    });
+  };
   // Template selected for the confirm-delete dialog. The destructive
   // action goes through this two-step so a slip on the trash icon
   // doesn't take the template off Meta as well as locally.
@@ -602,7 +659,10 @@ export function TemplateManager() {
                 <CardContent className="space-y-2 pt-4">
                   <div className="flex items-start justify-between gap-2">
                     <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
-                      <h3 className="min-w-0 font-medium text-foreground [overflow-wrap:anywhere]">{template.name}</h3>
+                      <div className="flex min-w-0 items-center gap-0.5">
+                        <h3 className="min-w-0 font-medium text-foreground [overflow-wrap:anywhere]">{template.name}</h3>
+                        <CopyNameButton name={template.name} label={t('copyName')} copiedLabel={t('nameCopied')} />
+                      </div>
                       <Badge
                         className={`text-xs border ${categoryColors[template.category] || ''}`}
                       >
@@ -775,13 +835,16 @@ export function TemplateManager() {
           <div className="space-y-4 py-2">
             <div className="space-y-2">
               <Label className="text-muted-foreground">{t('templateName')}</Label>
-              <Input
-                placeholder={t('namePlaceholder')}
-                value={form.name}
-                onChange={(e) => setForm({ ...form, name: e.target.value })}
-                disabled={editingId !== null}
-                className="bg-muted border-border text-foreground placeholder:text-muted-foreground disabled:opacity-60 disabled:cursor-not-allowed"
-              />
+              <div className="flex items-center gap-1.5">
+                <Input
+                  placeholder={t('namePlaceholder')}
+                  value={form.name}
+                  onChange={(e) => setForm({ ...form, name: e.target.value })}
+                  disabled={editingId !== null}
+                  className="bg-muted border-border text-foreground placeholder:text-muted-foreground disabled:opacity-60 disabled:cursor-not-allowed"
+                />
+                <CopyNameButton name={form.name} label={t('copyName')} copiedLabel={t('nameCopied')} />
+              </div>
               <p className="text-[11px] text-muted-foreground">
                 {editingId
                   ? t('nameFixed')
@@ -983,8 +1046,14 @@ export function TemplateManager() {
               )}
             </div>
 
+            <TemplateAiAssist
+              form={form}
+              categoryLocked={categoryLocked}
+              label={<Label className="text-muted-foreground">{t('bodyText')}</Label>}
+              onApplyDraft={applyAiDraft}
+              onChangeCategory={(category) => setForm((prev) => ({ ...prev, category }))}
+            >
             <div className="space-y-2">
-              <Label className="text-muted-foreground">{t('bodyText')}</Label>
               <Textarea
                 placeholder={t.raw('bodyPlaceholder')}
                 value={form.body_text}
@@ -1025,6 +1094,7 @@ export function TemplateManager() {
                 </div>
               )}
             </div>
+            </TemplateAiAssist>
 
             <div className="space-y-2">
               <Label className="text-muted-foreground">{t('footer')}</Label>

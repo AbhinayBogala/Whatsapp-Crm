@@ -2099,7 +2099,70 @@
       },
       "carouselBadge": "Carrusel · {count, plural, one {# tarjeta} other {# tarjetas}}",
       "newCarousel": "Nuevo carrusel",
-      "adminOnlyHint": "Solo los propietarios y administradores pueden crear o cambiar plantillas."
+      "adminOnlyHint": "Solo los propietarios y administradores pueden crear o cambiar plantillas.",
+      "ai": {
+        "draftButton": "Borrador IA",
+        "analyseButton": "Analizar con IA",
+        "analysing": "Analizando…",
+        "chooseTitle": "¿Qué tipo de plantilla es?",
+        "marketingDesc": "Ofertas, lanzamientos, anuncios, felicitaciones, recuperar clientes.",
+        "utilityDesc": "Novedades de pedidos, reservas, pagos, entregas o cuentas. Las ofertas se omiten para que Meta la apruebe.",
+        "ideaTitle": "Escribirla como plantilla de {category}",
+        "ideaPlaceholderMarketing": "p. ej. Rebajas, 20 % en todo hasta el domingo, código REBAJAS20, compra en https://…",
+        "ideaPlaceholderUtility": "p. ej. Avisar al cliente de que su pedido se envió, con número de seguimiento y fecha de entrega",
+        "ideaHint": "Escribe o pega tu mensaje. La IA conserva todo tu contenido y reescribe la redacción para esta categoría, además del encabezado, pie, botones y variables. Indica tu enlace o teléfono real si quieres un botón de enlace o de llamada.",
+        "ideaHintConvert": "Déjalo vacío para reescribir el cuerpo que ya tienes, o indica qué cambiar. Tu contenido se conserva; solo cambian la redacción, encabezado, pie y botones para esta categoría.",
+        "generate": "Generar plantilla",
+        "convert": "Convertir mi mensaje",
+        "drafting": "Escribiendo…",
+        "back": "Cambiar categoría",
+        "close": "Cerrar",
+        "ideaRequired": "Escribe primero tu mensaje o idea.",
+        "bodyRequired": "Escribe primero el cuerpo y luego analiza.",
+        "draftApplied": "Plantilla escrita como {category}. Revísala antes de enviarla.",
+        "draftFailed": "La IA no pudo escribir la plantilla. Inténtalo de nuevo.",
+        "analyseFailed": "La IA no pudo analizar la plantilla. Inténtalo de nuevo.",
+        "score": "Puntuación de aprobación {score}/100",
+        "verdict": {
+          "likely_approved": "Probablemente aprobada",
+          "needs_changes": "Necesita cambios",
+          "likely_rejected": "Probablemente rechazada"
+        },
+        "categoryOk": "{category} es la categoría correcta.",
+        "categoryMismatch": "Elegida como {chosen}, pero Meta probablemente la tratará como {suggested}.",
+        "switchCategory": "Cambiar a {category}",
+        "issues": "Problemas",
+        "suggestions": "Sugerencias",
+        "severity": {
+          "rule": "Regla",
+          "high": "Alta",
+          "medium": "Media",
+          "low": "Baja"
+        },
+        "rules": {
+          "body_empty": "El cuerpo está vacío.",
+          "body_too_long": "El cuerpo supera los 1024 caracteres.",
+          "var_not_contiguous": "Las variables deben numerarse 1, 2, 3 … en orden y sin saltos.",
+          "var_at_start": "El cuerpo no puede empezar con una variable.",
+          "var_at_end": "El cuerpo no puede terminar con una variable. Añade texto o un punto después.",
+          "var_adjacent": "Hay dos variables juntas. Pon palabras entre ellas.",
+          "sample_missing": "Cada variable necesita un valor de ejemplo.",
+          "too_many_vars": "Demasiadas variables para tan poco texto. Meta rechaza plantillas que son casi solo variables.",
+          "button_text_missing": "Un botón no tiene texto.",
+          "button_url_missing": "Un botón de enlace no tiene dirección web.",
+          "button_phone_missing": "Un botón de llamada no tiene número."
+        },
+        "disclaimer": "Es una estimación de la IA. Meta toma la decisión final.",
+        "regenerate": "Escribir otra versión",
+        "regenerateHint": "Cada clic escribe una versión nueva de la plantilla. Cambia el mensaje de arriba para cambiar lo que dice.",
+        "rateLimited": "Tu proveedor de IA está ocupado (alcanzó su límite por minuto). Espera unos 15 segundos y vuelve a intentarlo.",
+        "utilityClean": "Lista para Utilidad: sin contenido promocional.",
+        "removedTitle": "Se omitió para que Meta la apruebe como Utilidad (las ofertas solo se permiten en Marketing):",
+        "notUtility": "Este mensaje es un anuncio, no una novedad sobre un pedido, reserva, pago o cuenta. Meta solo lo aprobará como Marketing.",
+        "useMarketing": "Escribirla como Marketing"
+      },
+      "copyName": "Copiar nombre de la plantilla",
+      "nameCopied": "Nombre de la plantilla copiado"
     },
     "roles": {
       "admin": "Administrador",
@@ -3418,7 +3481,11 @@
         "savedIndexFailed": "Guardado, pero la indexación semántica falló ({message}). La búsqueda por palabras clave sigue funcionando; usa Reindexar para reintentar.",
         "savedNotIndexed": "Guardado, pero la indexación falló ({message}). El documento aún no aparece en las búsquedas; usa Reindexar para reintentar.",
         "savedKeywordOnly": "Guardado solo con búsqueda por palabras clave: no se pudo descifrar tu clave de embeddings (revisa ENCRYPTION_KEY y vuelve a ingresar la clave)."
-      }
+      },
+      "templateCategoryInvalid": "category debe ser \"Marketing\" o \"Utility\"",
+      "templateIdeaRequired": "Escribe un mensaje o un cuerpo para convertir.",
+      "templateBodyRequired": "El cuerpo de la plantilla está vacío.",
+      "templateBadAnswer": "La IA dio una respuesta que no se pudo leer. Inténtalo de nuevo."
     },
     "automations": {
       "copyName": "{name} (Copia)",

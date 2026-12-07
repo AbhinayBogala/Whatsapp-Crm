@@ -11,6 +11,8 @@ import { PresenceHeartbeat } from "@/components/presence/presence-heartbeat";
 import { BrowserNotificationsListener } from "@/components/notifications/browser-notifications-listener";
 import { InstallAppBanner } from "@/components/pwa/install-app-banner";
 import { autoEnablePushInApp } from "@/lib/push/client";
+import { AppLoader } from "@/components/layout/app-loader";
+import { RouteProgress } from "@/components/layout/route-progress";
 
 // Auth-gated dashboard shell. Extracted from the layout so the layout
 // itself can stay a server component and export metadata (noindex) —
@@ -36,18 +38,11 @@ function DashboardShellInner({ children }: { children: React.ReactNode }) {
     }
   }, [user, loading, router]);
 
-  if (loading) {
-    return (
-      <div className="flex h-dvh items-center justify-center bg-background">
-        <div className="flex flex-col items-center gap-3">
-          <div className="h-8 w-8 animate-spin rounded-full border-2 border-primary border-t-transparent" />
-          <p className="text-sm text-muted-foreground">{t("loading")}</p>
-        </div>
-      </div>
-    );
+  // Opening the site or the installed app: the DevilX splash, already in
+  // the server-rendered HTML so it shows before any script runs.
+  if (loading || !user) {
+    return <AppLoader fullScreen label={t("loading")} />;
   }
-
-  if (!user) return null;
 
   return (
     // h-dvh, not h-screen: on phones 100vh is taller than the visible
@@ -57,6 +52,8 @@ function DashboardShellInner({ children }: { children: React.ReactNode }) {
       {/* Reports this tab's online/away presence once we know a user is
           signed in. Headless — renders nothing. */}
       <PresenceHeartbeat />
+      {/* Thin red bar at the top while moving to another page. */}
+      <RouteProgress />
       {/* Desktop alerts for new customer messages (opt-in via Settings →
           Your profile). Headless — renders nothing. */}
       <BrowserNotificationsListener />

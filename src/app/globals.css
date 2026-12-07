@@ -253,3 +253,48 @@ html[data-theme="red"] {
     font-size: 16px;
   }
 }
+
+/* App loading spinner (components/layout/app-loader.tsx) and the top
+   route progress bar (components/layout/route-progress.tsx). */
+@keyframes dx-spinner-rotate {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes dx-spinner-dash {
+  0% {
+    stroke-dasharray: 1, 150;
+    stroke-dashoffset: 0;
+  }
+  50% {
+    stroke-dasharray: 90, 150;
+    stroke-dashoffset: -35;
+  }
+  100% {
+    stroke-dasharray: 90, 150;
+    stroke-dashoffset: -124;
+  }
+}
+@keyframes dx-loader-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.dx-spinner {
+  animation: dx-spinner-rotate 1.4s linear infinite;
+}
+.dx-spinner-arc {
+  animation: dx-spinner-dash 1.4s ease-in-out infinite;
+}
+/* A quick page shows no flash: the loader fades in after a beat. */
+.dx-loader {
+  animation: dx-loader-fade-in 0.25s ease-out 0.12s both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .dx-spinner {
+    animation-duration: 3s;
+  }
+}

@@ -2099,7 +2099,70 @@
       },
       "carouselBadge": "Carrossel · {count, plural, one {# card} other {# cards}}",
       "newCarousel": "Novo carrossel",
-      "adminOnlyHint": "Somente proprietários e administradores podem criar ou alterar modelos."
+      "adminOnlyHint": "Somente proprietários e administradores podem criar ou alterar modelos.",
+      "ai": {
+        "draftButton": "Rascunho IA",
+        "analyseButton": "Analisar com IA",
+        "analysing": "Analisando…",
+        "chooseTitle": "Que tipo de modelo é este?",
+        "marketingDesc": "Ofertas, lançamentos, anúncios, felicitações, trazer clientes de volta.",
+        "utilityDesc": "Atualizações de pedido, reserva, pagamento, entrega ou conta. Ofertas ficam de fora para a Meta aprovar.",
+        "ideaTitle": "Escrever como modelo de {category}",
+        "ideaPlaceholderMarketing": "ex.: Liquidação, 20% de desconto em tudo até domingo, cupom LIQUIDA20, compre em https://…",
+        "ideaPlaceholderUtility": "ex.: Avisar o cliente que o pedido foi enviado, com código de rastreio e data de entrega",
+        "ideaHint": "Digite ou cole sua mensagem. A IA mantém todo o seu conteúdo e reescreve o texto para esta categoria, além de cabeçalho, rodapé, botões e variáveis. Informe seu link ou telefone real se quiser um botão de link ou de ligação.",
+        "ideaHintConvert": "Deixe vazio para reescrever o corpo que você já tem, ou diga o que mudar. Seu conteúdo é mantido; só mudam o texto, cabeçalho, rodapé e botões para esta categoria.",
+        "generate": "Gerar modelo",
+        "convert": "Converter minha mensagem",
+        "drafting": "Escrevendo…",
+        "back": "Mudar categoria",
+        "close": "Fechar",
+        "ideaRequired": "Escreva primeiro sua mensagem ou ideia.",
+        "bodyRequired": "Escreva o corpo primeiro e depois analise.",
+        "draftApplied": "Modelo escrito como {category}. Revise antes de enviar.",
+        "draftFailed": "A IA não conseguiu escrever o modelo. Tente de novo.",
+        "analyseFailed": "A IA não conseguiu analisar o modelo. Tente de novo.",
+        "score": "Nota de aprovação {score}/100",
+        "verdict": {
+          "likely_approved": "Provavelmente aprovado",
+          "needs_changes": "Precisa de ajustes",
+          "likely_rejected": "Provavelmente rejeitado"
+        },
+        "categoryOk": "{category} é a categoria certa.",
+        "categoryMismatch": "Escolhido como {chosen}, mas a Meta provavelmente o tratará como {suggested}.",
+        "switchCategory": "Mudar para {category}",
+        "issues": "Problemas",
+        "suggestions": "Sugestões",
+        "severity": {
+          "rule": "Regra",
+          "high": "Alta",
+          "medium": "Média",
+          "low": "Baixa"
+        },
+        "rules": {
+          "body_empty": "O corpo está vazio.",
+          "body_too_long": "O corpo passa de 1024 caracteres.",
+          "var_not_contiguous": "As variáveis devem ser numeradas 1, 2, 3 … em ordem e sem saltos.",
+          "var_at_start": "O corpo não pode começar com uma variável.",
+          "var_at_end": "O corpo não pode terminar com uma variável. Adicione texto ou um ponto depois.",
+          "var_adjacent": "Há duas variáveis juntas. Coloque palavras entre elas.",
+          "sample_missing": "Cada variável precisa de um valor de exemplo.",
+          "too_many_vars": "Variáveis demais para pouco texto. A Meta rejeita modelos que são quase só variáveis.",
+          "button_text_missing": "Um botão está sem texto.",
+          "button_url_missing": "Um botão de link está sem endereço.",
+          "button_phone_missing": "Um botão de ligação está sem número."
+        },
+        "disclaimer": "É uma estimativa da IA. A decisão final é da Meta.",
+        "regenerate": "Escrever outra versão",
+        "regenerateHint": "Cada clique escreve uma nova versão do modelo. Mude a mensagem acima para mudar o que ele diz.",
+        "rateLimited": "Seu provedor de IA está ocupado (atingiu o limite por minuto). Aguarde uns 15 segundos e tente de novo.",
+        "utilityClean": "Pronto para Utilidade: sem conteúdo promocional.",
+        "removedTitle": "Deixado de fora para a Meta aprovar como Utilidade (ofertas só são permitidas em Marketing):",
+        "notUtility": "Esta mensagem é um anúncio, não uma atualização de pedido, reserva, pagamento ou conta. A Meta só vai aprová-la como Marketing.",
+        "useMarketing": "Escrever como Marketing"
+      },
+      "copyName": "Copiar nome do modelo",
+      "nameCopied": "Nome do modelo copiado"
     },
     "roles": {
       "admin": "Administrador",
@@ -3418,7 +3481,11 @@
         "savedIndexFailed": "Salvo, mas a indexação semântica falhou ({message}). A busca por palavras-chave continua funcionando; use Reindexar para tentar novamente.",
         "savedNotIndexed": "Salvo, mas a indexação falhou ({message}). O documento ainda não pode ser encontrado na busca; use Reindexar para tentar novamente.",
         "savedKeywordOnly": "Salvo apenas com busca por palavras-chave — não foi possível descriptografar sua chave de embeddings (verifique a ENCRYPTION_KEY e informe a chave novamente)."
-      }
+      },
+      "templateCategoryInvalid": "category deve ser \"Marketing\" ou \"Utility\"",
+      "templateIdeaRequired": "Escreva uma mensagem ou um corpo para converter.",
+      "templateBodyRequired": "O corpo do modelo está vazio.",
+      "templateBadAnswer": "A IA deu uma resposta que não pôde ser lida. Tente de novo."
     },
     "automations": {
       "copyName": "{name} (Cópia)",
