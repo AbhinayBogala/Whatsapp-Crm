@@ -22,6 +22,7 @@ import { OptOutSettings } from '@/components/settings/opt-out-settings';
 import { MembersTab } from '@/components/settings/members-tab';
 import { ApiKeysSettings } from '@/components/settings/api-keys-settings';
 import { PaymentsSettings } from '@/components/settings/payments-settings';
+import { BillingUsage } from '@/components/settings/billing-usage';
 import {
   canOpenSection,
   resolveSection,
@@ -92,6 +93,7 @@ function SettingsPageInner() {
     security: <SecurityPanel />,
     appearance: <AppearancePanel />,
     whatsapp: <WhatsAppConfig />,
+    billing: <BillingUsage />,
     templates: <TemplateManager />,
     'quick-replies': <QuickRepliesManager />,
     fields: <FieldsAndTagsPanel />,
