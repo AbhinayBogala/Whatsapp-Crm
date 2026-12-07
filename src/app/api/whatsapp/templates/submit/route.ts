@@ -7,7 +7,7 @@ import {
   toErrorResponse,
 } from '@/lib/auth/account'
 import { decrypt } from '@/lib/whatsapp/encryption'
-import { submitMessageTemplate } from '@/lib/whatsapp/meta-api'
+import { metaFailureText, submitMessageTemplate } from '@/lib/whatsapp/meta-api'
 import {
   validateTemplatePayload,
   type TemplatePayload,
@@ -238,7 +238,8 @@ export async function POST(request: Request) {
         metaTemplateId = meta.id
         metaStatus = meta.status
       } catch (e) {
-        const message = e instanceof Error ? e.message : t('templates.metaSubmitFailed')
+        // Meta's exact reason, with its extra details when it gives any.
+        const message = metaFailureText(e, t('templates.metaSubmitFailed'))
         // Persist the failure so the user can retry; row stays DRAFT
         // until they fix and re-submit.
         await saveTemplateRow(

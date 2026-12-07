@@ -33,6 +33,8 @@ export interface TemplateDraft {
   removed_points: string[]
   /** Utility only: nothing transactional was left, so Meta will class it Marketing. */
   not_utility: boolean
+  /** Fix requests only: what the AI changed. */
+  fix_summary: string
 }
 
 export interface TemplateForAnalysis {
@@ -131,6 +133,38 @@ export function buildTemplateDraftPrompt(category: DraftCategory, language: stri
     '',
     'Reply with ONLY a JSON object, no markdown fences, no commentary, exactly this shape:',
     '{"name":"…","header_text":"…","body_text":"…","body_samples":["…"],"footer_text":"…","buttons":[{"type":"QUICK_REPLY","text":"…"}],"removed_points":[],"not_utility":false}',
+  ].join('\n')
+}
+
+/**
+ * System prompt for fixing a template Meta refused. The draft rules
+ * still apply; the job is the smallest change that clears Meta's error.
+ */
+export function buildTemplateFixPrompt(category: DraftCategory, language: string): string {
+  return [
+    'You fix WhatsApp Business message templates that Meta refused to accept.',
+    'You get the template exactly as submitted and Meta\'s error. Return a corrected template that removes the cause of that error.',
+    '- Change only what is needed to fix the error (and any other clear breach of the rules below). Keep the content, meaning, tone, layout and emojis otherwise as they are.',
+    '- Common causes: too many variables for the amount of text (add fixed words around variables or merge details into fewer variables), a variable at the start or end of the body, two variables next to each other, variables not numbered {{1}}, {{2}}… in order, missing or unrealistic sample values, more than one blank line in a row, emojis or line breaks in the header, a header or footer with a variable, a button label over 25 characters or repeated, a URL button without a valid https link, promotional content in a Utility template, a template name already used (then suggest a new name).',
+    '',
+    CATEGORY_RULES[category],
+    '',
+    SHARED_RULES,
+    '',
+    languageInstruction(language),
+    '',
+    'Reply with ONLY a JSON object, no markdown fences, no commentary, exactly this shape ("fix_summary" says in one short sentence what you changed):',
+    '{"name":"…","header_text":"…","body_text":"…","body_samples":["…"],"footer_text":"…","buttons":[{"type":"QUICK_REPLY","text":"…"}],"removed_points":[],"not_utility":false,"fix_summary":"…"}',
+  ].join('\n')
+}
+
+/** The user turn for a fix request: the template as submitted plus Meta's error. */
+export function buildFixUserMessage(tpl: TemplateForAnalysis & { name: string }, metaError: string): string {
+  return [
+    `Meta's error: ${metaError.slice(0, 1000)}`,
+    '',
+    `Template name: ${tpl.name}`,
+    buildAnalyseUserMessage(tpl),
   ].join('\n')
 }
 
@@ -463,6 +497,7 @@ export function parseTemplateDraft(raw: string, category: DraftCategory): Templa
         ? obj.removed_points.map(str).map((x) => oneLine(x).slice(0, 120)).filter(Boolean).slice(0, 8)
         : [],
     not_utility: category === 'Utility' && obj.not_utility === true,
+    fix_summary: oneLine(str(obj.fix_summary)).slice(0, 300),
   }
 }
 

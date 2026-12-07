@@ -2159,7 +2159,13 @@
         "utilityClean": "유틸리티로 사용 가능: 홍보 내용이 없습니다.",
         "removedTitle": "Meta가 유틸리티로 승인하도록 다음 내용을 뺐습니다 (혜택은 마케팅에서만 가능):",
         "notUtility": "이 메시지는 주문, 예약, 결제, 계정 안내가 아닌 광고입니다. Meta는 마케팅으로만 승인합니다.",
-        "useMarketing": "마케팅으로 작성하기"
+        "useMarketing": "마케팅으로 작성하기",
+        "metaRejected": "Meta가 이 템플릿을 받아들이지 않았습니다",
+        "fixButton": "AI로 수정",
+        "fixing": "수정 중…",
+        "fixDone": "템플릿을 수정했습니다.",
+        "fixReview": "확인한 뒤 다시 제출하세요.",
+        "fixFailed": "AI가 템플릿을 수정하지 못했습니다. 다시 시도하세요."
       },
       "copyName": "템플릿 이름 복사",
       "nameCopied": "템플릿 이름을 복사했습니다"

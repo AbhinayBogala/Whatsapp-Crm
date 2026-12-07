@@ -61,7 +61,7 @@ import type {
   TemplateSampleValues,
 } from '@/types';
 import { templateStatusConfig } from '@/lib/template-status';
-import { TemplateAiAssist } from './template-ai-assist';
+import { TemplateAiAssist, TemplateSubmitError } from './template-ai-assist';
 import type { DraftCategory, TemplateDraft } from '@/lib/ai/template-assist';
 import {
   extractVariableIndices,
@@ -188,6 +188,9 @@ export function TemplateManager() {
   // dialog title + CTA. Set to the template id to pre-fill from a row.
   const [editingId, setEditingId] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  // Meta's exact reason for refusing the last submit, shown in the dialog
+  // with a "Fix with AI" button.
+  const [submitError, setSubmitError] = useState<string | null>(null);
   const editingTemplate = templates.find((template) => template.id === editingId);
   const categoryLocked =
     editingTemplate !== undefined && !canEditTemplateCategory(editingTemplate.status);
@@ -316,6 +319,7 @@ export function TemplateManager() {
   function openEdit(template: MessageTemplate) {
     if (!canManage) return;
     setEditingId(template.id);
+    setSubmitError(template.submission_error ?? null);
     setForm({
       name: template.name,
       category: template.category,
@@ -335,6 +339,7 @@ export function TemplateManager() {
   function openCreate() {
     if (!canManage) return;
     setEditingId(null);
+    setSubmitError(null);
     setForm(emptyForm);
     setDialogOpen(true);
   }
@@ -345,6 +350,7 @@ export function TemplateManager() {
     if (form.category === 'Authentication') return;
     try {
       setSubmitting(true);
+      setSubmitError(null);
       const isEdit = editingId !== null;
       const url = isEdit
         ? `/api/whatsapp/templates/${editingId}`
@@ -377,7 +383,9 @@ export function TemplateManager() {
       setEditingId(null);
     } catch (err) {
       console.error('Submit error:', err);
-      toast.error(err instanceof Error ? err.message : t('toastSubmitFailed'));
+      const message = err instanceof Error ? err.message : t('toastSubmitFailed');
+      setSubmitError(message);
+      toast.error(message);
     } finally {
       setSubmitting(false);
     }
@@ -810,6 +818,7 @@ export function TemplateManager() {
           if (!open) {
             setEditingId(null);
             setForm(emptyForm);
+            setSubmitError(null);
           }
         }}
       >
@@ -1243,6 +1252,17 @@ export function TemplateManager() {
               )}
             </div>
           </div>
+
+          {submitError && (
+            <TemplateSubmitError
+              key={submitError}
+              error={submitError}
+              form={form}
+              name={form.name}
+              onApplyDraft={applyAiDraft}
+              onDismiss={() => setSubmitError(null)}
+            />
+          )}
 
           <DialogFooter className="bg-popover border-border">
             <Button

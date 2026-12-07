@@ -2159,7 +2159,13 @@
         "utilityClean": "Lista para Utilidad: sin contenido promocional.",
         "removedTitle": "Se omitió para que Meta la apruebe como Utilidad (las ofertas solo se permiten en Marketing):",
         "notUtility": "Este mensaje es un anuncio, no una novedad sobre un pedido, reserva, pago o cuenta. Meta solo lo aprobará como Marketing.",
-        "useMarketing": "Escribirla como Marketing"
+        "useMarketing": "Escribirla como Marketing",
+        "metaRejected": "Meta no aceptó esta plantilla",
+        "fixButton": "Corregir con IA",
+        "fixing": "Corrigiendo…",
+        "fixDone": "La plantilla se corrigió.",
+        "fixReview": "Revísala y vuelve a pulsar Enviar.",
+        "fixFailed": "La IA no pudo corregir la plantilla. Inténtalo de nuevo."
       },
       "copyName": "Copiar nombre de la plantilla",
       "nameCopied": "Nombre de la plantilla copiado"

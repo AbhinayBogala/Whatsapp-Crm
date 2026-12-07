@@ -2159,7 +2159,13 @@
         "utilityClean": "Pronto para Utilidade: sem conteúdo promocional.",
         "removedTitle": "Deixado de fora para a Meta aprovar como Utilidade (ofertas só são permitidas em Marketing):",
         "notUtility": "Esta mensagem é um anúncio, não uma atualização de pedido, reserva, pagamento ou conta. A Meta só vai aprová-la como Marketing.",
-        "useMarketing": "Escrever como Marketing"
+        "useMarketing": "Escrever como Marketing",
+        "metaRejected": "A Meta não aceitou este modelo",
+        "fixButton": "Corrigir com IA",
+        "fixing": "Corrigindo…",
+        "fixDone": "O modelo foi corrigido.",
+        "fixReview": "Confira e clique em Enviar de novo.",
+        "fixFailed": "A IA não conseguiu corrigir o modelo. Tente de novo."
       },
       "copyName": "Copiar nome do modelo",
       "nameCopied": "Nome do modelo copiado"

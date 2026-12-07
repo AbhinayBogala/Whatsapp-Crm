@@ -105,7 +105,10 @@ const meta = vi.hoisted(() => ({
   editMessageTemplate: vi.fn(async () => ({})),
   deleteMessageTemplate: vi.fn(async () => ({})),
 }))
-vi.mock('@/lib/whatsapp/meta-api', () => meta)
+vi.mock('@/lib/whatsapp/meta-api', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/whatsapp/meta-api')>()),
+  ...meta,
+}))
 
 vi.mock('@/lib/whatsapp/template-header-handle', () => ({
   ensureMediaHeaderHandle: vi.fn(async () => undefined),

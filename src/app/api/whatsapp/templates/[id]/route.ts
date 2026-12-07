@@ -9,6 +9,7 @@ import { decrypt } from '@/lib/whatsapp/encryption'
 import {
   deleteMessageTemplate,
   editMessageTemplate,
+  metaFailureText,
 } from '@/lib/whatsapp/meta-api'
 import {
   validateTemplatePayload,
@@ -199,7 +200,7 @@ export async function PATCH(
           category: categoryChanged ? metaPayload.category : undefined,
         })
       } catch (e) {
-        const message = e instanceof Error ? e.message : t('templates.metaEditFailed')
+        const message = metaFailureText(e, t('templates.metaEditFailed'))
         await supabase
           .from('message_templates')
           .update({

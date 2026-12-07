@@ -531,3 +531,91 @@ function AnalysisCard({
     </div>
   );
 }
+
+/**
+ * Shown in the template dialog when Meta refused the template: Meta's
+ * exact reason, and a button that has the AI correct the template for
+ * that reason. The fix only fills the form; the admin submits again.
+ */
+export function TemplateSubmitError({
+  error,
+  form,
+  name,
+  onApplyDraft,
+  onDismiss,
+}: {
+  error: string;
+  form: AssistFormView;
+  name: string;
+  onApplyDraft: (draft: TemplateDraft, category: DraftCategory) => void;
+  onDismiss: () => void;
+}) {
+  const t = useTranslations('Settings.templates.ai');
+  const [fixing, setFixing] = useState(false);
+  const [fixed, setFixed] = useState<string | null>(null);
+  const canFix = form.category === 'Marketing' || form.category === 'Utility';
+
+  const runFix = async () => {
+    if (!canFix) return;
+    setFixing(true);
+    try {
+      const { draft } = await postJson<{ draft: TemplateDraft }>('/api/ai/template-fix', {
+        name,
+        meta_error: error,
+        category: form.category,
+        language: form.language,
+        header_format: form.header_format,
+        header_text: form.header_format === 'text' ? form.header_content : '',
+        body_text: form.body_text,
+        body_samples: form.body_samples,
+        footer_text: form.footer_text,
+        buttons: form.buttons,
+      });
+      onApplyDraft(draft, form.category as DraftCategory);
+      setFixed(draft.fix_summary || t('fixDone'));
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : '';
+      toast.error(msg === RATE_LIMITED ? t('rateLimited') : msg || t('fixFailed'));
+    } finally {
+      setFixing(false);
+    }
+  };
+
+  return (
+    <div className="space-y-2 rounded-lg border border-red-500/40 bg-red-500/5 p-3">
+      <div className="flex items-start gap-2">
+        <XCircle className="mt-0.5 size-4 shrink-0 text-red-500" />
+        <div className="min-w-0 flex-1 space-y-1">
+          <p className="text-xs font-semibold text-red-500">{t('metaRejected')}</p>
+          <p className="break-words text-xs leading-relaxed text-foreground">{error}</p>
+        </div>
+        <button
+          type="button"
+          onClick={onDismiss}
+          className="rounded p-0.5 text-muted-foreground hover:text-foreground"
+          aria-label={t('close')}
+          title={t('close')}
+        >
+          <X className="size-4" />
+        </button>
+      </div>
+      {fixed ? (
+        <p className="flex items-start gap-1.5 text-xs leading-relaxed text-emerald-600 dark:text-emerald-400">
+          <CheckCircle2 className="mt-0.5 size-3.5 shrink-0" />
+          <span>
+            {fixed} {t('fixReview')}
+          </span>
+        </p>
+      ) : (
+        canFix && (
+          <div className="flex justify-end">
+            <Button type="button" size="sm" onClick={runFix} disabled={fixing} className="gap-1.5">
+              {fixing ? <Loader2 className="size-3.5 animate-spin" /> : <Sparkles className="size-3.5" />}
+              {fixing ? t('fixing') : t('fixButton')}
+            </Button>
+          </div>
+        )
+      )}
+    </div>
+  );
+}

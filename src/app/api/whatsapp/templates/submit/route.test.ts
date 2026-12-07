@@ -64,7 +64,8 @@ vi.mock('@/lib/supabase/server', () => ({
 
 const submitMessageTemplate = vi.fn()
 
-vi.mock('@/lib/whatsapp/meta-api', () => ({
+vi.mock('@/lib/whatsapp/meta-api', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/whatsapp/meta-api')>()),
   submitMessageTemplate: (...args: unknown[]) => submitMessageTemplate(...args),
 }))
 

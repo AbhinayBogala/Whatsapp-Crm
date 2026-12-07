@@ -2159,7 +2159,13 @@
         "utilityClean": "Ready for Utility: no promotional content.",
         "removedTitle": "Left out so Meta approves it as Utility (offers are only allowed in Marketing):",
         "notUtility": "This message is an advertisement, not an update about an order, booking, payment or account. Meta will only approve it as Marketing.",
-        "useMarketing": "Write it as Marketing instead"
+        "useMarketing": "Write it as Marketing instead",
+        "metaRejected": "Meta did not accept this template",
+        "fixButton": "Fix with AI",
+        "fixing": "Fixing…",
+        "fixDone": "The template was corrected.",
+        "fixReview": "Check it, then click Submit again.",
+        "fixFailed": "The AI could not fix the template. Try again."
       },
       "copyName": "Copy template name",
       "nameCopied": "Template name copied"

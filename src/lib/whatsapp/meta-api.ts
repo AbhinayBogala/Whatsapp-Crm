@@ -44,7 +44,25 @@ interface MetaErrorResponse {
     fbtrace_id?: string
     /** WhatsApp-specific envelope — `details` is the human-readable part. */
     error_data?: { messaging_product?: string; details?: string }
+    /**
+     * The specific, user-facing reason. Template endpoints answer with a
+     * bare "Invalid parameter" in `message` and put the real cause here
+     * (e.g. "Message template body has too many variables for its length").
+     */
+    error_user_title?: string
+    error_user_msg?: string
   }
+}
+
+/**
+ * Meta's most specific wording for a failure: the user-facing title and
+ * message when present, otherwise the generic `message`.
+ */
+export function metaErrorMessage(envelope: MetaErrorResponse['error'] | undefined): string | null {
+  const title = envelope?.error_user_title?.trim()
+  const userMsg = envelope?.error_user_msg?.trim()
+  if (userMsg) return title && !userMsg.startsWith(title) ? `${title}: ${userMsg}` : userMsg
+  return envelope?.message ?? null
 }
 
 /**
@@ -98,7 +116,7 @@ async function readMetaError(response: Response, fallback: string): Promise<Meta
   try {
     const data = (await response.json()) as MetaErrorResponse
     envelope = data.error
-    if (envelope?.message) message = envelope.message
+    message = metaErrorMessage(envelope) ?? message
   } catch {
     // response body wasn't JSON — keep the fallback
   }
@@ -110,6 +128,14 @@ async function readMetaError(response: Response, fallback: string): Promise<Meta
     httpStatus: response.status,
     details: envelope?.error_data?.details ?? null,
   })
+}
+
+/** Meta's exact reason for a failed call, with its extra details when given. */
+export function metaFailureText(e: unknown, fallback: string): string {
+  if (e instanceof MetaApiError) {
+    return e.details && !e.message.includes(e.details) ? `${e.message} (${e.details})` : e.message
+  }
+  return e instanceof Error && e.message ? e.message : fallback
 }
 
 async function throwMetaError(response: Response, fallback: string): Promise<never> {
