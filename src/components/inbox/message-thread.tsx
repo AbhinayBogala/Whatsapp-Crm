@@ -3,6 +3,7 @@
 import { useState, useEffect, useLayoutEffect, useCallback, useRef, useMemo, type ReactNode } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
+import { useCan } from "@/hooks/use-can";
 import { usePresence } from "@/hooks/use-presence";
 import { PresenceDot } from "@/components/presence/presence-dot";
 import { presenceLabel } from "@/lib/presence";
@@ -239,6 +240,8 @@ export function MessageThread({
   const tQuote = useTranslations("Inbox.replyQuote");
 
   const { user, isOwner, accountId } = useAuth();
+  // Read receipts are sent on behalf of people who can reply.
+  const canSendReceipts = useCan("send-messages");
   const { getPresence, getRow, now } = usePresence();
   const [loading, setLoading] = useState(false);
   // The chat whose messages are on screen. A refetch of the same chat
@@ -874,7 +877,16 @@ export function MessageThread({
       .then(({ error }) => {
         if (error) console.error("Failed to reset unread_count:", error);
       });
-  }, [conversationId, hasUnread]);
+    // Blue ticks on the customer's phone, if the business has read
+    // receipts on (the server checks). Best-effort.
+    if (canSendReceipts) {
+      void fetch("/api/inbox/read-receipt", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ conversationId }),
+      }).catch(() => undefined);
+    }
+  }, [conversationId, hasUnread, canSendReceipts]);
 
   // Track whether the reader is at the bottom. Layout changes do not
   // fire a scroll event, so this still holds the pre-change answer when

@@ -11,6 +11,7 @@ import {
   PlugZap,
   Receipt,
   Shield,
+  Store,
   Tags,
   User,
   UsersRound,
@@ -32,6 +33,7 @@ export const SETTINGS_SECTIONS = [
   'security',
   'appearance',
   'whatsapp',
+  'whatsapp-profile',
   'billing',
   'templates',
   'quick-replies',
@@ -63,6 +65,7 @@ export const SECTION_META: Record<SettingsSection, SectionMeta> = {
   security: { id: 'security', label: 'Login & security', icon: Shield, group: 'account' },
   appearance: { id: 'appearance', label: 'Appearance', icon: Palette, group: 'account' },
   whatsapp: { id: 'whatsapp', label: 'WhatsApp', icon: PlugZap, group: 'workspace' },
+  'whatsapp-profile': { id: 'whatsapp-profile', label: 'WhatsApp profile', icon: Store, group: 'workspace' },
   billing: { id: 'billing', label: 'Billing & usage', icon: Receipt, group: 'workspace' },
   templates: { id: 'templates', label: 'Templates', icon: FileText, group: 'workspace' },
   'quick-replies': { id: 'quick-replies', label: 'Quick replies', icon: Zap, group: 'workspace' },
@@ -90,6 +93,8 @@ export const RAIL_GROUPS: { label: string | null; group: SectionMeta['group'] }[
  */
 export const ADMIN_ONLY_SECTIONS: ReadonlySet<SettingsSection> = new Set<SettingsSection>([
   'whatsapp',
+  // What customers see on WhatsApp, and the number's settings.
+  'whatsapp-profile',
   // The business's WhatsApp bill and Meta account details.
   'billing',
 ]);

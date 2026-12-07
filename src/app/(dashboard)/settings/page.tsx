@@ -23,6 +23,7 @@ import { MembersTab } from '@/components/settings/members-tab';
 import { ApiKeysSettings } from '@/components/settings/api-keys-settings';
 import { PaymentsSettings } from '@/components/settings/payments-settings';
 import { BillingUsage } from '@/components/settings/billing-usage';
+import { WhatsAppProfile } from '@/components/settings/whatsapp-profile';
 import {
   canOpenSection,
   resolveSection,
@@ -93,6 +94,7 @@ function SettingsPageInner() {
     security: <SecurityPanel />,
     appearance: <AppearancePanel />,
     whatsapp: <WhatsAppConfig />,
+    'whatsapp-profile': <WhatsAppProfile />,
     billing: <BillingUsage />,
     templates: <TemplateManager />,
     'quick-replies': <QuickRepliesManager />,
