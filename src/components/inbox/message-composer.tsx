@@ -193,6 +193,11 @@ export function MessageComposer({
   const [sending, setSending] = useState(false);
   const [drafting, setDrafting] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  // ✨ replies the AI already wrote for this chat, newest last.
+  const aiDraftsRef = useRef<string[]>([]);
+  useEffect(() => {
+    aiDraftsRef.current = [];
+  }, [conversationId]);
 
   // Starting a reply (swipe or the reply button) jumps to the Reply tab
   // and puts the cursor in the box, like WhatsApp.
@@ -329,6 +334,13 @@ export function MessageComposer({
   // nothing is sent until the agent hits Send.
   const handleDraft = useCallback(async () => {
     if (drafting) return;
+    const typed = text.trim();
+    const history = aiDraftsRef.current;
+    // Clicking ✨ again while the box still holds the AI's own last
+    // draft (untouched) asks for a different reply, every time. Text the
+    // agent typed or changed is polished instead, as before.
+    const anotherVersion = !!typed && history[history.length - 1] === typed;
+    if (!typed || !anotherVersion) aiDraftsRef.current = [];
     setDrafting(true);
     try {
       const res = await fetch("/api/ai/draft", {
@@ -336,7 +348,8 @@ export function MessageComposer({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           conversation_id: conversationId,
-          text: text.trim() || undefined,
+          text: anotherVersion ? undefined : typed || undefined,
+          previous_drafts: anotherVersion ? history : undefined,
         }),
       });
       const data = await res.json().catch(() => ({}));
@@ -352,6 +365,11 @@ export function MessageComposer({
       if (!draftText) {
         toast.error(t("draftEmpty"));
         return;
+      }
+      // Remember AI-written replies (not polished agent text) so the
+      // next click can ask for something different.
+      if (!data.polished) {
+        aiDraftsRef.current = [...aiDraftsRef.current, draftText].slice(-5);
       }
       setText(draftText);
       // Let the textarea grow to fit and drop the cursor at the end so

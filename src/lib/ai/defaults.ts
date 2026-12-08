@@ -71,6 +71,23 @@ export const LANGUAGE_MATCH_RULE =
   'If they mix languages, mix them the same way. ' +
   'Keep product names, prices, numbers and links as they are.'
 
+/** How many earlier ✨ drafts are sent back so the next one differs. */
+export const MAX_PREVIOUS_DRAFTS = 5
+
+/**
+ * Added to the draft prompt when the agent clicks ✨ again on an
+ * untouched AI draft: write a fresh reply that is clearly different
+ * from the earlier ones, with the same facts and language rules.
+ */
+export function buildAnotherVersionInstruction(previous: string[]): string {
+  return [
+    'The agent asked for another version. These replies were already suggested and the agent did not use them:',
+    previous.map((p, i) => `[${i + 1}] ${p}`).join('\n'),
+    'Write a NEW reply that is clearly different from all of them: different opening, different wording and sentence structure, and a different angle where it makes sense (for example a direct answer, a helpful question, or a friendly next step). ' +
+      'Do not repeat or lightly rephrase any of them. Keep the same language and writing style rules, and do not invent facts.',
+  ].join('\n\n')
+}
+
 /**
  * System prompt for the composer's ✨ button when the agent has ALREADY
  * typed a message. The model is a proofreader here, not an author: the

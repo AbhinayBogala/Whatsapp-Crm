@@ -5,7 +5,12 @@ import { loadAiConfig } from '@/lib/ai/config'
 import { buildConversationContext } from '@/lib/ai/context'
 import { retrieveKnowledge } from '@/lib/ai/knowledge'
 import { generateReply } from '@/lib/ai/generate'
-import { buildPolishPrompt, buildSystemPrompt } from '@/lib/ai/defaults'
+import {
+  buildAnotherVersionInstruction,
+  buildPolishPrompt,
+  buildSystemPrompt,
+  MAX_PREVIOUS_DRAFTS,
+} from '@/lib/ai/defaults'
 import { latestUserMessage } from '@/lib/ai/query'
 import { logAiUsage } from '@/lib/ai/usage'
 import { supabaseAdmin } from '@/lib/ai/admin-client'
@@ -17,7 +22,7 @@ const t = getT('Api')
 /**
  * POST /api/ai/draft  (agent+)
  *
- * Body: { conversation_id, text? }
+ * Body: { conversation_id, text?, previous_drafts? }
  * Returns: { draft } — text for the composer, for the agent to review
  * and send. Two behaviours:
  *
@@ -57,6 +62,14 @@ export async function POST(request: Request) {
     // messages cap at 4096 characters.
     const typedText =
       body && typeof body.text === 'string' ? body.text.trim().slice(0, 4096) : ''
+    // Earlier AI suggestions for this chat, when the agent clicks ✨
+    // again on an untouched draft: the new reply must differ from them.
+    const previousDrafts: string[] = Array.isArray(body?.previous_drafts)
+      ? (body.previous_drafts as unknown[])
+          .filter((d): d is string => typeof d === 'string' && !!d.trim())
+          .slice(-MAX_PREVIOUS_DRAFTS)
+          .map((d) => d.trim().slice(0, 1000))
+      : []
 
     // RLS scopes the SSR client to the caller's account, so a missing
     // row means "not yours / not found" either way.
@@ -136,11 +149,12 @@ export async function POST(request: Request) {
       latestUserMessage(messages),
     )
 
-    const systemPrompt = buildSystemPrompt({
-      userPrompt: config.systemPrompt,
-      mode: 'draft',
-      knowledge,
-    })
+    const systemPrompt = [
+      buildSystemPrompt({ userPrompt: config.systemPrompt, mode: 'draft', knowledge }),
+      previousDrafts.length > 0 ? buildAnotherVersionInstruction(previousDrafts) : '',
+    ]
+      .filter(Boolean)
+      .join('\n\n')
 
     const { text, usage } = await generateReply({ config, systemPrompt, messages })
 
