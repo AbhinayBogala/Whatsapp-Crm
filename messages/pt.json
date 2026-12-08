@@ -589,6 +589,19 @@
       "resumed": "IA retomada.",
       "updateError": "Não foi possível atualizar o assistente de IA.",
       "networkError": "Não foi possível conectar ao servidor."
+    },
+    "smartReplies": {
+      "button": "Respostas inteligentes",
+      "loading": "Pensando em respostas…",
+      "title": "Respostas inteligentes — toque em uma para enviar",
+      "refresh": "Novas sugestões",
+      "close": "Ocultar",
+      "tapToSend": "Toque para enviar",
+      "edit": "Editar antes de enviar",
+      "notConfigured": "Configure a IA em Configurações → IA para usar respostas inteligentes.",
+      "noMessages": "Ainda não há mensagens do cliente para sugerir respostas.",
+      "rateLimited": "A IA está ocupada agora. Tente novamente em um minuto.",
+      "failed": "Não foi possível obter sugestões. Tente novamente."
     }
   },
   "Contacts": {
@@ -3533,7 +3546,8 @@
       "templateCategoryInvalid": "category deve ser \"Marketing\" ou \"Utility\"",
       "templateIdeaRequired": "Escreva uma mensagem ou um corpo para converter.",
       "templateBodyRequired": "O corpo do modelo está vazio.",
-      "templateBadAnswer": "A IA deu uma resposta que não pôde ser lida. Tente de novo."
+      "templateBadAnswer": "A IA deu uma resposta que não pôde ser lida. Tente de novo.",
+      "suggestionsEmpty": "A IA não retornou sugestões. Tente novamente."
     },
     "automations": {
       "copyName": "{name} (Cópia)",

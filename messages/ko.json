@@ -589,6 +589,19 @@
       "resumed": "AI가 재개되었습니다.",
       "updateError": "AI 어시스턴트를 업데이트하지 못했습니다.",
       "networkError": "서버에 연결할 수 없습니다."
+    },
+    "smartReplies": {
+      "button": "스마트 답장",
+      "loading": "답장을 생각하는 중…",
+      "title": "스마트 답장 — 탭하면 바로 전송",
+      "refresh": "새 제안",
+      "close": "숨기기",
+      "tapToSend": "탭하여 전송",
+      "edit": "전송 전에 수정",
+      "notConfigured": "스마트 답장을 사용하려면 설정 → AI에서 AI를 설정하세요.",
+      "noMessages": "답장을 제안할 고객 메시지가 아직 없습니다.",
+      "rateLimited": "지금 AI가 바쁩니다. 1분 후 다시 시도하세요.",
+      "failed": "제안을 가져오지 못했습니다. 다시 시도하세요."
     }
   },
   "Contacts": {
@@ -3533,7 +3546,8 @@
       "templateCategoryInvalid": "category는 \"Marketing\" 또는 \"Utility\"여야 합니다",
       "templateIdeaRequired": "변환할 메시지나 본문을 입력하세요.",
       "templateBodyRequired": "템플릿 본문이 비어 있습니다.",
-      "templateBadAnswer": "AI 응답을 읽을 수 없습니다. 다시 시도하세요."
+      "templateBadAnswer": "AI 응답을 읽을 수 없습니다. 다시 시도하세요.",
+      "suggestionsEmpty": "AI가 제안을 반환하지 않았습니다. 다시 시도하세요."
     },
     "automations": {
       "copyName": "{name} (복사본)",

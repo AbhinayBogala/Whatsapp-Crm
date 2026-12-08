@@ -64,6 +64,7 @@ import type { InteractiveMessagePayload, QuickReply } from "@/types";
 import { QuickReplyPicker } from "./quick-reply-picker";
 import { ProductPicker } from "./product-picker";
 import { NoteComposer } from "./note-composer";
+import { SmartReplies } from "./smart-replies";
 import { SnoozeMenu } from "./snooze-menu";
 import type { MentionableMember } from "@/lib/notes/mentions";
 import type { ProductMessagePayload } from "@/lib/commerce/catalog";
@@ -690,6 +691,29 @@ export function MessageComposer({
             {t("templates")}
           </Button>
         </div>
+      )}
+
+      {!inputsDisabled && !draft && !recording && (
+        <SmartReplies
+          key={conversationId}
+          conversationId={conversationId}
+          disabled={sending}
+          onSend={(reply) => {
+            onSend(reply, replyTo?.id);
+            onClearReply?.();
+          }}
+          onEdit={(reply) => {
+            setText(reply);
+            requestAnimationFrame(() => {
+              adjustHeight();
+              const el = textareaRef.current;
+              if (el) {
+                el.focus();
+                el.setSelectionRange(el.value.length, el.value.length);
+              }
+            });
+          }}
+        />
       )}
 
       {/* Hidden file inputs driven by the attach menu. */}
