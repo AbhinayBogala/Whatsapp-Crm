@@ -89,6 +89,31 @@ interface OpenAiCompatibleResponse {
   }
 }
 
+/**
+ * Read Groq's "output could not be parsed" error. Returns null when the
+ * error is something else, '' when it is that error but nothing usable
+ * came back, and otherwise the generated text with gpt-oss's internal
+ * markers (`<|channel|>final<|message|>…`) removed.
+ */
+export async function readFailedGeneration(res: Response): Promise<string | null> {
+  let body: { error?: { message?: unknown; failed_generation?: unknown } } | null = null
+  try {
+    body = await res.json()
+  } catch {
+    return null
+  }
+  const err = body?.error
+  const failed = err?.failed_generation
+  const message = typeof err?.message === 'string' ? err.message : ''
+  if (typeof failed !== 'string' && !/parsing failed|failed_generation/i.test(message)) return null
+  if (typeof failed !== 'string') return ''
+  const lastMessage = failed.lastIndexOf('<|message|>')
+  const text = (lastMessage >= 0 ? failed.slice(lastMessage + '<|message|>'.length) : failed)
+    .replace(/<\|[^|>]*\|>/g, '')
+    .trim()
+  return text
+}
+
 export async function generateOpenAiCompatible(
   args: ProviderArgs,
 ): Promise<ProviderResult> {
@@ -111,24 +136,42 @@ export async function generateOpenAiCompatible(
     })
   }
 
-  let res: Response
-  try {
-    res = await fetch(endpoint, {
-      method: 'POST',
-      redirect: 'manual',
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        model,
-        messages: [{ role: 'system', content: systemPrompt }, ...mergeConsecutive(messages)],
-        max_tokens: MAX_OUTPUT_TOKENS,
-      }),
-      signal: AbortSignal.timeout(timeoutMs),
-    })
-  } catch (err) {
-    throw toNetworkError(err)
+  const send = async (): Promise<Response> => {
+    try {
+      return await fetch(endpoint, {
+        method: 'POST',
+        redirect: 'manual',
+        headers: {
+          Authorization: `Bearer ${apiKey}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          model,
+          messages: [{ role: 'system', content: systemPrompt }, ...mergeConsecutive(messages)],
+          max_tokens: MAX_OUTPUT_TOKENS,
+        }),
+        signal: AbortSignal.timeout(timeoutMs),
+      })
+    } catch (err) {
+      throw toNetworkError(err)
+    }
+  }
+
+  let res = await send()
+
+  // Groq's gpt-oss models now and then write their answer in a shape
+  // Groq's own parser rejects ("Parsing failed … see failed_generation").
+  // The text is usually fine, so use it; otherwise ask once more.
+  for (let attempt = 0; !res.ok && res.status === 400; attempt++) {
+    const salvaged = await readFailedGeneration(res.clone())
+    if (salvaged !== null) {
+      if (salvaged) return { text: salvaged, usage: normalizeUsage({}) }
+      if (attempt === 0) {
+        res = await send()
+        continue
+      }
+    }
+    break
   }
 
   if (!res.ok) throw await providerHttpError('OpenAI-compatible provider', res)

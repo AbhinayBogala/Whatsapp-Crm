@@ -1,5 +1,9 @@
 import { describe, expect, it, vi } from 'vitest'
-import { generateOpenAiCompatible, normalizeOpenAiCompatibleBaseUrl } from './openai-compatible'
+import {
+  generateOpenAiCompatible,
+  normalizeOpenAiCompatibleBaseUrl,
+  readFailedGeneration,
+} from './openai-compatible'
 
 describe('normalizeOpenAiCompatibleBaseUrl', () => {
   it('appends /chat/completions to a base URL', () => {
@@ -153,5 +157,77 @@ describe('generateOpenAiCompatible', () => {
     ).rejects.toMatchObject({ code: 'provider_error' })
 
     expect(fetchMock.mock.calls[0][1].redirect).toBe('manual')
+  })
+})
+
+describe('Groq "Parsing failed" errors', () => {
+  const parsingFailed = (failed?: string) =>
+    new Response(
+      JSON.stringify({
+        error: {
+          message:
+            "Parsing failed. The model generated output that could not be parsed. Please adjust your prompt. See 'failed_generation' for more details.",
+          type: 'invalid_request_error',
+          ...(failed === undefined ? {} : { failed_generation: failed }),
+        },
+      }),
+      { status: 400, headers: { 'Content-Type': 'application/json' } },
+    )
+  const ok = (content: string) =>
+    new Response(JSON.stringify({ choices: [{ message: { content } }] }), {
+      status: 200,
+      headers: { 'Content-Type': 'application/json' },
+    })
+  const args = {
+    apiKey: 'test-key',
+    model: 'openai/gpt-oss-120b',
+    systemPrompt: 'sys',
+    messages: [{ role: 'user' as const, content: 'Hi' }],
+    timeoutMs: 1000,
+    baseUrl: 'https://8.8.8.8/v1',
+  }
+
+  it('readFailedGeneration strips gpt-oss markers', async () => {
+    await expect(
+      readFailedGeneration(
+        parsingFailed('<|channel|>analysis<|message|>think<|end|><|channel|>final<|message|>1. Hello!\n2. Hi'),
+      ),
+    ).resolves.toBe('1. Hello!\n2. Hi')
+    await expect(readFailedGeneration(parsingFailed())).resolves.toBe('')
+    await expect(
+      readFailedGeneration(new Response(JSON.stringify({ error: { message: 'bad model' } }), { status: 400 })),
+    ).resolves.toBeNull()
+  })
+
+  it('uses the failed generation text instead of failing', async () => {
+    const fetchMock = vi.fn().mockImplementation(async () => parsingFailed('Thanks, we will check.'))
+    vi.stubGlobal('fetch', fetchMock)
+    const result = await generateOpenAiCompatible(args)
+    expect(result.text).toBe('Thanks, we will check.')
+    expect(fetchMock).toHaveBeenCalledOnce()
+  })
+
+  it('retries once when nothing usable came back', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockImplementationOnce(async () => parsingFailed())
+      .mockImplementationOnce(async () => ok('Second try'))
+    vi.stubGlobal('fetch', fetchMock)
+    await expect(generateOpenAiCompatible(args)).resolves.toMatchObject({ text: 'Second try' })
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+  })
+
+  it('still fails after one retry, and leaves other 400s alone', async () => {
+    const fetchMock = vi.fn().mockImplementation(async () => parsingFailed())
+    vi.stubGlobal('fetch', fetchMock)
+    await expect(generateOpenAiCompatible(args)).rejects.toMatchObject({ code: 'provider_error' })
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+
+    const other = vi.fn().mockImplementation(
+      async () => new Response(JSON.stringify({ error: { message: 'model not found' } }), { status: 400 }),
+    )
+    vi.stubGlobal('fetch', other)
+    await expect(generateOpenAiCompatible(args)).rejects.toMatchObject({ code: 'provider_error' })
+    expect(other).toHaveBeenCalledOnce()
   })
 })

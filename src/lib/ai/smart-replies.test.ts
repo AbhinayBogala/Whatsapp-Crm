@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { parseSmartReplies, SMART_REPLY_COUNT, SMART_REPLY_MAX_LENGTH } from './smart-replies'
+import {
+  buildSmartRepliesInstruction,
+  parseSmartReplies,
+  SMART_REPLY_COUNT,
+  SMART_REPLY_MAX_LENGTH,
+} from './smart-replies'
 
 describe('parseSmartReplies', () => {
   it('reads the asked-for JSON', () => {
@@ -29,6 +34,15 @@ describe('parseSmartReplies', () => {
       'Yes, we deliver.',
       'Delivery takes 2 days.',
       'Want me to book it?',
+    ])
+  })
+
+  it('reads the asked-for numbered lines', () => {
+    const raw = buildSmartRepliesInstruction() && '1. Yes, it is in stock.\n2. Which size do you need?\n3. Shall I send the payment link?'
+    expect(parseSmartReplies(raw)).toEqual([
+      'Yes, it is in stock.',
+      'Which size do you need?',
+      'Shall I send the payment link?',
     ])
   })
 

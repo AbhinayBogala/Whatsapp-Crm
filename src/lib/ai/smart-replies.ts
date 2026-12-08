@@ -15,7 +15,9 @@ export function buildSmartRepliesInstruction(): string {
     `Instead of a single reply, write ${SMART_REPLY_COUNT} different possible next replies the business could send, so the agent can pick one with a tap.`,
     'Make them genuinely different (for example: a direct answer, a helpful follow-up question, and a friendly next step), each short — one to three sentences — and ready to send as-is.',
     'Each must follow every guideline above: same language as the customer, no invented facts, prices or promises.',
-    'Answer with JSON only, exactly in this shape and nothing else: {"replies": ["first reply", "second reply", "third reply"]}',
+    // A plain numbered list, not JSON: some providers (Groq gpt-oss)
+    // fail with "Parsing failed" when asked for JSON here.
+    `Answer with exactly ${SMART_REPLY_COUNT} lines and nothing else, each starting with its number, like:\n1. first reply\n2. second reply\n3. third reply\nKeep each reply on its one line.`,
   ].join(' ')
 }
 
