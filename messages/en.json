@@ -2629,7 +2629,23 @@
       "saveSuccess": "Business hours saved",
       "saveFailed": "Couldn't save business hours",
       "invalidTimes": "Check the opening and closing times.",
-      "invalidTimezone": "Pick a valid time zone."
+      "invalidTimezone": "Pick a valid time zone.",
+      "profile": {
+        "title": "Show on WhatsApp profile",
+        "desc": "WhatsApp has no hours field for business numbers on the API, so DevilX adds your hours to the end of your WhatsApp profile description. Customers see them when they open your profile.",
+        "switch": "Show my business hours on WhatsApp",
+        "onHint": "On: the hours update on WhatsApp every time you save here.",
+        "offHint": "Off: your hours are only used for the away message.",
+        "saveFirst": "Save your changes first.",
+        "notConnected": "Connect WhatsApp first (Settings → WhatsApp).",
+        "loadFailed": "Could not read your WhatsApp profile.",
+        "failed": "WhatsApp did not accept the change. Try again.",
+        "tooLong": "Your profile description is too long to add the hours ({over} characters over the 512 limit). Shorten it in Settings → WhatsApp profile.",
+        "shown": "Business hours are now on your WhatsApp profile.",
+        "removed": "Business hours removed from your WhatsApp profile.",
+        "preview": "On your WhatsApp profile",
+        "note": "Your own description text stays as it is; only the “🕘 Business hours” part is changed."
+      }
     },
     "optOut": {
       "title": "Opt-out (STOP)",

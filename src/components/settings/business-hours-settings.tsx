@@ -31,6 +31,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { ProfileHoursCard } from "./profile-hours-card";
 import { SettingsPanelHead } from "./settings-panel-head";
 
 interface Saved {
@@ -83,6 +84,8 @@ export function BusinessHoursSettings() {
   const [timezone, setTimezone] = useState("UTC");
   const [hours, setHours] = useState<WeeklyHours>(DEFAULT_WEEKLY_HOURS);
   const [awayMessage, setAwayMessage] = useState("");
+  // Goes up after each save, so the WhatsApp profile card can follow.
+  const [savedVersion, setSavedVersion] = useState(0);
 
   useEffect(() => {
     if (!accountId) return;
@@ -175,6 +178,7 @@ export function BusinessHoursSettings() {
     }
     setAwayMessage(trimmed);
     setSaved({ enabled, timezone, hours, awayMessage: trimmed });
+    setSavedVersion((v) => v + 1);
     toast.success(t("saveSuccess"));
   }
 
@@ -323,6 +327,8 @@ export function BusinessHoursSettings() {
               )}
             </CardContent>
           </Card>
+
+          <ProfileHoursCard hours={hours} dirty={dirty} readOnly={readOnly} savedVersion={savedVersion} />
 
           {readOnly ? (
             <p className="text-xs text-muted-foreground">{t("adminOnlyHint")}</p>

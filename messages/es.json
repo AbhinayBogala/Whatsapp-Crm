@@ -2629,7 +2629,23 @@
       "saveSuccess": "Horario guardado",
       "saveFailed": "No se pudo guardar el horario",
       "invalidTimes": "Revisa las horas de apertura y cierre.",
-      "invalidTimezone": "Elige una zona horaria válida."
+      "invalidTimezone": "Elige una zona horaria válida.",
+      "profile": {
+        "title": "Mostrar en el perfil de WhatsApp",
+        "desc": "WhatsApp no tiene campo de horario para números de empresa en la API, así que DevilX añade tu horario al final de la descripción de tu perfil. Los clientes lo ven al abrir tu perfil.",
+        "switch": "Mostrar mi horario en WhatsApp",
+        "onHint": "Activado: el horario se actualiza en WhatsApp cada vez que guardas aquí.",
+        "offHint": "Desactivado: el horario solo se usa para el mensaje de ausencia.",
+        "saveFirst": "Guarda tus cambios primero.",
+        "notConnected": "Conecta WhatsApp primero (Ajustes → WhatsApp).",
+        "loadFailed": "No se pudo leer tu perfil de WhatsApp.",
+        "failed": "WhatsApp no aceptó el cambio. Inténtalo de nuevo.",
+        "tooLong": "La descripción de tu perfil es demasiado larga para añadir el horario ({over} caracteres sobre el límite de 512). Acórtala en Ajustes → Perfil de WhatsApp.",
+        "shown": "El horario ya está en tu perfil de WhatsApp.",
+        "removed": "Horario quitado de tu perfil de WhatsApp.",
+        "preview": "En tu perfil de WhatsApp",
+        "note": "Tu propio texto de descripción no cambia; solo se cambia la parte “🕘 Business hours”."
+      }
     },
     "optOut": {
       "title": "Baja (STOP)",
