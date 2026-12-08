@@ -2322,7 +2322,8 @@
       "opt-out": "Baja (STOP)",
       "payments": "Pagos",
       "billing": "Facturación y uso",
-      "whatsapp-profile": "Perfil de WhatsApp"
+      "whatsapp-profile": "Perfil de WhatsApp",
+      "account-help": "Ayuda con cuentas"
     },
     "groups": {
       "account": "Cuenta",
@@ -2880,6 +2881,47 @@
       },
       "obaUseManager": "Meta solo acepta solicitudes de la marca verde para este número en WhatsApp Manager: ábrelo, elige el número y luego Perfil → Cuenta de empresa oficial.",
       "obaOpenManager": "Abrir WhatsApp Manager"
+    },
+    "accountHelp": {
+      "title": "Ayuda con cuentas",
+      "desc": "¿Cuenta de Instagram desactivada o número de WhatsApp bloqueado? Completa tus datos, copia la apelación lista y envíala a Meta.",
+      "message": "Mensaje de apelación (puedes editarlo)",
+      "reset": "Volver al mensaje listo",
+      "copy": "Copiar mensaje",
+      "copied": "Mensaje copiado: pégalo en el soporte de Meta",
+      "openMetaSupport": "Abrir soporte de Meta",
+      "openWhatsAppManager": "Abrir WhatsApp Manager",
+      "howTo": "Cómo enviarlo",
+      "disclaimer": "Meta decide cada apelación. Sé sincero en lo que envías: una apelación con datos falsos puede rechazarse.",
+      "instagram": {
+        "title": "Cuenta de Instagram desactivada",
+        "desc": "Para una cuenta de Instagram suspendida o desactivada, también por los sistemas automáticos de Meta.",
+        "fieldA": "Usuario de Instagram",
+        "fieldAPlaceholder": "tunegocio",
+        "fieldB": "Correo o teléfono de la cuenta",
+        "fieldBPlaceholder": "tu@ejemplo.com",
+        "steps": [
+          "Completa tu usuario y correo arriba y pulsa Copiar mensaje.",
+          "Pulsa Abrir soporte de Meta, elige la opción más cercana a tu problema y pega el mensaje cuando te pidan describirlo.",
+          "Si responde el asistente de Meta AI, pega el mismo mensaje y pide que una persona revise tu cuenta.",
+          "Abre también la app de Instagram en tu teléfono, pulsa Apelar en la pantalla de cuenta desactivada y completa la verificación de identidad que pida (documento oficial o video selfie).",
+          "Revisa el correo de tu cuenta para ver la respuesta de Meta. La revisión puede tardar unos días."
+        ]
+      },
+      "whatsapp": {
+        "title": "Número de WhatsApp Business bloqueado o restringido",
+        "desc": "Para el número de empresa conectado a DevilX, cuando Meta lo ha restringido o bloqueado.",
+        "fieldA": "Nombre de la empresa",
+        "fieldAPlaceholder": "Nombre de tu empresa",
+        "fieldB": "Número de WhatsApp Business",
+        "fieldBPlaceholder": "+34 600 000 000",
+        "steps": [
+          "Completa el nombre de tu empresa y el número y pulsa Copiar mensaje.",
+          "Pulsa Abrir WhatsApp Manager, ve a Herramientas de la cuenta → Calidad de la cuenta, abre la restricción y elige Solicitar revisión. Pega ahí el mensaje.",
+          "Si no hay botón de revisión, pulsa Abrir soporte de Meta, elige la opción de WhatsApp Business y pega el mensaje.",
+          "Espera la decisión de Meta en WhatsApp Manager y en el correo de tu empresa, normalmente en 24–48 horas."
+        ]
+      }
     }
   },
   "SignupPage": {
@@ -3602,6 +3644,10 @@
       "submitFailed": "Error al enviar la plantilla.",
       "metaApiStatus": "Error de la API de Meta: {status}",
       "syncFailed": "Error al sincronizar las plantillas"
+    },
+    "bugReports": {
+      "titleRequired": "El título es obligatorio.",
+      "saveFailed": "No se pudo guardar el informe."
     }
   },
   "PlatformAdmin": {
@@ -3700,6 +3746,22 @@
       "sent": "Enviada a {sent, plural, one {# dispositivo} other {# dispositivos}}",
       "someMissed": "{removed} desactivados y eliminados, {failed} no se pudieron alcanzar",
       "failed": "No se pudo enviar la notificación"
+    },
+    "bugs": {
+      "title": "Informes de errores",
+      "description": "Problemas que informaron los usuarios, con sus capturas y grabaciones.",
+      "filter": "Mostrar",
+      "filterActive": "Abiertos y en curso",
+      "filterAll": "Todos",
+      "refresh": "Actualizar",
+      "empty": "No hay informes. 🎉",
+      "loadFailed": "No se pudieron cargar los informes.",
+      "updateFailed": "No se pudo cambiar el estado.",
+      "notReady": "Ejecuta la migración 083_bug_reports.sql en Supabase para empezar a recibir informes.",
+      "status": "Estado",
+      "statusOpen": "Abierto",
+      "statusInProgress": "En curso",
+      "statusResolved": "Resuelto"
     }
   },
   "PasswordInput": {
@@ -4604,5 +4666,30 @@
       "body": "Solo el propietario y los administradores pueden crear o cambiar esto. Aún puedes verlo todo.",
       "back": "Volver"
     }
+  },
+  "BugReport": {
+    "button": "Informar un problema",
+    "title": "Informar un problema",
+    "desc": "Cuéntale al equipo de DevilX qué salió mal. Añade una captura o una grabación de pantalla si puedes.",
+    "titleLabel": "Título",
+    "titlePlaceholder": "p. ej. Difusión atascada en \"Enviando\"",
+    "bodyLabel": "¿Qué pasó?",
+    "bodyPlaceholder": "¿Qué hiciste, qué esperabas y qué pasó en su lugar?",
+    "attachLabel": "Capturas o video (hasta {max})",
+    "attach": "Añadir imagen o video",
+    "attachHint": "PNG, JPG, WEBP, GIF, MP4, MOV o WEBM, hasta 50 MB cada uno. La página en la que estás se envía con el informe.",
+    "remove": "Quitar",
+    "cancel": "Cancelar",
+    "send": "Enviar informe",
+    "sending": "Enviando…",
+    "sent": "Informe enviado. Gracias, el equipo lo revisará.",
+    "sendFailed": "No se pudo enviar el informe. Inténtalo de nuevo.",
+    "titleRequired": "Añade primero un título.",
+    "tooMany": "Puedes añadir hasta {max} archivos.",
+    "badType": "{name} no es una imagen o video admitido.",
+    "tooBig": "{name} supera los {max} MB.",
+    "uploadFailed": "No se pudo subir {name}.",
+    "openCount": "{count, plural, one {# informe abierto} other {# informes abiertos}}",
+    "viewReports": "{count, plural, =0 {No hay informes abiertos — ver todos} one {Ver # informe abierto} other {Ver # informes abiertos}}"
   }
 }

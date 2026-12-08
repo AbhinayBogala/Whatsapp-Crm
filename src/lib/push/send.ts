@@ -22,6 +22,10 @@ export interface PushPayload {
   /** Lets the service worker stay quiet if this chat is already on screen. */
   conversationId?: string;
   timestamp?: number;
+  /** Number for the app icon (unread chats), like WhatsApp's badge. */
+  badgeCount?: number;
+  /** What the push is about, so open pages can react (e.g. 'bug-report'). */
+  kind?: string;
 }
 
 export interface PushSubscriptionRow {

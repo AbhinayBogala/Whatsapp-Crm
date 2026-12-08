@@ -2322,7 +2322,8 @@
       "opt-out": "수신 거부 (STOP)",
       "payments": "결제",
       "billing": "결제 및 사용량",
-      "whatsapp-profile": "WhatsApp 프로필"
+      "whatsapp-profile": "WhatsApp 프로필",
+      "account-help": "계정 도움말"
     },
     "groups": {
       "account": "계정",
@@ -2880,6 +2881,47 @@
       },
       "obaUseManager": "이 번호의 초록색 체크 신청은 WhatsApp Manager에서만 가능합니다: 열어서 번호를 선택한 뒤 프로필 → 공식 비즈니스 계정으로 이동하세요.",
       "obaOpenManager": "WhatsApp Manager 열기"
+    },
+    "accountHelp": {
+      "title": "계정 도움말",
+      "desc": "Instagram 계정이 비활성화되었거나 WhatsApp 번호가 차단되었나요? 정보를 입력하고 준비된 이의 제기 메시지를 복사해 Meta에 보내세요.",
+      "message": "이의 제기 메시지 (수정 가능)",
+      "reset": "준비된 메시지로 되돌리기",
+      "copy": "메시지 복사",
+      "copied": "메시지를 복사했습니다. Meta 지원에 붙여 넣으세요",
+      "openMetaSupport": "Meta 지원 열기",
+      "openWhatsAppManager": "WhatsApp Manager 열기",
+      "howTo": "보내는 방법",
+      "disclaimer": "모든 이의 제기는 Meta가 결정합니다. 사실대로 작성하세요. 거짓 정보가 담긴 이의 제기는 거절될 수 있습니다.",
+      "instagram": {
+        "title": "Instagram 계정 비활성화",
+        "desc": "Meta 자동 시스템 등으로 정지되거나 비활성화된 Instagram 계정용입니다.",
+        "fieldA": "Instagram 사용자 이름",
+        "fieldAPlaceholder": "yourbusiness",
+        "fieldB": "계정의 이메일 또는 전화번호",
+        "fieldBPlaceholder": "you@example.com",
+        "steps": [
+          "위에 사용자 이름과 이메일을 입력하고 메시지 복사를 누르세요.",
+          "Meta 지원 열기를 누르고 문제와 가장 가까운 항목을 고른 뒤, 설명을 요청하면 메시지를 붙여 넣으세요.",
+          "Meta AI 도우미가 답하면 같은 메시지를 붙여 넣고 사람이 계정을 검토해 달라고 요청하세요.",
+          "휴대폰의 Instagram 앱에서 비활성화 화면의 이의 제기를 누르고 요청하는 본인 확인(신분증 또는 영상 셀피)을 완료하세요.",
+          "계정 이메일로 오는 Meta의 답변을 확인하세요. 검토에는 며칠이 걸릴 수 있습니다."
+        ]
+      },
+      "whatsapp": {
+        "title": "WhatsApp Business 번호 차단 또는 제한",
+        "desc": "DevilX에 연결된 비즈니스 번호가 Meta에 의해 제한되거나 차단되었을 때 사용하세요.",
+        "fieldA": "비즈니스 이름",
+        "fieldAPlaceholder": "비즈니스 이름",
+        "fieldB": "WhatsApp Business 번호",
+        "fieldBPlaceholder": "+82 10-0000-0000",
+        "steps": [
+          "비즈니스 이름과 번호를 입력하고 메시지 복사를 누르세요.",
+          "WhatsApp Manager 열기를 누르고 계정 도구 → 계정 품질에서 제한 항목을 열어 검토 요청을 선택한 뒤 메시지를 붙여 넣으세요.",
+          "검토 버튼이 없으면 Meta 지원 열기를 누르고 WhatsApp Business 항목을 골라 메시지를 붙여 넣으세요.",
+          "WhatsApp Manager와 비즈니스 이메일에서 Meta의 결정을 기다리세요. 보통 24–48시간 걸립니다."
+        ]
+      }
     }
   },
   "SignupPage": {
@@ -3602,6 +3644,10 @@
       "submitFailed": "템플릿을 제출하지 못했습니다.",
       "metaApiStatus": "Meta API 오류: {status}",
       "syncFailed": "템플릿을 동기화하지 못했습니다"
+    },
+    "bugReports": {
+      "titleRequired": "제목이 필요합니다.",
+      "saveFailed": "신고를 저장하지 못했습니다."
     }
   },
   "PlatformAdmin": {
@@ -3700,6 +3746,22 @@
       "sent": "기기 {sent}대로 전송됨",
       "someMissed": "{removed}대는 꺼져 있어 삭제됨, {failed}대는 연결할 수 없음",
       "failed": "알림을 보내지 못했습니다"
+    },
+    "bugs": {
+      "title": "버그 신고",
+      "description": "사용자가 신고한 문제와 스크린샷, 녹화 영상입니다.",
+      "filter": "표시",
+      "filterActive": "열림 및 진행 중",
+      "filterAll": "전체",
+      "refresh": "새로고침",
+      "empty": "신고가 없습니다. 🎉",
+      "loadFailed": "버그 신고를 불러오지 못했습니다.",
+      "updateFailed": "상태를 바꾸지 못했습니다.",
+      "notReady": "신고를 받으려면 Supabase에서 083_bug_reports.sql 마이그레이션을 실행하세요.",
+      "status": "상태",
+      "statusOpen": "열림",
+      "statusInProgress": "진행 중",
+      "statusResolved": "해결됨"
     }
   },
   "PasswordInput": {
@@ -4604,5 +4666,30 @@
       "body": "소유자와 관리자만 만들거나 변경할 수 있습니다. 모든 내용은 계속 볼 수 있습니다.",
       "back": "돌아가기"
     }
+  },
+  "BugReport": {
+    "button": "문제 신고",
+    "title": "문제 신고",
+    "desc": "DevilX 팀에 무엇이 잘못되었는지 알려 주세요. 가능하면 스크린샷이나 화면 녹화를 첨부하세요.",
+    "titleLabel": "제목",
+    "titlePlaceholder": "예: 브로드캐스트가 \"전송 중\"에서 멈춤",
+    "bodyLabel": "무슨 일이 있었나요?",
+    "bodyPlaceholder": "무엇을 했고, 무엇을 기대했으며, 실제로 어떻게 되었나요?",
+    "attachLabel": "스크린샷 또는 동영상 (최대 {max}개)",
+    "attach": "이미지 또는 동영상 추가",
+    "attachHint": "PNG, JPG, WEBP, GIF, MP4, MOV, WEBM, 각 50MB까지. 현재 페이지 주소가 함께 전송됩니다.",
+    "remove": "삭제",
+    "cancel": "취소",
+    "send": "신고 보내기",
+    "sending": "보내는 중…",
+    "sent": "신고를 보냈습니다. 감사합니다. 팀이 확인하겠습니다.",
+    "sendFailed": "신고를 보내지 못했습니다. 다시 시도하세요.",
+    "titleRequired": "먼저 제목을 입력하세요.",
+    "tooMany": "파일은 최대 {max}개까지 추가할 수 있습니다.",
+    "badType": "{name}은(는) 지원하는 이미지나 동영상이 아닙니다.",
+    "tooBig": "{name}이(가) {max}MB를 넘습니다.",
+    "uploadFailed": "{name}을(를) 업로드하지 못했습니다.",
+    "openCount": "열린 신고 {count}개",
+    "viewReports": "{count, plural, =0 {열린 신고 없음 — 전체 보기} other {열린 신고 #개 보기}}"
   }
 }

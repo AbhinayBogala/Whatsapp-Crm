@@ -114,7 +114,7 @@ export async function pushInboundMessage(
   if (args.message.sender_type !== 'customer') return;
 
   try {
-    const [{ data: conv }, { data: members }, { rows: devices, error }, muted] = await Promise.all([
+    const [{ data: conv }, { data: members }, { rows: devices, error }, muted, { count: unreadChats }] = await Promise.all([
       db
         .from('conversations')
         .select('assigned_agent_id')
@@ -124,6 +124,13 @@ export async function pushInboundMessage(
       db.from('profiles').select('user_id, account_role').eq('account_id', args.accountId),
       loadPushSubscriptions(db, { accountId: args.accountId }),
       mutedUsers(db, args.conversationId),
+      // Chats with unread customer messages: the number on the app icon.
+      // The webhook bumps unread_count before this push is sent.
+      db
+        .from('conversations')
+        .select('id', { count: 'exact', head: true })
+        .eq('account_id', args.accountId)
+        .gt('unread_count', 0),
     ]);
     if (error) {
       // Most likely migration 064 isn't applied yet.
@@ -156,6 +163,7 @@ export async function pushInboundMessage(
       tag: args.conversationId,
       conversationId: args.conversationId,
       timestamp: Date.now(),
+      ...(typeof unreadChats === 'number' ? { badgeCount: unreadChats } : {}),
     });
   } catch (err) {
     console.error('[push] inbound push failed:', err instanceof Error ? err.message : err);

@@ -31,6 +31,10 @@ const tablesWithoutDomainData = new Set([
   "product_gst",
   // Discount codes (migration 073): shop settings, cascade-deleted.
   "discount_codes",
+  // Bug reports to the platform admin (migration 083): the operator's
+  // inbox, not team data. account_id is SET NULL, so a report survives
+  // the old account being removed.
+  "bug_reports",
 ]);
 
 function accountScopedTables(): Set<string> {

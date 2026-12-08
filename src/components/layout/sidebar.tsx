@@ -7,6 +7,7 @@ import { useEffect } from "react";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/hooks/use-auth";
 import { useTotalUnread } from "@/hooks/use-total-unread";
+import { useAppBadge } from "@/hooks/use-app-badge";
 import { useUnreadNotifications } from "@/hooks/use-unread-notifications";
 import { usePlatformAdmin } from "@/hooks/use-platform-admin";
 import {
@@ -132,6 +133,8 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
   const { profile, profileLoading, account, accountRole, signOut, canEditSettings } =
     useAuth();
   const totalUnread = useTotalUnread();
+  // Unread chats on the installed app's icon, like WhatsApp.
+  useAppBadge(totalUnread);
   const unreadNotifications = useUnreadNotifications();
   // Platform (SaaS) admins get one extra link to the master control
   // dashboard. Cosmetic only — /admin re-checks on the server.

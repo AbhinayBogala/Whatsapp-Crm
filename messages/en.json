@@ -2322,7 +2322,8 @@
       "opt-out": "Opt-out (STOP)",
       "payments": "Payments",
       "billing": "Billing & usage",
-      "whatsapp-profile": "WhatsApp profile"
+      "whatsapp-profile": "WhatsApp profile",
+      "account-help": "Account help"
     },
     "groups": {
       "account": "Account",
@@ -2880,6 +2881,47 @@
       },
       "obaUseManager": "Meta only takes green tick applications for this number in WhatsApp Manager: open it, pick the number, then Profile → Official business account.",
       "obaOpenManager": "Open WhatsApp Manager"
+    },
+    "accountHelp": {
+      "title": "Account help",
+      "desc": "Instagram account disabled or WhatsApp number banned? Fill in your details, copy the ready appeal and send it to Meta.",
+      "message": "Appeal message (you can edit it)",
+      "reset": "Reset to the ready message",
+      "copy": "Copy message",
+      "copied": "Message copied — paste it in Meta support",
+      "openMetaSupport": "Open Meta support",
+      "openWhatsAppManager": "Open WhatsApp Manager",
+      "howTo": "How to send it",
+      "disclaimer": "Meta decides every appeal. Be truthful in what you send: an appeal with false details can be refused.",
+      "instagram": {
+        "title": "Instagram account disabled",
+        "desc": "For an Instagram account that was suspended or disabled, including by Meta's automated systems.",
+        "fieldA": "Instagram username",
+        "fieldAPlaceholder": "yourbusiness",
+        "fieldB": "Email or phone on the account",
+        "fieldBPlaceholder": "you@example.com",
+        "steps": [
+          "Fill in your username and email above, then tap Copy message.",
+          "Tap Open Meta support, choose the option closest to your problem, and paste the message when asked to describe it.",
+          "If the Meta AI assistant answers, paste the same message and ask to have your account reviewed by a person.",
+          "Also open the Instagram app on your phone, tap Appeal on the disabled-account screen and complete the identity check it asks for (a government ID or a video selfie).",
+          "Check the email on your account for Meta's reply. A review can take a few days."
+        ]
+      },
+      "whatsapp": {
+        "title": "WhatsApp Business number banned or restricted",
+        "desc": "For the business number connected to DevilX, when Meta has restricted or banned it.",
+        "fieldA": "Business name",
+        "fieldAPlaceholder": "Your business name",
+        "fieldB": "WhatsApp Business number",
+        "fieldBPlaceholder": "+91 98765 43210",
+        "steps": [
+          "Fill in your business name and number, then tap Copy message.",
+          "Tap Open WhatsApp Manager, go to Account tools → Account quality, open the restriction and choose Request review. Paste the message there.",
+          "If there is no review button, tap Open Meta support, choose the WhatsApp Business option and paste the message.",
+          "Wait for Meta's decision in WhatsApp Manager and on your business email, usually within 24–48 hours."
+        ]
+      }
     }
   },
   "SignupPage": {
@@ -3602,6 +3644,10 @@
       "submitFailed": "Failed to submit template.",
       "metaApiStatus": "Meta API error: {status}",
       "syncFailed": "Failed to sync templates"
+    },
+    "bugReports": {
+      "titleRequired": "A title is required.",
+      "saveFailed": "Could not save the report."
     }
   },
   "PlatformAdmin": {
@@ -3700,6 +3746,22 @@
       "sent": "Sent to {sent, plural, one {# device} other {# devices}}",
       "someMissed": "{removed} turned off and removed, {failed} could not be reached",
       "failed": "Could not send the notification"
+    },
+    "bugs": {
+      "title": "Bug reports",
+      "description": "Problems users reported, with their screenshots and recordings.",
+      "filter": "Show",
+      "filterActive": "Open and in progress",
+      "filterAll": "All reports",
+      "refresh": "Refresh",
+      "empty": "No reports. 🎉",
+      "loadFailed": "Could not load bug reports.",
+      "updateFailed": "Could not change the status.",
+      "notReady": "Run migration 083_bug_reports.sql in Supabase to start receiving reports.",
+      "status": "Status",
+      "statusOpen": "Open",
+      "statusInProgress": "In progress",
+      "statusResolved": "Resolved"
     }
   },
   "PasswordInput": {
@@ -4604,5 +4666,30 @@
       "body": "Only the business owner and admins can create or change this. You can still see everything.",
       "back": "Go back"
     }
+  },
+  "BugReport": {
+    "button": "Report a problem",
+    "title": "Report a problem",
+    "desc": "Tell the DevilX team what went wrong. Add a screenshot or a screen recording if you can.",
+    "titleLabel": "Title",
+    "titlePlaceholder": "e.g. Broadcast stuck on \"Sending\"",
+    "bodyLabel": "What happened?",
+    "bodyPlaceholder": "What did you do, what did you expect, and what happened instead?",
+    "attachLabel": "Screenshots or video (up to {max})",
+    "attach": "Add image or video",
+    "attachHint": "PNG, JPG, WEBP, GIF, MP4, MOV or WEBM, up to 50 MB each. The page you are on is sent with the report.",
+    "remove": "Remove",
+    "cancel": "Cancel",
+    "send": "Send report",
+    "sending": "Sending…",
+    "sent": "Report sent. Thank you — the team will look into it.",
+    "sendFailed": "Could not send the report. Try again.",
+    "titleRequired": "Add a title first.",
+    "tooMany": "You can add up to {max} files.",
+    "badType": "{name} is not an image or video we accept.",
+    "tooBig": "{name} is larger than {max} MB.",
+    "uploadFailed": "Could not upload {name}.",
+    "openCount": "{count, plural, one {# open report} other {# open reports}}",
+    "viewReports": "{count, plural, =0 {No open reports — view all} one {View # open report} other {View # open reports}}"
   }
 }

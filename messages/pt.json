@@ -2322,7 +2322,8 @@
       "opt-out": "Descadastro (STOP)",
       "payments": "Pagamentos",
       "billing": "Cobrança e uso",
-      "whatsapp-profile": "Perfil do WhatsApp"
+      "whatsapp-profile": "Perfil do WhatsApp",
+      "account-help": "Ajuda com contas"
     },
     "groups": {
       "account": "Conta",
@@ -2880,6 +2881,47 @@
       },
       "obaUseManager": "A Meta só aceita pedidos do selo verde para este número no WhatsApp Manager: abra, escolha o número e vá em Perfil → Conta comercial oficial.",
       "obaOpenManager": "Abrir WhatsApp Manager"
+    },
+    "accountHelp": {
+      "title": "Ajuda com contas",
+      "desc": "Conta do Instagram desativada ou número do WhatsApp banido? Preencha seus dados, copie a apelação pronta e envie à Meta.",
+      "message": "Mensagem de apelação (você pode editar)",
+      "reset": "Voltar à mensagem pronta",
+      "copy": "Copiar mensagem",
+      "copied": "Mensagem copiada — cole no suporte da Meta",
+      "openMetaSupport": "Abrir suporte da Meta",
+      "openWhatsAppManager": "Abrir WhatsApp Manager",
+      "howTo": "Como enviar",
+      "disclaimer": "A Meta decide cada apelação. Seja verdadeiro no que enviar: uma apelação com dados falsos pode ser recusada.",
+      "instagram": {
+        "title": "Conta do Instagram desativada",
+        "desc": "Para uma conta do Instagram suspensa ou desativada, inclusive pelos sistemas automáticos da Meta.",
+        "fieldA": "Usuário do Instagram",
+        "fieldAPlaceholder": "seunegocio",
+        "fieldB": "E-mail ou telefone da conta",
+        "fieldBPlaceholder": "voce@exemplo.com",
+        "steps": [
+          "Preencha seu usuário e e-mail acima e toque em Copiar mensagem.",
+          "Toque em Abrir suporte da Meta, escolha a opção mais próxima do seu problema e cole a mensagem quando pedirem para descrevê-lo.",
+          "Se o assistente Meta AI responder, cole a mesma mensagem e peça que uma pessoa revise sua conta.",
+          "Abra também o app do Instagram no celular, toque em Apelar na tela de conta desativada e conclua a verificação de identidade pedida (documento oficial ou vídeo selfie).",
+          "Acompanhe o e-mail da conta para a resposta da Meta. A análise pode levar alguns dias."
+        ]
+      },
+      "whatsapp": {
+        "title": "Número do WhatsApp Business banido ou restrito",
+        "desc": "Para o número da empresa conectado ao DevilX, quando a Meta o restringiu ou baniu.",
+        "fieldA": "Nome da empresa",
+        "fieldAPlaceholder": "Nome da sua empresa",
+        "fieldB": "Número do WhatsApp Business",
+        "fieldBPlaceholder": "+55 11 90000-0000",
+        "steps": [
+          "Preencha o nome da empresa e o número e toque em Copiar mensagem.",
+          "Toque em Abrir WhatsApp Manager, vá em Ferramentas da conta → Qualidade da conta, abra a restrição e escolha Solicitar análise. Cole a mensagem ali.",
+          "Se não houver botão de análise, toque em Abrir suporte da Meta, escolha a opção do WhatsApp Business e cole a mensagem.",
+          "Aguarde a decisão da Meta no WhatsApp Manager e no e-mail da empresa, normalmente em 24–48 horas."
+        ]
+      }
     }
   },
   "SignupPage": {
@@ -3602,6 +3644,10 @@
       "submitFailed": "Falha ao enviar o modelo.",
       "metaApiStatus": "Erro da API da Meta: {status}",
       "syncFailed": "Falha ao sincronizar os modelos"
+    },
+    "bugReports": {
+      "titleRequired": "O título é obrigatório.",
+      "saveFailed": "Não foi possível salvar o relato."
     }
   },
   "PlatformAdmin": {
@@ -3700,6 +3746,22 @@
       "sent": "Enviada para {sent, plural, one {# dispositivo} other {# dispositivos}}",
       "someMissed": "{removed} desativados e removidos, {failed} não alcançados",
       "failed": "Não foi possível enviar a notificação"
+    },
+    "bugs": {
+      "title": "Relatos de erros",
+      "description": "Problemas relatados pelos usuários, com capturas e gravações.",
+      "filter": "Mostrar",
+      "filterActive": "Abertos e em andamento",
+      "filterAll": "Todos",
+      "refresh": "Atualizar",
+      "empty": "Nenhum relato. 🎉",
+      "loadFailed": "Não foi possível carregar os relatos.",
+      "updateFailed": "Não foi possível mudar o status.",
+      "notReady": "Execute a migração 083_bug_reports.sql no Supabase para começar a receber relatos.",
+      "status": "Status",
+      "statusOpen": "Aberto",
+      "statusInProgress": "Em andamento",
+      "statusResolved": "Resolvido"
     }
   },
   "PasswordInput": {
@@ -4604,5 +4666,30 @@
       "body": "Somente o proprietário e os administradores podem criar ou alterar isto. Você ainda pode ver tudo.",
       "back": "Voltar"
     }
+  },
+  "BugReport": {
+    "button": "Relatar um problema",
+    "title": "Relatar um problema",
+    "desc": "Conte à equipe DevilX o que deu errado. Adicione uma captura ou gravação de tela se puder.",
+    "titleLabel": "Título",
+    "titlePlaceholder": "ex.: Transmissão presa em \"Enviando\"",
+    "bodyLabel": "O que aconteceu?",
+    "bodyPlaceholder": "O que você fez, o que esperava e o que aconteceu?",
+    "attachLabel": "Capturas ou vídeo (até {max})",
+    "attach": "Adicionar imagem ou vídeo",
+    "attachHint": "PNG, JPG, WEBP, GIF, MP4, MOV ou WEBM, até 50 MB cada. A página em que você está vai junto com o relato.",
+    "remove": "Remover",
+    "cancel": "Cancelar",
+    "send": "Enviar relato",
+    "sending": "Enviando…",
+    "sent": "Relato enviado. Obrigado — a equipe vai analisar.",
+    "sendFailed": "Não foi possível enviar o relato. Tente de novo.",
+    "titleRequired": "Adicione um título primeiro.",
+    "tooMany": "Você pode adicionar até {max} arquivos.",
+    "badType": "{name} não é uma imagem ou vídeo aceito.",
+    "tooBig": "{name} tem mais de {max} MB.",
+    "uploadFailed": "Não foi possível enviar {name}.",
+    "openCount": "{count, plural, one {# relato aberto} other {# relatos abertos}}",
+    "viewReports": "{count, plural, =0 {Nenhum relato aberto — ver todos} one {Ver # relato aberto} other {Ver # relatos abertos}}"
   }
 }

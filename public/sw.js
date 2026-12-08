@@ -88,6 +88,27 @@ self.addEventListener("push", (event) => {
     data: { url: data.url || "/inbox" },
   };
 
+  // The number on the app icon (unread chats), like WhatsApp — kept
+  // current even while DevilX is closed. Browsers without the Badging
+  // API skip this.
+  if (typeof data.badgeCount === "number" && self.navigator && "setAppBadge" in self.navigator) {
+    const setBadge =
+      data.badgeCount > 0
+        ? self.navigator.setAppBadge(data.badgeCount)
+        : self.navigator.clearAppBadge();
+    event.waitUntil(setBadge.catch(() => undefined));
+  }
+
+  // Open DevilX pages refresh what the push is about (the platform
+  // admin's bug-report count) without waiting for their next poll.
+  if (data.kind) {
+    event.waitUntil(
+      self.clients
+        .matchAll({ type: "window", includeUncontrolled: true })
+        .then((windows) => windows.forEach((w) => w.postMessage({ type: data.kind }))),
+    );
+  }
+
   event.waitUntil(
     isConversationOnScreen(data.conversationId).then(async (onScreen) => {
       if (!onScreen) return self.registration.showNotification(title, options);

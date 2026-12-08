@@ -24,6 +24,7 @@ import { ApiKeysSettings } from '@/components/settings/api-keys-settings';
 import { PaymentsSettings } from '@/components/settings/payments-settings';
 import { BillingUsage } from '@/components/settings/billing-usage';
 import { WhatsAppProfile } from '@/components/settings/whatsapp-profile';
+import { AccountHelp } from '@/components/settings/account-help';
 import {
   canOpenSection,
   resolveSection,
@@ -106,6 +107,7 @@ function SettingsPageInner() {
     payments: <PaymentsSettings />,
     members: <MembersTab />,
     api: <ApiKeysSettings />,
+    'account-help': <AccountHelp />,
   };
 
   return (
