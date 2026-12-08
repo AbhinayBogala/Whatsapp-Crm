@@ -1,4 +1,4 @@
-import { NextResponse } from 'next/server'
+import { after, NextResponse } from 'next/server'
 
 import { requireRole, toErrorResponse } from '@/lib/auth/account'
 import { supabaseAdmin } from '@/lib/automations/admin-client'
@@ -11,13 +11,15 @@ import {
   PaymentFlowError,
   sendOrderMessage,
 } from '@/lib/payments/server'
+import { syncOrderToSheet } from '@/lib/orders/sheets'
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 /**
  * PATCH /api/orders/[id]  (agent+)
  * { status?, tracking_url?, delivery_fee?, notify? } — move the order along. With
- * notify, a customer message goes out for "shipped" and "delivered".
+ * notify, a customer message goes out for "confirmed", "packed", "shipped",
+ * "delivered" and "cancelled". The Google Sheet (if connected) follows.
  */
 export async function PATCH(request: Request, context: { params: Promise<{ id: string }> }) {
   try {
@@ -101,6 +103,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
     const statusChanged = body.status !== undefined && body.status !== order.status
     const notifyKind =
       body.status === 'confirmed' ||
+      body.status === 'packed' ||
       body.status === 'shipped' ||
       body.status === 'delivered' ||
       body.status === 'cancelled'
@@ -120,6 +123,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
         notifyError = err instanceof Error ? err.message : String(err)
       }
     }
+    after(() => syncOrderToSheet(supabaseAdmin(), { accountId, orderId: id }).then(() => undefined))
     return NextResponse.json({
       order: saved,
       notified,

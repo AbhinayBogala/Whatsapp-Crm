@@ -325,6 +325,10 @@ export interface Order {
   discount_amount?: number | string | null;
   // Migration 069: the order's items were taken from catalog stock.
   stock_applied?: boolean;
+  /** Delivery address and whether it was asked for / received (migration 084). */
+  shipping_address?: import("@/lib/orders/address").ShippingAddress | null;
+  address_status?: 'none' | 'requested' | 'received';
+  address_requested_at?: string | null;
   contact?: Pick<Contact, 'id' | 'name' | 'phone'> | null;
 }
 

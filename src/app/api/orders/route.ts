@@ -1,4 +1,4 @@
-import { NextResponse } from 'next/server'
+import { after, NextResponse } from 'next/server'
 
 import { requireRole, toErrorResponse } from '@/lib/auth/account'
 import { supabaseAdmin } from '@/lib/automations/admin-client'
@@ -6,6 +6,7 @@ import { checkRateLimit, rateLimitResponse, RATE_LIMITS } from '@/lib/rate-limit
 import { roundAmount } from '@/lib/payments/money'
 import { loadPaymentSettings, productGstRates } from '@/lib/payments/server'
 import { parseManualItems } from '@/lib/payments/orders'
+import { syncOrderToSheet } from '@/lib/orders/sheets'
 import {
   defaultGstRate,
   deliveryFeeFor,
@@ -117,6 +118,8 @@ export async function POST(request: Request) {
       console.error('[orders] create failed:', error.message)
       return NextResponse.json({ error: 'Could not create the order. Is migration 068 applied?' }, { status: 500 })
     }
+    const createdId = (data as { id: string }).id
+    after(() => syncOrderToSheet(supabaseAdmin(), { accountId, orderId: createdId }).then(() => undefined))
     return NextResponse.json({ order: data })
   } catch (error) {
     return toErrorResponse(error)

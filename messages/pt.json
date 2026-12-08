@@ -4322,7 +4322,39 @@
     },
     "lastReminder": "Último lembrete",
     "remindersDone": "Todos os lembretes enviados",
-    "remindersStopped": "Parados — o cliente respondeu, os lembretes estão desligados ou o link expira antes"
+    "remindersStopped": "Parados — o cliente respondeu, os lembretes estão desligados ou o link expira antes",
+    "deliveryAddress": "Endereço de entrega",
+    "exportCsv": "Exportar CSV",
+    "address": {
+      "failed": "Não foi possível salvar o endereço.",
+      "asked": "Endereço pedido ao cliente pelo WhatsApp.",
+      "saved": "Endereço salvo.",
+      "copy": "Copiar endereço",
+      "copied": "Endereço copiado",
+      "waiting": "Aguardando o endereço do cliente",
+      "waitingShort": "⏳ endereço",
+      "none": "Ainda sem endereço de entrega",
+      "ask": "Pedir pelo WhatsApp",
+      "askAgain": "Pedir de novo",
+      "askNew": "Pedir um novo",
+      "edit": "Editar",
+      "type": "Digitar",
+      "dialogTitle": "Endereço de entrega",
+      "dialogHint": "Salvo neste pedido e como endereço do cliente para a próxima vez.",
+      "field": {
+        "name": "Nome",
+        "phone": "Telefone",
+        "house": "Casa / apto / prédio",
+        "area": "Rua e bairro",
+        "landmark": "Ponto de referência",
+        "city": "Cidade",
+        "state": "Estado",
+        "pincode": "CEP",
+        "full": "Endereço"
+      },
+      "cancel": "Cancelar",
+      "save": "Salvar endereço"
+    }
   },
   "Products": {
     "title": "Produtos",
@@ -4548,7 +4580,11 @@
         "confirmed": "Pedido confirmado",
         "shipped": "Enviado",
         "delivered": "Entregue",
-        "cancelled": "Pedido cancelado"
+        "cancelled": "Pedido cancelado",
+        "address": "Pedir endereço",
+        "address_same": "Mesmo endereço?",
+        "address_received": "Endereço recebido",
+        "packed": "Embalado"
       },
       "when": {
         "request": "Enviada com o link de pagamento: quando o cliente envia um carrinho ou quando você clica em \"Enviar link de pagamento\".",
@@ -4557,7 +4593,11 @@
         "confirmed": "Enviada ao mudar o pedido para Confirmado com \"Avisar o cliente\" ligado.",
         "shipped": "Enviada ao mudar o pedido para Enviado com \"Avisar o cliente\" ligado.",
         "delivered": "Enviada ao mudar o pedido para Entregue com \"Avisar o cliente\" ligado.",
-        "cancelled": "Enviada quando você muda o pedido para Cancelado com \"Avisar o cliente\" ativado. Um link de pagamento não pago deixa de funcionar."
+        "cancelled": "Enviada quando você muda o pedido para Cancelado com \"Avisar o cliente\" ativado. Um link de pagamento não pago deixa de funcionar.",
+        "address": "Enviado quando um cliente manda um carrinho e você pede o endereço primeiro. Números da Índia recebem o formulário de endereço do WhatsApp com este texto.",
+        "address_same": "Enviado no lugar, com botões “Mesmo endereço / Novo endereço”, quando o cliente tem um endereço salvo.",
+        "address_received": "Enviado quando o endereço chega e a cobrança não é enviada automaticamente.",
+        "packed": "Enviado quando você move o pedido para Embalado com “Avisar o cliente” ligado."
       },
       "placeholder": {
         "name": "Primeiro nome do cliente",
@@ -4569,7 +4609,8 @@
         "delivery": "A taxa de entrega, ou \"Grátis\" (a linha some se você não cobra entrega)",
         "gst": "O valor do GST, marcado \"(included)\" quando os preços o incluem (a linha é omitida quando o GST está desligado)",
         "gstin": "Seu GSTIN (a linha é omitida quando não está definido)",
-        "discount": "O desconto e seu cupom (a linha é omitida quando não há)"
+        "discount": "O desconto e seu cupom (a linha é omitida quando não há)",
+        "address": "Endereço de entrega com nome e telefone (a linha é omitida quando não há)"
       }
     },
     "shop": {
@@ -4658,7 +4699,40 @@
     },
     "reminderSchedule": "Clientes que não pagaram recebem um lembrete {h1} h e {h2} h depois do envio do link de pagamento.",
     "reminderMovedUp": "O segundo lembrete precisa vir depois do primeiro, então vai às {h2} h.",
-    "reminderAfterExpiry": "O link expira após {expiry} h; um lembrete depois disso não é enviado."
+    "reminderAfterExpiry": "O link expira após {expiry} h; um lembrete depois disso não é enviado.",
+    "address": {
+      "title": "Endereço de entrega",
+      "description": "Peça o endereço de entrega pelo WhatsApp antes de enviar a cobrança. Ele fica salvo no pedido e no cliente para a próxima vez.",
+      "needsMigration": "Execute a migração 084 no Supabase para ativar.",
+      "ask": "Pedir o endereço antes da cobrança",
+      "askHint": "Quando um cliente envia um carrinho, o DevilX pede primeiro o endereço e depois envia a cobrança com “Pagar agora”.",
+      "flow1": "O cliente envia um carrinho do seu catálogo.",
+      "flow2": "Cliente novo: abre o formulário de endereço do WhatsApp (números da Índia) ou ele digita o endereço. Cliente antigo: botões “✅ Mesmo endereço / 📝 Novo endereço”.",
+      "flow3": "O endereço fica salvo no pedido e no cliente. Um endereço digitado é lido pelo seu agente de IA (ou pelo CEP quando a IA está desligada).",
+      "flow4": "A cobrança com “Pagar agora” é enviada. Lembretes e avisos do pedido seguem normalmente.",
+      "sheetsTitle": "Google Planilhas",
+      "optional": "Opcional",
+      "sheetsHint": "Copie também cada pedido (com o endereço) para uma Planilha Google, atualizada quando for pago ou enviado. Sem ela, os pedidos continuam salvos no DevilX e você pode exportá-los em CSV na página Pedidos.",
+      "step1": "Crie uma Planilha Google:",
+      "step2": "Na planilha, abra Extensões → Apps Script e apague o que houver.",
+      "step3": "Cole o script do DevilX:",
+      "step4": "Clique em Implantar → Nova implantação → App da Web. Escolha “Executar como: Eu” e “Quem pode acessar: Qualquer pessoa”, implante e permita o acesso.",
+      "step5": "Copie o URL do app da Web (termina em /exec), cole abaixo, clique em Testar e depois em Salvar.",
+      "copyScript": "Copiar script",
+      "scriptCopied": "Script copiado",
+      "showScript": "Mostrar",
+      "hideScript": "Ocultar",
+      "test": "Testar",
+      "testOk": "Conectado! A planilha agora tem uma aba “Orders” com os cabeçalhos.",
+      "sheetsFailed": "O Google Planilhas não respondeu. Verifique o link e a implantação.",
+      "syncedAll": "{count, plural, one {# pedido enviado para a planilha} other {# pedidos enviados para a planilha}}",
+      "saveNote": "Clique em Salvar no final para manter o link. Deixe vazio para parar a cópia na planilha.",
+      "lastError": "A última tentativa falhou: {error}",
+      "lastSync": "Última gravação {when}",
+      "notSyncedYet": "Nenhum pedido gravado ainda.",
+      "syncAll": "Enviar todos os pedidos",
+      "dbNote": "Os pedidos sempre ficam seguros no banco de dados do DevilX. A planilha é só uma cópia."
+    }
   },
   "Common": {
     "viewOnly": {

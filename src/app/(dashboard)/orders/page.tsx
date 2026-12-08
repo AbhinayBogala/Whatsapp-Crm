@@ -4,7 +4,7 @@ import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { format, formatDistanceToNowStrict } from "date-fns";
-import { MessageSquare, Package, Plus, RefreshCw, Search, ShoppingCart, Trash2 } from "lucide-react";
+import { Download, MessageSquare, Package, Plus, RefreshCw, Search, ShoppingCart, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 
@@ -22,12 +22,14 @@ import {
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import {
   OrderStatusBadge,
+  OrderAddress,
   PaymentActions,
   PaymentStatusBadge,
 } from "@/components/orders/order-ui";
 import { useCan } from "@/hooks/use-can";
 import { formatMoney } from "@/lib/commerce/catalog";
 import { ORDER_STATUSES, orderLabel } from "@/lib/payments/rules";
+import { orderSheetRow, SHEET_HEADERS } from "@/lib/orders/sheets";
 import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
 import type { Order, OrderPaymentStatus, OrderStatus } from "@/types";
@@ -107,7 +109,9 @@ function OrdersInner() {
       return (
         String(o.order_number ?? "").includes(q) ||
         (o.contact?.name ?? "").toLowerCase().includes(q) ||
-        (o.contact?.phone ?? "").includes(q)
+        (o.contact?.phone ?? "").includes(q) ||
+        (o.shipping_address?.full ?? "").toLowerCase().includes(q) ||
+        (o.shipping_address?.pincode ?? "").includes(q)
       );
     });
   }, [orders, statusFilter, paymentFilter, query]);
@@ -146,6 +150,10 @@ function OrdersInner() {
           <p className="mt-1 text-sm text-muted-foreground">{t("subtitle")}</p>
         </div>
         <div className="flex gap-2">
+          <Button variant="outline" onClick={() => downloadCsv(filtered)} disabled={filtered.length === 0}>
+            <Download className="h-4 w-4" />
+            {t("exportCsv")}
+          </Button>
           <Button variant="outline" onClick={() => void load()}>
             <RefreshCw className="h-4 w-4" />
             {t("refresh")}
@@ -230,7 +238,10 @@ function OrdersInner() {
               const items = o.items.reduce((n, i) => n + i.quantity, 0);
               const name = o.contact?.name || o.contact?.phone || "—";
               const total = o.currency ? formatMoney(Number(o.total ?? 0), o.currency) : "—";
-              const sub = `${t("itemCount", { count: items })}${o.source === "manual" ? ` · ${t("manual")}` : ""}`;
+              const place = o.shipping_address?.city || o.shipping_address?.pincode;
+              const sub = `${t("itemCount", { count: items })}${o.source === "manual" ? ` · ${t("manual")}` : ""}${
+                place ? ` · 📍 ${place}` : o.address_status === "requested" ? ` · ${t("address.waitingShort")}` : ""
+              }`;
               return (
                 <li key={o.id}>
                   <button
@@ -292,6 +303,30 @@ function OrdersInner() {
       )}
     </div>
   );
+}
+
+/** Download the orders in view as a CSV file (same columns as the Google Sheet). */
+function downloadCsv(list: Order[]) {
+  const cell = (raw: string) => {
+    // Text a customer typed must never run as a spreadsheet formula.
+    const v = /^[=@\t\r]|^[+-](?!\d)/.test(raw) ? `'${raw}` : raw;
+    return /[",\r\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v;
+  };
+  const lines = [
+    SHEET_HEADERS.join(","),
+    ...list.map((o) => {
+      const row = orderSheetRow(o);
+      return SHEET_HEADERS.map((h) => cell(row[h] ?? "")).join(",");
+    }),
+  ];
+  // BOM so Excel reads ₹ and Telugu correctly.
+  const blob = new Blob(["﻿" + lines.join("\r\n")], { type: "text/csv;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `orders-${format(new Date(), "yyyy-MM-dd")}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
 }
 
 function Kpi({ label, value, sub }: { label: string; value: string; sub?: string }) {
@@ -412,6 +447,11 @@ function OrderSheet({
                     </Link>
                   )}
                 </div>
+              </section>
+
+              <section className="space-y-1.5">
+                <h3 className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{t("deliveryAddress")}</h3>
+                <OrderAddress order={order} onOrder={onOrder} canAct={canAct} />
               </section>
 
               <section>

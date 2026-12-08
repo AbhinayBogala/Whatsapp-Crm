@@ -109,10 +109,24 @@ export interface SendMessageParams {
   productPayload?: ProductMessagePayload | null;
   /** Body + link button for `messageType === 'payment'`. */
   ctaUrl?: CtaUrlParams | null;
+  /** WhatsApp's address form for `messageType === 'address'` (India). */
+  addressForm?: AddressFormParams | null;
   /** Structured order/payment data saved on the message (any type). */
   commercePayload?: CommercePayload | null;
   replyToMessageId?: string | null;
   senderId?: string | null;
+}
+
+/**
+ * WhatsApp's native address form (Meta's `address_message`), for
+ * Indian numbers. Internal only: stored as a text message.
+ */
+export interface AddressFormParams {
+  body: string;
+  /** ISO country code, e.g. IN. */
+  country: string;
+  /** Fields filled in for the customer, e.g. name and phone_number. */
+  values?: Record<string, string>;
 }
 
 export interface CtaUrlParams {
@@ -153,6 +167,7 @@ export function validateSendMessageParams(params: {
   interactivePayload?: InteractiveMessagePayload | null;
   productPayload?: ProductMessagePayload | null;
   ctaUrl?: CtaUrlParams | null;
+  addressForm?: AddressFormParams | null;
 }): void {
   const { messageType, contentText, mediaUrl, templateName, interactivePayload } =
     params;
@@ -166,6 +181,14 @@ export function validateSendMessageParams(params: {
 
   if (!messageType) {
     throw new SendMessageError('bad_request', 'message_type is required', 400);
+  }
+
+  if (messageType === 'address') {
+    const a = params.addressForm;
+    if (!a || !a.body?.trim() || a.body.length > 1024 || !/^[A-Z]{2}$/.test(a.country ?? '')) {
+      throw new SendMessageError('bad_request', 'An address form needs text and a country code', 400);
+    }
+    return;
   }
 
   if (messageType === 'payment') {
@@ -274,6 +297,7 @@ export async function sendMessageToConversation(
     interactivePayload,
     productPayload,
     ctaUrl: params.ctaUrl,
+    addressForm: params.addressForm,
   });
 
   const isMediaKind = (MEDIA_KINDS as readonly string[]).includes(messageType);
@@ -457,6 +481,24 @@ export async function sendMessageToConversation(
       });
       return result.messageId;
     }
+    if (messageType === 'address') {
+      const a = params.addressForm!;
+      const result = await sendProductMessage({
+        phoneNumberId: config.phone_number_id,
+        accessToken,
+        to: phone,
+        interactive: {
+          type: 'address_message',
+          body: { text: a.body },
+          action: {
+            name: 'address_message',
+            parameters: { country: a.country, ...(a.values ? { values: a.values } : {}) },
+          },
+        },
+        contextMessageId,
+      });
+      return result.messageId;
+    }
     if (messageType === 'payment') {
       const c = params.ctaUrl!;
       const result = await sendCtaUrlMessage({
@@ -572,6 +614,8 @@ export async function sendMessageToConversation(
       ? commercePreviewText(productPayload!)
       : messageType === 'payment'
       ? params.ctaUrl!.body
+      : messageType === 'address'
+      ? params.addressForm!.body
       : messageType === 'interactive'
       ? interactivePayload!.body
       : messageType === 'template'
@@ -588,7 +632,8 @@ export async function sendMessageToConversation(
       conversation_id: conversationId,
       sender_type: 'agent',
       sender_id: senderId ?? null,
-      content_type: messageType,
+      // The address form is kept as its text (the column has no 'address' type).
+      content_type: messageType === 'address' ? 'text' : messageType,
       content_text: persistedText,
       media_url:
         messageType === 'template'

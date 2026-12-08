@@ -26,6 +26,7 @@ import { Switch } from '@/components/ui/switch';
 import { useCan } from '@/hooks/use-can';
 import { cn } from '@/lib/utils';
 import type { GstMode, MessageKey } from '@/lib/payments/rules';
+import { DeliveryAddressSettings } from './delivery-address-settings';
 import { DiscountCodesSettings } from './discount-codes-settings';
 import { GstRateSelect } from './gst-rate-select';
 import { OrderMessagesEditor } from './order-messages-editor';
@@ -71,6 +72,13 @@ interface Settings {
   gstin?: string;
   /** False until migration 072 is applied. */
   gst_ready?: boolean;
+  /** Delivery address + Google Sheets (migration 084). */
+  ask_address?: boolean;
+  address_ready?: boolean;
+  sheets_webhook_url?: string;
+  sheets_last_sync_at?: string | null;
+  sheets_last_error?: string | null;
+  sheets_script?: string;
 }
 
 interface TemplateStatus {
@@ -198,6 +206,11 @@ export function PaymentsSettings() {
           ...(form.messages_ready ? {} : { message_texts: undefined, auto_bill_on_order: undefined }),
           ...(form.delivery_ready ? {} : { delivery_fee: undefined, free_delivery_above: undefined }),
           ...(form.gst_ready ? {} : { gst_mode: undefined, gst_default_rate: undefined, gstin: undefined }),
+          ...(form.address_ready ? {} : { ask_address: undefined, sheets_webhook_url: undefined }),
+          // Read-only values the server sends back.
+          sheets_script: undefined,
+          sheets_last_sync_at: undefined,
+          sheets_last_error: undefined,
         }),
       });
       const data = await res.json().catch(() => ({}));
@@ -576,6 +589,18 @@ export function PaymentsSettings() {
       </Card>
 
       <DiscountCodesSettings currency={form.currency ?? 'INR'} />
+
+      <DeliveryAddressSettings
+        askAddress={form.ask_address !== false}
+        onAskAddress={(v) => set('ask_address', v)}
+        sheetsUrl={form.sheets_webhook_url ?? ''}
+        onSheetsUrl={(v) => set('sheets_webhook_url', v)}
+        savedSheetsUrl={saved.sheets_webhook_url ?? ''}
+        lastSyncAt={saved.sheets_last_sync_at ?? null}
+        lastError={saved.sheets_last_error ?? null}
+        script={saved.sheets_script ?? ''}
+        ready={form.address_ready === true}
+      />
 
       <OrderMessagesEditor
         texts={form.message_texts ?? {}}

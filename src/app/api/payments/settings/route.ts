@@ -21,6 +21,7 @@ import {
 import { loadPaymentSettings, publicOrigin, type PaymentSettingsRow } from '@/lib/payments/server'
 import { GatewayError, isGateway, isProviderId, type PaymentMode } from '@/lib/payments/types'
 import { decrypt, encrypt } from '@/lib/whatsapp/encryption'
+import { isValidSheetsUrl, SHEETS_APPS_SCRIPT } from '@/lib/orders/sheets'
 
 /** Settings as the browser may see them: never the secrets. */
 function publicView(row: PaymentSettingsRow | null, origin: string) {
@@ -60,6 +61,13 @@ function publicView(row: PaymentSettingsRow | null, origin: string) {
     gst_default_rate: defaultGstRate(row),
     gstin: row.gstin ?? '',
     gst_ready: row.gst_mode !== undefined,
+    // Delivery address + Google Sheets (migration 084).
+    ask_address: row.ask_address !== false,
+    address_ready: row.ask_address !== undefined,
+    sheets_webhook_url: row.sheets_webhook_url ?? '',
+    sheets_last_sync_at: row.sheets_last_sync_at ?? null,
+    sheets_last_error: row.sheets_last_error ?? null,
+    sheets_script: SHEETS_APPS_SCRIPT,
     default_messages: DEFAULT_MESSAGES,
     webhook_url: `${origin}/api/payments/webhook/${row.webhook_token}`,
   }
@@ -164,6 +172,20 @@ export async function PUT(request: Request) {
       row.message_texts = cleaned.texts
     }
     if (body.auto_bill_on_order !== undefined) row.auto_bill_on_order = body.auto_bill_on_order !== false
+
+    // Delivery address and Google Sheets (migration 084): only when sent.
+    if (body.ask_address !== undefined) row.ask_address = body.ask_address !== false
+    if (body.sheets_webhook_url !== undefined) {
+      const url = typeof body.sheets_webhook_url === 'string' ? body.sheets_webhook_url.trim() : ''
+      if (url && !isValidSheetsUrl(url)) {
+        return NextResponse.json(
+          { error: 'Paste the Google Apps Script web app link: it starts with https://script.google.com/macros/s/ and ends with /exec.' },
+          { status: 400 },
+        )
+      }
+      row.sheets_webhook_url = url || null
+      if (url !== (existing?.sheets_webhook_url ?? '')) row.sheets_last_error = null
+    }
 
     // Delivery charges (migration 071): only when the form sends them.
     if (body.delivery_fee !== undefined) {
@@ -280,6 +302,11 @@ export async function PUT(request: Request) {
       { re: /message_texts|auto_bill_on_order/, cols: ['message_texts', 'auto_bill_on_order'], label: '069 (customer messages)' },
       { re: /delivery_fee|free_delivery_above/, cols: ['delivery_fee', 'free_delivery_above'], label: '071 (delivery charges)' },
       { re: /gst_mode|gst_default_rate|gstin/, cols: ['gst_mode', 'gst_default_rate', 'gstin'], label: '072 (GST)' },
+      {
+        re: /ask_address|sheets_webhook_url|sheets_last_error/,
+        cols: ['ask_address', 'sheets_webhook_url', 'sheets_last_error'],
+        label: '084 (delivery address and Google Sheets)',
+      },
     ]
     const rest = { ...row }
     const needs: string[] = []

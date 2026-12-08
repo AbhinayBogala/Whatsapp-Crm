@@ -49,7 +49,9 @@ import {
 } from '@/lib/whatsapp/template-webhook'
 import { applyMessageStatus } from '@/lib/whatsapp/message-status-sync'
 import { isWhatsappMessagingSuspended } from '@/lib/platform/access'
-import { autoBillNewOrder, loadPaymentSettings, productGstRates } from '@/lib/payments/server'
+import { loadPaymentSettings, productGstRates } from '@/lib/payments/server'
+import { handleAddressInbound, startOrderCheckout } from '@/lib/orders/address-flow'
+import { addressBlock, parseAddressFormReply } from '@/lib/orders/address'
 import { applyCodeFromMessage, loadDiscountCodes, resolveDiscount } from '@/lib/payments/discounts'
 import { sendMessageToConversation } from '@/lib/whatsapp/send-message'
 import { defaultGstRate, findDiscountCode, gstModeOf, itemsSubtotal, orderCharges, withGstRates } from '@/lib/payments/rules'
@@ -105,9 +107,11 @@ interface WhatsAppMessage {
    * to advance the per-contact run.
    */
   interactive?: {
-    type: 'button_reply' | 'list_reply'
+    type: 'button_reply' | 'list_reply' | 'nfm_reply'
     button_reply?: { id: string; title: string }
     list_reply?: { id: string; title: string; description?: string }
+    /** A form reply; `name: 'address_message'` is WhatsApp's address form (migration 084). */
+    nfm_reply?: { name?: string; body?: string; response_json?: string }
   }
   /**
    * Set when the customer taps a QUICK_REPLY button on a *template*
@@ -841,9 +845,10 @@ async function processMessage(
       messageRowId: insertedRows[0].id as string,
       order: orderPayload,
     })
-    // Reply with the bill and a "Pay now" button right away.
+    // Ask for the delivery address first (migration 084), or reply with
+    // the bill and a "Pay now" button right away.
     if (orderId) {
-      after(() => autoBillNewOrder(supabaseAdmin(), { accountId, orderId }).then(() => undefined))
+      after(() => startOrderCheckout(supabaseAdmin(), { accountId, orderId }).then(() => undefined))
     }
   } else if (message.type === 'text' && message.text?.body) {
     // A discount code sent after the cart: apply it and send the new bill.
@@ -889,8 +894,30 @@ async function processMessage(
   // keyword counts as consumed below, exactly like a flow consuming
   // the message. Never throws.
   // ============================================================
+  // ============================================================
+  // Delivery address (migration 084): the "Same / New address" buttons,
+  // WhatsApp's address form, or a typed address while an order waits
+  // for one. Consumed like a flow, so no bot answers on top of it.
+  // Never throws.
+  // ============================================================
+  const addressConsumed = orderPayload
+    ? false
+    : await handleAddressInbound(supabaseAdmin(), {
+        accountId,
+        contactId: contactRecord.id,
+        message: {
+          replyId: interactiveReplyId,
+          formResponse:
+            message.interactive?.type === 'nfm_reply' && message.interactive.nfm_reply?.name === 'address_message'
+              ? (message.interactive.nfm_reply.response_json ?? null)
+              : null,
+          text: message.type === 'text' ? (message.text?.body ?? null) : null,
+        },
+      })
+
   const messagingSettings = await loadMessagingSettings(supabaseAdmin(), accountId)
   const optKeywordConsumed =
+    !addressConsumed &&
     !interactiveReplyId &&
     (await handleOptKeyword({
       db: supabaseAdmin(),
@@ -921,7 +948,7 @@ async function processMessage(
   // no active flows take the runner's early-exit "no_match" path
   // basically for free (one indexed SELECT for the active run).
   // ============================================================
-  const flowResult = optKeywordConsumed
+  const flowResult = optKeywordConsumed || addressConsumed
     ? { consumed: false }
     : await dispatchInboundToFlows({
     accountId,
@@ -960,7 +987,7 @@ async function processMessage(
   // BEFORE the trigger dispatch so the message that parks a run can
   // never also resume it. Flows still win: only checked if no flow
   // consumed the message. Never throws.
-  const automationConsumed = flowConsumed || optKeywordConsumed
+  const automationConsumed = flowConsumed || optKeywordConsumed || addressConsumed
     ? false
     : await resumeAwaitingReply({
         accountId,
@@ -971,7 +998,7 @@ async function processMessage(
           interactive_reply_id: interactiveReplyId ?? undefined,
         },
       })
-  const contentConsumed = flowConsumed || automationConsumed || optKeywordConsumed
+  const contentConsumed = flowConsumed || automationConsumed || optKeywordConsumed || addressConsumed
 
   const automationTriggers: (
     | 'new_contact_created'
@@ -1242,6 +1269,19 @@ async function parseMessageContent(
       // Use the human-readable title as contentText so the inbox bubble
       // renders the tap legibly ("Existing customer"), and stash the
       // stable id separately so the Flows engine can route on it.
+      // WhatsApp's address form (migration 084): show the address.
+      if (message.interactive?.type === 'nfm_reply') {
+        const address =
+          message.interactive.nfm_reply?.name === 'address_message'
+            ? parseAddressFormReply(message.interactive.nfm_reply.response_json)
+            : null
+        return {
+          ...empty,
+          contentText: address
+            ? `📍 Delivery address\n${addressBlock(address)}`
+            : message.interactive.nfm_reply?.body || '[Form reply]',
+        }
+      }
       const reply =
         message.interactive?.button_reply ?? message.interactive?.list_reply
       if (reply?.id) {

@@ -144,19 +144,38 @@ export interface MessageValues {
   discount?: number | null
   /** The code used, shown next to the discount. */
   discountCode?: string | null
+  /** The delivery address, as lines (migration 084). */
+  address?: string | null
   /** The merchant's own wording (Settings → Payments), by message. */
   texts?: Partial<Record<MessageKey, string>> | null
 }
 
 /** Messages the customer can get, each editable in Settings → Payments. */
-export const MESSAGE_KEYS = ['request', 'reminder', 'received', 'confirmed', 'shipped', 'delivered', 'cancelled'] as const
+export const MESSAGE_KEYS = [
+  'address',
+  'address_same',
+  'address_received',
+  'request',
+  'reminder',
+  'received',
+  'confirmed',
+  'packed',
+  'shipped',
+  'delivered',
+  'cancelled',
+] as const
 export type MessageKey = (typeof MESSAGE_KEYS)[number]
 
 /** Words a merchant can put in a message; each is filled in per order. */
-export const MESSAGE_PLACEHOLDERS = ['name', 'order', 'items', 'subtotal', 'discount', 'delivery', 'gst', 'total', 'gstin', 'tracking'] as const
+export const MESSAGE_PLACEHOLDERS = ['name', 'order', 'items', 'subtotal', 'discount', 'delivery', 'gst', 'total', 'gstin', 'tracking', 'address'] as const
 
 /** The default wording. WhatsApp shows *text* in bold. */
 export const DEFAULT_MESSAGES: Record<MessageKey, string> = {
+  address:
+    'Hi {name}! 🛒 Thank you for your order {order}.\n\n{items}\n\nPlease share your *delivery address* 📍 (house/flat, street, area, city and pincode) and we will send you the bill.',
+  address_same: 'Hi {name}! 🛒 Thank you for your order {order}.\n\nShall we deliver it to your saved address?\n\n📍 {address}',
+  address_received:
+    'Thank you {name}! We got your delivery address ✅\n\n📍 {address}\n\nWe will confirm your order {order} shortly.',
   request:
     'Hi {name}! 🛒 Here is the bill for your order {order}:\n\n{items}\n\nSubtotal: {subtotal}\nDiscount: {discount}\nDelivery: {delivery}\nGST: {gst}\n*Total: {total}*\nGSTIN: {gstin}\n\nTap "Pay now" to pay securely.',
   reminder:
@@ -164,7 +183,8 @@ export const DEFAULT_MESSAGES: Record<MessageKey, string> = {
   received: 'Payment received ✅\n\nThank you {name}! We got *{total}* for order {order}.\n\n{items}\n\nWe will let you know when it ships.',
   confirmed:
     '✅ Your order {order} is confirmed, {name}!\n\n{items}\n\nSubtotal: {subtotal}\nDiscount: {discount}\nDelivery: {delivery}\nGST: {gst}\n*Total: {total}*\n\nWe are getting it ready.',
-  shipped: 'Good news, {name}! Your order {order} is on its way 🚚\n\nTrack it here: {tracking}',
+  packed: 'Hi {name}, your order {order} is packed 📦 and will be shipped soon.',
+  shipped: 'Good news, {name}! Your order {order} is on its way 🚚\n\nTrack it here: {tracking}\n\n📍 Delivering to: {address}',
   delivered: 'Your order {order} has been delivered 📦\n\nThank you for shopping with us, {name}!',
   cancelled:
     'Hi {name}, your order {order} has been cancelled ❌\n\n{items}\n\nIf you have already paid *{total}*, we will refund it to you. Reply here if you have any questions.',
@@ -209,6 +229,7 @@ export function renderMessage(template: string, v: MessageValues): string {
     gstin: v.gstin?.trim() ?? '',
     total: formatMoney(v.amount, v.currency),
     tracking: v.tracking?.trim() ?? '',
+    address: v.address?.trim() ?? '',
   }
   const lines = template.split('\n').flatMap((line) => {
     const used = [...line.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).filter((k) => k in values)
@@ -239,6 +260,10 @@ export function paymentReceivedText(v: MessageValues): string {
 
 export function orderConfirmedText(v: MessageValues): string {
   return messageText('confirmed', v)
+}
+
+export function orderPackedText(v: MessageValues): string {
+  return messageText('packed', v)
 }
 
 export function orderShippedText(v: MessageValues): string {

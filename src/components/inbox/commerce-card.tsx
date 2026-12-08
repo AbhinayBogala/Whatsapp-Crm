@@ -19,7 +19,7 @@ import {
 } from "@/lib/commerce/catalog";
 import { ORDER_STATUSES, orderLabel } from "@/lib/payments/rules";
 import type { Order, OrderStatus } from "@/types";
-import { ORDER_STATUS_STYLE, PaymentActions, PaymentStatusBadge } from "@/components/orders/order-ui";
+import { ORDER_STATUS_STYLE, OrderAddress, PaymentActions, PaymentStatusBadge } from "@/components/orders/order-ui";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -425,6 +425,9 @@ function OrderCard({ order, isAgent }: { order: OrderPayload; isAgent: boolean }
             </Link>
           </div>
           <PaymentActions order={row} onOrder={setRow} canAct={canEdit} compact />
+          <div className="border-t border-border/60 pt-1.5">
+            <OrderAddress order={row} onOrder={setRow} canAct={canEdit} compact />
+          </div>
         </div>
       )}
     </div>

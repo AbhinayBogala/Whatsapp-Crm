@@ -5,6 +5,8 @@ import { applyOrderStock } from '@/lib/commerce/stock'
 import { decrypt } from '@/lib/whatsapp/encryption'
 import { sendMessageToConversation } from '@/lib/whatsapp/send-message'
 import type { Order, OrderPaymentStatus } from '@/types'
+import { addressBlock, cleanAddress } from '@/lib/orders/address'
+import { syncOrderToSheet } from '@/lib/orders/sheets'
 
 import { randomCode, roundAmount } from './money'
 import { getGateway } from './providers'
@@ -17,7 +19,9 @@ import {
   orderConfirmedText,
   orderCancelledText,
   orderDeliveredText,
+  orderPackedText,
   orderShippedText,
+  messageText,
   paymentReceivedText,
   paymentReminderText,
   paymentRequestText,
@@ -63,6 +67,12 @@ export interface PaymentSettingsRow {
   delivery_fee?: number | string | null
   /** Orders whose items reach this much ship free (migration 071). */
   free_delivery_above?: number | string | null
+  /** Ask for the delivery address before the bill (migration 084). */
+  ask_address?: boolean | null
+  /** Optional Google Sheets sync: an Apps Script web app URL (migration 084). */
+  sheets_webhook_url?: string | null
+  sheets_last_sync_at?: string | null
+  sheets_last_error?: string | null
   /** GST: off / inclusive / exclusive, default rate, GSTIN (migration 072). */
   gst_mode?: string | null
   gst_default_rate?: number | string | null
@@ -121,7 +131,7 @@ export function publicOrigin(requestUrl?: string): string {
   throw new PaymentFlowError('no_site_url', 'Set NEXT_PUBLIC_SITE_URL so payment links use your domain.', 500)
 }
 
-type OrderWithContact = Order & {
+export type OrderWithContact = Order & {
   contact?: { id: string; name: string | null; phone: string | null } | null
 }
 
@@ -136,7 +146,7 @@ export async function loadOrder(db: SupabaseClient, accountId: string, orderId: 
   return data as OrderWithContact
 }
 
-function valuesFor(order: OrderWithContact, settings: PaymentSettingsRow | null): MessageValues {
+export function valuesFor(order: OrderWithContact, settings: PaymentSettingsRow | null): MessageValues {
   return {
     name: order.contact?.name ?? null,
     order: orderLabel(order),
@@ -162,6 +172,10 @@ function valuesFor(order: OrderWithContact, settings: PaymentSettingsRow | null)
     gstin: settings?.gstin ?? null,
     discount: Number(order.discount_amount ?? 0) > 0 ? Number(order.discount_amount) : null,
     discountCode: order.discount_code ?? null,
+    address: (() => {
+      const a = cleanAddress(order.shipping_address)
+      return a ? addressBlock(a) : null
+    })(),
     texts: settings?.message_texts ?? null,
   }
 }
@@ -256,7 +270,13 @@ export async function preparePaymentLink(
   return { ...order, ...update }
 }
 
-export type OrderMessageKind = PaymentTemplateKey | 'confirmed' | 'delivered' | 'cancelled'
+export type OrderMessageKind =
+  | PaymentTemplateKey
+  | 'confirmed'
+  | 'packed'
+  | 'delivered'
+  | 'cancelled'
+  | 'address_received'
 
 /** Find the account's approved template for a payment message. */
 async function findApprovedTemplate(
@@ -342,6 +362,10 @@ export async function sendOrderMessage(
         ? paymentReceivedText(values)
         : kind === 'confirmed'
           ? orderConfirmedText(values)
+          : kind === 'packed'
+            ? orderPackedText(values)
+            : kind === 'address_received'
+              ? messageText('address_received', values)
           : kind === 'shipped'
             ? orderShippedText(values)
             : kind === 'cancelled'
@@ -357,7 +381,7 @@ export async function sendOrderMessage(
     return { via: 'message', messageId: r.messageId }
   }
 
-  if (kind === 'delivered' || kind === 'confirmed' || kind === 'cancelled') {
+  if (kind === 'delivered' || kind === 'confirmed' || kind === 'cancelled' || kind === 'packed' || kind === 'address_received') {
     throw new PaymentFlowError(
       'window_closed',
       'The customer has not messaged in the last 24 hours, so WhatsApp only allows a template.',
@@ -426,6 +450,8 @@ export async function markOrderPaid(
   if (order.status !== 'cancelled') {
     await applyOrderStock(db, { accountId: args.accountId, orderId: order.id, direction: 'take' })
   }
+  // The Google Sheet (when connected) shows it as paid. Never throws.
+  await syncOrderToSheet(db, { accountId: args.accountId, orderId: order.id })
   if (!args.notify) return { notified: false, notifyError: null }
   try {
     await sendOrderMessage(db, {

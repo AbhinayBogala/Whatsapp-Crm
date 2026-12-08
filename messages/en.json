@@ -4322,7 +4322,39 @@
     },
     "lastReminder": "Last reminder",
     "remindersDone": "All reminders sent",
-    "remindersStopped": "Stopped — the customer replied, reminders are off, or the link expires first"
+    "remindersStopped": "Stopped — the customer replied, reminders are off, or the link expires first",
+    "deliveryAddress": "Delivery address",
+    "exportCsv": "Export CSV",
+    "address": {
+      "failed": "Could not save the address.",
+      "asked": "Asked the customer for the address on WhatsApp.",
+      "saved": "Address saved.",
+      "copy": "Copy address",
+      "copied": "Address copied",
+      "waiting": "Waiting for the customer’s address",
+      "waitingShort": "⏳ address",
+      "none": "No delivery address yet",
+      "ask": "Ask on WhatsApp",
+      "askAgain": "Ask again",
+      "askNew": "Ask for a new one",
+      "edit": "Edit",
+      "type": "Type it in",
+      "dialogTitle": "Delivery address",
+      "dialogHint": "Saved on this order and as the customer’s address for next time.",
+      "field": {
+        "name": "Name",
+        "phone": "Phone",
+        "house": "House / flat / building",
+        "area": "Street and area",
+        "landmark": "Landmark",
+        "city": "City",
+        "state": "State",
+        "pincode": "Pincode",
+        "full": "Address"
+      },
+      "cancel": "Cancel",
+      "save": "Save address"
+    }
   },
   "Products": {
     "title": "Products",
@@ -4548,7 +4580,11 @@
         "confirmed": "Order confirmed",
         "shipped": "Shipped",
         "delivered": "Delivered",
-        "cancelled": "Order cancelled"
+        "cancelled": "Order cancelled",
+        "address": "Ask for address",
+        "address_same": "Same address?",
+        "address_received": "Address received",
+        "packed": "Packed"
       },
       "when": {
         "request": "Sent with the payment link: when a customer sends a cart, or when you click \"Send payment link\".",
@@ -4557,7 +4593,11 @@
         "confirmed": "Sent when you move the order to Confirmed with \"Message the customer\" on.",
         "shipped": "Sent when you move the order to Shipped with \"Message the customer\" on.",
         "delivered": "Sent when you move the order to Delivered with \"Message the customer\" on.",
-        "cancelled": "Sent when you move the order to Cancelled with \"Message the customer\" on. An unpaid payment link stops working."
+        "cancelled": "Sent when you move the order to Cancelled with \"Message the customer\" on. An unpaid payment link stops working.",
+        "address": "Sent when a customer sends a cart and you ask for the address first (Delivery address above). Indian numbers get WhatsApp’s address form with this text.",
+        "address_same": "Sent instead, with “Same address / New address” buttons, when the customer has a saved address.",
+        "address_received": "Sent when the address arrives and the bill is not sent automatically (no payment method, or automatic bill off).",
+        "packed": "Sent when you move the order to Packed with “Message the customer” on."
       },
       "placeholder": {
         "name": "Customer's first name",
@@ -4569,7 +4609,8 @@
         "delivery": "The delivery charge, or \"Free\" (the line is left out if you don't charge delivery)",
         "gst": "The GST amount, marked \"(included)\" when prices include it (the line is left out when GST is off)",
         "gstin": "Your GSTIN (the line is left out when it isn't set)",
-        "discount": "The discount and its code (the line is left out when there is none)"
+        "discount": "The discount and its code (the line is left out when there is none)",
+        "address": "Delivery address with name and phone (the line is left out when there is none)"
       }
     },
     "shop": {
@@ -4658,7 +4699,40 @@
     },
     "reminderSchedule": "Unpaid customers get a reminder {h1} h and {h2} h after the payment link is sent.",
     "reminderMovedUp": "The second reminder must come after the first, so it goes at {h2} h.",
-    "reminderAfterExpiry": "The link expires after {expiry} h; a reminder due after that is not sent."
+    "reminderAfterExpiry": "The link expires after {expiry} h; a reminder due after that is not sent.",
+    "address": {
+      "title": "Delivery address",
+      "description": "Collect the customer’s delivery address on WhatsApp before sending the bill. Addresses are saved on the order and on the customer for next time.",
+      "needsMigration": "Run migration 084 in Supabase to turn this on.",
+      "ask": "Ask for the delivery address before the bill",
+      "askHint": "When a customer sends a cart, DevilX asks for their address first, then sends the bill with “Pay now”.",
+      "flow1": "Customer sends a cart from your catalog.",
+      "flow2": "New customer: WhatsApp’s address form opens (Indian numbers), or they type the address. Returning customer: “✅ Same address / 📝 New address” buttons.",
+      "flow3": "The address is saved on the order and the customer. A typed address is read by your AI agent (or by its pincode when AI is off).",
+      "flow4": "The bill with “Pay now” goes out. Payment reminders and order updates follow as usual.",
+      "sheetsTitle": "Google Sheets",
+      "optional": "Optional",
+      "sheetsHint": "Also copy every order (with its address) to a Google Sheet, updated when it is paid or shipped. Without it, orders are still saved in DevilX and you can export them as CSV from the Orders page.",
+      "step1": "Create a Google Sheet:",
+      "step2": "In the sheet, open Extensions → Apps Script and delete what is there.",
+      "step3": "Paste the DevilX script:",
+      "step4": "Click Deploy → New deployment → Web app. Set “Execute as: Me” and “Who has access: Anyone”, then Deploy and allow access.",
+      "step5": "Copy the Web app URL (it ends in /exec), paste it below, click Test, then Save.",
+      "copyScript": "Copy script",
+      "scriptCopied": "Script copied",
+      "showScript": "Show",
+      "hideScript": "Hide",
+      "test": "Test",
+      "testOk": "Connected! The sheet now has an “Orders” tab with the headings.",
+      "sheetsFailed": "Google Sheets did not answer. Check the link and the deployment.",
+      "syncedAll": "{count, plural, one {# order sent to the sheet} other {# orders sent to the sheet}}",
+      "saveNote": "Click Save at the bottom to keep the link. Leave it empty to stop the sheet copy.",
+      "lastError": "Last try failed: {error}",
+      "lastSync": "Last written {when}",
+      "notSyncedYet": "No order written yet.",
+      "syncAll": "Send all orders",
+      "dbNote": "Orders always stay safe in your DevilX database. The sheet is only a copy."
+    }
   },
   "Common": {
     "viewOnly": {
