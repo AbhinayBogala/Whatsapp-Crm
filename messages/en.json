@@ -589,19 +589,6 @@
       "resumed": "AI resumed.",
       "updateError": "Couldn’t update the AI assistant.",
       "networkError": "Couldn’t reach the server."
-    },
-    "smartReplies": {
-      "button": "Smart replies",
-      "loading": "Thinking of replies…",
-      "title": "Smart replies — tap one to send",
-      "refresh": "New suggestions",
-      "close": "Hide",
-      "tapToSend": "Tap to send",
-      "edit": "Edit before sending",
-      "notConfigured": "Set up AI in Settings → AI to use smart replies.",
-      "noMessages": "No customer messages yet to suggest replies for.",
-      "rateLimited": "The AI is busy right now. Try again in a minute.",
-      "failed": "Could not get suggestions. Try again."
     }
   },
   "Contacts": {
@@ -3546,8 +3533,7 @@
       "templateCategoryInvalid": "category must be \"Marketing\" or \"Utility\"",
       "templateIdeaRequired": "Type a message or write a body to convert.",
       "templateBodyRequired": "The template body is empty.",
-      "templateBadAnswer": "The AI gave an answer that could not be read. Try again.",
-      "suggestionsEmpty": "The AI did not return any suggestions. Try again."
+      "templateBadAnswer": "The AI gave an answer that could not be read. Try again."
     },
     "automations": {
       "copyName": "{name} (Copy)",
