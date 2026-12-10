@@ -19,6 +19,7 @@ const h = vi.hoisted(() => ({
     updates: [] as { payload: Record<string, unknown>; isNull: string[] }[],
     rpcCalls: [] as { name: string; args: unknown }[],
     latestInbound: [] as { message_id: string }[],
+    lastAiReply: [] as { created_at: string }[],
   },
 }))
 
@@ -55,12 +56,19 @@ vi.mock('./admin-client', () => ({
         return chain
       }
       if (table === 'messages') {
+        let aiOnly = false
         const chain = {
           select: () => chain,
-          eq: () => chain,
+          eq: (column: string) => {
+            if (column === 'ai_generated') aiOnly = true
+            return chain
+          },
           order: () => chain,
           limit: () =>
-            Promise.resolve({ data: h.state.latestInbound, error: null }),
+            Promise.resolve({
+              data: aiOnly ? h.state.lastAiReply : h.state.latestInbound,
+              error: null,
+            }),
         }
         return chain
       }
@@ -123,6 +131,7 @@ function aiConfig(overrides: Partial<AiConfig> = {}): AiConfig {
 
 beforeEach(() => {
   h.state.autoResponderSteps = []
+  h.state.lastAiReply = []
   h.state.conv = {
     assigned_agent_id: null,
     ai_autoreply_disabled: false,
@@ -259,8 +268,21 @@ describe('dispatchInboundToAiReply — eligibility gates', () => {
       ai_autoreply_disabled: false,
       ai_reply_count: 3,
     }
+    h.state.lastAiReply = [{ created_at: new Date(Date.now() - 60_000).toISOString() }]
     await dispatchInboundToAiReply(ARGS)
     expect(h.engineSendText).not.toHaveBeenCalled()
+  })
+
+  it('starts a fresh reply budget once the bot has been quiet for 12 hours', async () => {
+    h.state.conv = {
+      assigned_agent_id: null,
+      ai_autoreply_disabled: false,
+      ai_reply_count: 3,
+    }
+    h.state.lastAiReply = [{ created_at: new Date(Date.now() - 13 * 3_600_000).toISOString() }]
+    await dispatchInboundToAiReply(ARGS)
+    expect(h.state.updates.some((u) => u.payload.ai_reply_count === 0)).toBe(true)
+    expect(h.engineSendText).toHaveBeenCalled()
   })
 
   it('skips when there is nothing to reply to', async () => {

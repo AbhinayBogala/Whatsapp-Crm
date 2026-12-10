@@ -126,9 +126,15 @@ export async function dispatchInboundToAiReply(
     if (convErr || !conv) return
     if (conv.assigned_agent_id) return // a human owns this thread
     if (conv.ai_autoreply_disabled) return // handed off / turned off here
-    // Cheap early-out; the authoritative cap check is the atomic claim
-    // below (this read can race a concurrent inbound).
-    if (conv.ai_reply_count >= config.autoReplyMaxPerConversation) return
+    // The cap stops a runaway back-and-forth (e.g. two bots texting each
+    // other), not a customer who comes back later. It used to count
+    // forever, so after a few replies in a chat the bot went silent there
+    // for good until someone pressed "Resume AI". Once the bot has been
+    // quiet in this chat for a while, give it a fresh budget.
+    if (conv.ai_reply_count >= config.autoReplyMaxPerConversation) {
+      const fresh = await resetCapIfQuiet(db, conversationId)
+      if (!fresh) return
+    }
 
     // Configured wait before replying. Afterwards, stand down if anything
     // happened in the thread meanwhile: a newer customer message gets its
@@ -309,6 +315,35 @@ async function hasNewerMessage(
     .limit(1)
   if (error || !data || data.length === 0) return false
   return data[0].message_id !== inboundMessageId
+}
+
+/** How long the bot must have been quiet in a chat before its reply
+ *  budget there starts over. */
+export const AI_CAP_RESET_MS = 12 * 60 * 60 * 1000
+
+/**
+ * Reset the chat's bot-reply count when the bot's last reply there is
+ * older than AI_CAP_RESET_MS. Returns true when the count was reset.
+ */
+async function resetCapIfQuiet(
+  db: ReturnType<typeof supabaseAdmin>,
+  conversationId: string,
+): Promise<boolean> {
+  const { data, error } = await db
+    .from('messages')
+    .select('created_at')
+    .eq('conversation_id', conversationId)
+    .eq('ai_generated', true)
+    .order('created_at', { ascending: false })
+    .limit(1)
+  if (error) return false
+  const last = (data?.[0] as { created_at?: string } | undefined)?.created_at
+  if (last && Date.now() - new Date(last).getTime() < AI_CAP_RESET_MS) return false
+  const { error: upErr } = await db
+    .from('conversations')
+    .update({ ai_reply_count: 0 })
+    .eq('id', conversationId)
+  return !upErr
 }
 
 async function hasNewerInbound(
