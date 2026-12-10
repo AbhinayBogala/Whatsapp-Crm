@@ -67,31 +67,37 @@ export async function dispatchInboundToAiReply(
   try {
     const db = supabaseAdmin()
 
-    const config = await loadAiConfig(db, accountId)
+    // The three gate lookups are independent, so they run together —
+    // one database round trip of waiting instead of three.
+    const [config, autoRespondersRes, convRes] = await Promise.all([
+      loadAiConfig(db, accountId),
+      // Deterministic, user-configured responders win over the LLM — the
+      // caller already excludes messages a Flow consumed. Message-level
+      // automations (`new_message_received` / `keyword_match`) are
+      // dispatched independently for this same inbound and may send their
+      // own reply, so if the account has any active one we stand down to
+      // avoid double-texting the customer. (Relationship triggers like
+      // `first_inbound_message` don't count — they're not per-message
+      // auto-responders.)
+      db
+        .from('automations')
+        .select('id')
+        .eq('account_id', accountId)
+        .eq('is_active', true)
+        .in('trigger_type', ['new_message_received', 'keyword_match'])
+        .limit(1),
+      db
+        .from('conversations')
+        .select('assigned_agent_id, ai_autoreply_disabled, ai_reply_count')
+        .eq('id', conversationId)
+        .maybeSingle(),
+    ])
     if (!config || !config.autoReplyEnabled) return
 
-    // Deterministic, user-configured responders win over the LLM — the
-    // caller already excludes messages a Flow consumed. Message-level
-    // automations (`new_message_received` / `keyword_match`) are
-    // dispatched independently for this same inbound and may send their
-    // own reply, so if the account has any active one we stand down to
-    // avoid double-texting the customer. (Relationship triggers like
-    // `first_inbound_message` don't count — they're not per-message
-    // auto-responders.)
-    const { data: autoResponders } = await db
-      .from('automations')
-      .select('id')
-      .eq('account_id', accountId)
-      .eq('is_active', true)
-      .in('trigger_type', ['new_message_received', 'keyword_match'])
-      .limit(1)
+    const autoResponders = autoRespondersRes.data
     if (autoResponders && autoResponders.length > 0) return
 
-    const { data: conv, error: convErr } = await db
-      .from('conversations')
-      .select('assigned_agent_id, ai_autoreply_disabled, ai_reply_count')
-      .eq('id', conversationId)
-      .maybeSingle()
+    const { data: conv, error: convErr } = convRes
     if (convErr || !conv) return
     if (conv.assigned_agent_id) return // a human owns this thread
     if (conv.ai_autoreply_disabled) return // handed off / turned off here
@@ -143,10 +149,12 @@ export async function dispatchInboundToAiReply(
     // retrieval + LLM round trips run. Meta clears the indicator after
     // 25 s or when our reply lands, whichever is first, so there's
     // nothing to undo on the handoff / no-text path. Strictly
-    // best-effort: a failed indicator must never cost us the reply.
-    if (inboundMessageId) {
-      await showTypingIndicator(db, accountId, inboundMessageId)
-    }
+    // best-effort: it never throws, and a failed indicator never costs
+    // the reply. Started here but awaited only after the LLM call, so it
+    // runs alongside the knowledge lookup and the LLM instead of before.
+    const typing = inboundMessageId
+      ? showTypingIndicator(db, accountId, inboundMessageId)
+      : Promise.resolve()
 
     // Ground the reply in the account's knowledge base (best-effort).
     const knowledge = await retrieveKnowledge(
@@ -166,7 +174,7 @@ export async function dispatchInboundToAiReply(
       config,
       systemPrompt,
       messages,
-    })
+    }).finally(() => typing)
 
     // Record token spend on the account's BYO key. Fire-and-forget so it
     // never adds latency to the customer-facing send: `logAiUsage`

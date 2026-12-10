@@ -737,7 +737,11 @@
       "toastCustomFieldsFailed": "Falha ao salvar os campos personalizados",
       "toastTemplateSent": "Modelo \"{name}\" enviado",
       "toastTemplateFailed": "Falha ao enviar o modelo: {reason}",
-      "networkError": "erro de rede"
+      "networkError": "erro de rede",
+      "deliveryAddress": "Endereço de entrega",
+      "noAddress": "Ainda não há endereço de entrega. Ele é salvo quando o cliente o envia para um pedido.",
+      "copyAddress": "Copiar endereço",
+      "addressCopied": "Endereço copiado"
     },
     "importModal": {
       "title": "Importar contatos",

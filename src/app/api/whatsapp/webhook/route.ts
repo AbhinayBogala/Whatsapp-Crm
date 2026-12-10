@@ -790,41 +790,40 @@ async function processMessage(
     return
   }
 
-  const isFirstInboundMessage = await claimFirstInboundMessage(
-    supabaseAdmin(),
-    conversation,
-    receivedAt
-  )
-
-  // Update conversation. The unread bump is done DB-side (migration 037's
+  // The conversation writes below touch different columns and never
+  // depend on each other, so they run together: one database round trip
+  // of waiting instead of six before the bot can start on a reply.
+  const [isFirstInboundMessage, { error: convError }] = await Promise.all([
+    claimFirstInboundMessage(supabaseAdmin(), conversation, receivedAt),
+    // Update conversation. The unread bump is done DB-side (migration 037's
   // bump_conversation_on_inbound) rather than as a read-modify-write of the
   // snapshot loaded above: two inbound messages for the same conversation
   // can process concurrently, and computing `snapshot + 1` in the app let
   // both reads see the same value and write the same increment, losing one
   // (issue #369). The RPC increments in a single UPDATE and refreshes the
   // last-message summary in the same statement.
-  const { error: convError } = await supabaseAdmin().rpc(
-    'bump_conversation_on_inbound',
-    {
+    supabaseAdmin().rpc('bump_conversation_on_inbound', {
       p_conversation_id: conversation.id,
       p_last_message_text: contentText || `[${message.type}]`,
-    }
-  )
+    }),
+    // A customer writing again re-opens the thread (issue #409). Kept as a
+    // separate conditional statement rather than a `status` field on the
+    // update above so the write can be gated on the row's CURRENT status in
+    // SQL — see the helper for why that matters.
+    reopenClosedConversation(supabaseAdmin(), conversation),
+    // A snoozed chat comes back as soon as the customer writes (migration 065).
+    clearSnoozeOnInbound(supabaseAdmin(), conversation),
+    // ...and so does an archived one (migration 066).
+    unarchiveOnInbound(supabaseAdmin(), conversation),
+    // If this contact was a recent broadcast recipient, flag the reply
+    // so the broadcast's `replied_count` advances (via the aggregate
+    // trigger installed in migration 003).
+    flagBroadcastReplyIfAny(accountId, contactRecord.id),
+  ])
 
   if (convError) {
     console.error('Error updating conversation:', convError)
   }
-
-  // A customer writing again re-opens the thread (issue #409). Kept as a
-  // separate conditional statement rather than a `status` field on the
-  // update above so the write can be gated on the row's CURRENT status in
-  // SQL — see the helper for why that matters.
-  await reopenClosedConversation(supabaseAdmin(), conversation)
-
-  // A snoozed chat comes back as soon as the customer writes (migration 065).
-  await clearSnoozeOnInbound(supabaseAdmin(), conversation)
-  // ...and so does an archived one (migration 066).
-  await unarchiveOnInbound(supabaseAdmin(), conversation)
 
   // Chat opened from a WhatsApp link / QR code: credit the link and tag
   // the contact. Only a new chat's first message can carry the credit.
@@ -863,11 +862,6 @@ async function processMessage(
     )
   }
 
-  // If this contact was a recent broadcast recipient, flag the reply
-  // so the broadcast's `replied_count` advances (via the aggregate
-  // trigger installed in migration 003).
-  await flagBroadcastReplyIfAny(accountId, contactRecord.id)
-
   // Phone push notification to the assigned agent (or the whole team)
   // — migration 064. Its own after() so a slow push service never holds
   // up flows, automations or the AI below. Never throws.
@@ -900,6 +894,7 @@ async function processMessage(
   // for one. Consumed like a flow, so no bot answers on top of it.
   // Never throws.
   // ============================================================
+  const messagingSettingsPromise = loadMessagingSettings(supabaseAdmin(), accountId)
   const addressConsumed = orderPayload
     ? false
     : await handleAddressInbound(supabaseAdmin(), {
@@ -915,7 +910,7 @@ async function processMessage(
         },
       })
 
-  const messagingSettings = await loadMessagingSettings(supabaseAdmin(), accountId)
+  const messagingSettings = await messagingSettingsPromise
   const optKeywordConsumed =
     !addressConsumed &&
     !interactiveReplyId &&
@@ -1027,6 +1022,44 @@ async function processMessage(
   // listens to only one trigger runs only when that trigger matches.
   if (contactOutcome.wasCreated) automationTriggers.unshift('new_contact_created')
   if (isFirstInboundMessage) automationTriggers.unshift('first_inbound_message')
+
+  // AI auto-reply. Runs only for plain-text inbound the deterministic
+  // flow runner did NOT consume (flows win over the LLM), and only when
+  // the account has enabled it. `dispatchInboundToAiReply` owns its
+  // eligibility gates + try/catch and never throws.
+  //
+  // Scheduled in its own nested `after()` rather than awaited inline:
+  // the account may have set a wait of up to two minutes before the bot
+  // replies, and that must not hold up the public webhook below or the
+  // other messages in this batch. The runtime still keeps the function
+  // alive until it resolves (within maxDuration).
+  //
+  // Usually it starts right now, alongside the automations below, so the
+  // customer is not kept waiting for them: the bot already stands down
+  // when any per-message automation (new message / keyword) is active, so
+  // the two can't both answer. Only a first message waits for the
+  // automations, so a welcome automation still lands before the bot.
+  const aiReplyEligible = !contentConsumed && !interactiveReplyId && !!inboundText.trim()
+  let aiReplyStarted = false
+  const scheduleAiReply = () => {
+    aiReplyStarted = true
+    after(() =>
+      dispatchInboundToAiReply({
+        accountId,
+        conversationId: conversation.id,
+        contactId: contactRecord.id,
+        configOwnerUserId,
+        // Lets the bot show "typing…" (and mark the message read) while
+        // the reply is generated.
+        inboundMessageId: message.id,
+      }),
+    )
+  }
+  const welcomeTriggers = automationTriggers.some(
+    (t) => t === 'new_contact_created' || t === 'first_inbound_message',
+  )
+  if (aiReplyEligible && !welcomeTriggers) scheduleAiReply()
+
   // Awaited — not fire-and-forget. We're inside the route's `after()`
   // block, which only keeps the function alive for promises it can see, so
   // a detached dispatch can be frozen part-way through: the log row is
@@ -1050,29 +1083,7 @@ async function processMessage(
     }).catch((err) => console.error('[automations] dispatch failed:', err))
   }
 
-  // AI auto-reply. Runs only for plain-text inbound the deterministic
-  // flow runner did NOT consume (flows win over the LLM), and only when
-  // the account has enabled it. `dispatchInboundToAiReply` owns its
-  // eligibility gates + try/catch and never throws.
-  //
-  // Scheduled in its own nested `after()` rather than awaited inline:
-  // the account may have set a wait of up to two minutes before the bot
-  // replies, and that must not hold up the public webhook below or the
-  // other messages in this batch. The runtime still keeps the function
-  // alive until it resolves (within maxDuration).
-  if (!contentConsumed && !interactiveReplyId && inboundText.trim()) {
-    after(() =>
-      dispatchInboundToAiReply({
-        accountId,
-        conversationId: conversation.id,
-        contactId: contactRecord.id,
-        configOwnerUserId,
-        // Lets the bot show "typing…" (and mark the message read) while
-        // the reply is generated.
-        inboundMessageId: message.id,
-      }),
-    )
-  }
+  if (aiReplyEligible && !aiReplyStarted) scheduleAiReply()
 
   // Away message outside business hours (migration 063). Skipped when a
   // flow, a waiting automation or an opt keyword already answered, and

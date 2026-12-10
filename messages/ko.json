@@ -737,7 +737,11 @@
       "toastCustomFieldsFailed": "커스텀 필드를 저장하지 못했습니다",
       "toastTemplateSent": "\"{name}\" 템플릿을 보냈습니다",
       "toastTemplateFailed": "템플릿을 보내지 못했습니다: {reason}",
-      "networkError": "네트워크 오류"
+      "networkError": "네트워크 오류",
+      "deliveryAddress": "배송 주소",
+      "noAddress": "아직 배송 주소가 없습니다. 고객이 주문 시 주소를 보내면 저장됩니다.",
+      "copyAddress": "주소 복사",
+      "addressCopied": "주소가 복사되었습니다"
     },
     "importModal": {
       "title": "연락처 가져오기",

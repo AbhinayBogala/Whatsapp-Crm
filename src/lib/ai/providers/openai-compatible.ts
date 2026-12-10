@@ -114,6 +114,18 @@ export async function readFailedGeneration(res: Response): Promise<string | null
   return text
 }
 
+/**
+ * gpt-oss models "think" before answering, at medium effort by default.
+ * A short WhatsApp reply needs almost none of that: low effort answers
+ * several times faster, and leaves more of `max_tokens` for the reply
+ * itself (fewer cut-off answers and Groq "Parsing failed" errors). Every
+ * host that serves gpt-oss (Groq, Cerebras, Together, Fireworks…) takes
+ * the OpenAI `reasoning_effort` field; other models get nothing extra.
+ */
+export function reasoningParams(model: string): { reasoning_effort?: 'low' } {
+  return /gpt-oss/i.test(model) ? { reasoning_effort: 'low' } : {}
+}
+
 export async function generateOpenAiCompatible(
   args: ProviderArgs,
 ): Promise<ProviderResult> {
@@ -149,6 +161,7 @@ export async function generateOpenAiCompatible(
           model,
           messages: [{ role: 'system', content: systemPrompt }, ...mergeConsecutive(messages)],
           max_tokens: MAX_OUTPUT_TOKENS,
+          ...reasoningParams(model),
         }),
         signal: AbortSignal.timeout(timeoutMs),
       })

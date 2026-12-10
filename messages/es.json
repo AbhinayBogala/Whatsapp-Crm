@@ -737,7 +737,11 @@
       "toastCustomFieldsFailed": "Error al guardar los campos personalizados",
       "toastTemplateSent": "Plantilla \"{name}\" enviada",
       "toastTemplateFailed": "Error al enviar la plantilla: {reason}",
-      "networkError": "error de red"
+      "networkError": "error de red",
+      "deliveryAddress": "Dirección de entrega",
+      "noAddress": "Aún no hay dirección de entrega. Se guarda cuando el cliente la comparte para un pedido.",
+      "copyAddress": "Copiar dirección",
+      "addressCopied": "Dirección copiada"
     },
     "importModal": {
       "title": "Importar contactos",

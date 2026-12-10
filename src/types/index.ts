@@ -128,6 +128,8 @@ export interface Contact {
   email?: string;
   company?: string;
   avatar_url?: string;
+  /** Last delivery address the customer gave (migration 084). */
+  saved_address?: unknown;
   /** Set when the contact opted out (replied STOP). Broadcasts skip
    *  them. Migration 063. */
   opted_out_at?: string | null;

@@ -3,6 +3,7 @@ import {
   generateOpenAiCompatible,
   normalizeOpenAiCompatibleBaseUrl,
   readFailedGeneration,
+  reasoningParams,
 } from './openai-compatible'
 
 describe('normalizeOpenAiCompatibleBaseUrl', () => {
@@ -229,5 +230,17 @@ describe('Groq "Parsing failed" errors', () => {
     vi.stubGlobal('fetch', other)
     await expect(generateOpenAiCompatible(args)).rejects.toMatchObject({ code: 'provider_error' })
     expect(other).toHaveBeenCalledOnce()
+  })
+})
+
+describe('reasoningParams', () => {
+  it('asks gpt-oss models for low reasoning effort, so short replies come back fast', () => {
+    expect(reasoningParams('openai/gpt-oss-120b')).toEqual({ reasoning_effort: 'low' })
+    expect(reasoningParams('GPT-OSS-20B')).toEqual({ reasoning_effort: 'low' })
+  })
+
+  it('adds nothing for other models', () => {
+    expect(reasoningParams('llama-3.3-70b-versatile')).toEqual({})
+    expect(reasoningParams('gpt-4o-mini')).toEqual({})
   })
 })

@@ -37,7 +37,9 @@ import {
   Save,
   DollarSign,
   LayoutTemplate,
+  MapPin,
 } from 'lucide-react';
+import { cleanAddress } from '@/lib/orders/address';
 import { useTranslations } from 'next-intl';
 import { planCustomValueWrites } from '@/lib/contacts/custom-value-writes';
 import { contactHandle } from '@/lib/whatsapp/wa-identity';
@@ -381,6 +383,11 @@ export function ContactDetailView({
     }
   }
 
+  const savedAddress = cleanAddress(contact?.saved_address);
+  const addressText = savedAddress
+    ? [savedAddress.name, savedAddress.phone, savedAddress.full].filter(Boolean).join('\n')
+    : '';
+
   function getInitials(name?: string | null) {
     if (!name) return '?';
     return name
@@ -553,6 +560,33 @@ export function ContactDetailView({
                   )}
                   {contactId && <OptOutControl contactId={contactId} className="mt-2" />}
                 </fieldset>
+                  <div className="mt-4 space-y-1.5">
+                    <Label className="text-muted-foreground text-xs">{t('deliveryAddress')}</Label>
+                    {addressText ? (
+                      <div className="flex items-start gap-1.5 rounded-lg border border-border bg-muted/40 p-2.5">
+                        <MapPin className="mt-0.5 size-4 shrink-0 text-primary" />
+                        <p className="min-w-0 flex-1 whitespace-pre-line break-words text-sm">{addressText}</p>
+                        <button
+                          type="button"
+                          title={t('copyAddress')}
+                          aria-label={t('copyAddress')}
+                          className="shrink-0 cursor-pointer rounded p-0.5 opacity-70 hover:opacity-100"
+                          onClick={() =>
+                            void navigator.clipboard
+                              .writeText(addressText)
+                              .then(() => toast.success(t('addressCopied')))
+                          }
+                        >
+                          <Copy className="size-3.5" />
+                        </button>
+                      </div>
+                    ) : (
+                      <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                        <MapPin className="size-3.5" />
+                        {t('noAddress')}
+                      </p>
+                    )}
+                  </div>
               </TabsContent>
 
               {/* Tags Tab */}

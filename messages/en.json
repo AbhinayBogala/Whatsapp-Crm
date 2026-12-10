@@ -737,7 +737,11 @@
       "toastCustomFieldsFailed": "Failed to save custom fields",
       "toastTemplateSent": "Template \"{name}\" sent",
       "toastTemplateFailed": "Failed to send template: {reason}",
-      "networkError": "network error"
+      "networkError": "network error",
+      "deliveryAddress": "Delivery address",
+      "noAddress": "No delivery address yet. It is saved when the customer shares one for an order.",
+      "copyAddress": "Copy address",
+      "addressCopied": "Address copied"
     },
     "importModal": {
       "title": "Import Contacts",
