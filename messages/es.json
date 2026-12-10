@@ -1320,7 +1320,8 @@
         "time_invalid": "El horario «{window}» no es válido",
         "unknown": "Condición desconocida",
         "yes": "Sí",
-        "no": "No"
+        "no": "No",
+        "no_reply": "¿El cliente no ha respondido desde el inicio?"
       },
       "failures": {
         "empty_text": "El texto del mensaje está vacío.",
@@ -1497,7 +1498,15 @@
       "tags": {
         "select": "Selecciona una etiqueta…",
         "placeholder": "ID de etiqueta",
-        "unknown": "{id} (etiqueta desconocida)"
+        "unknown": "{id} (etiqueta desconocida)",
+        "none": "Aún no hay etiquetas. Crea una abajo.",
+        "loading": "Cargando etiquetas…",
+        "createOption": "+ Crear una etiqueta nueva…",
+        "newPlaceholder": "Nombre de la etiqueta",
+        "create": "Crear",
+        "cancel": "Cancelar",
+        "created": "Etiqueta «{name}» creada",
+        "createFailed": "No se pudo crear la etiqueta"
       },
       "fields": {
         "name": "Nombre",
@@ -1532,7 +1541,9 @@
       },
       "branches": {
         "yes": "Sí",
-        "no": "No"
+        "no": "No",
+        "yesHint": "Si sí",
+        "noHint": "Si no (se ejecuta en lugar de SÍ)"
       },
       "addStep": "Agregar paso",
       "moveUp": "Subir",
@@ -1567,7 +1578,8 @@
           "tag_presence": "Presencia de etiqueta",
           "contact_field": "Campo del contacto",
           "message_content": "Contenido del mensaje",
-          "time_of_day": "Hora del día"
+          "time_of_day": "Hora del día",
+          "no_reply": "El cliente no ha respondido"
         },
         "operandLabel": "Operando",
         "placeholderTime": "HH:mm-HH:mm",
@@ -1586,7 +1598,9 @@
         "matchExact": "Exacta",
         "waitForReply": "Esperar respuesta antes de continuar",
         "waitForReplyHint": "Se detiene aquí hasta que el cliente toque un botón o responda (hasta 24 h). Los pasos siguientes, incluido Si/Si no sobre el contenido del mensaje, usan esa respuesta.",
-        "closeConversationHint": "Cambia el estado de la conversación a \"cerrada\". No requiere configuración."
+        "closeConversationHint": "Cambia el estado de la conversación a \"cerrada\". No requiere configuración.",
+        "noReplyHint": "SÍ si el cliente no ha enviado nada desde que empezó esta automatización. Pon una espera antes (menos de 24 horas) para hacer seguimiento solo cuando no conteste.",
+        "tagConditionLabel": "Etiqueta"
       },
       "preview": {
         "noText": "sin texto aún",
@@ -1601,7 +1615,8 @@
         },
         "when": "cuando {subject}",
         "noUrl": "sin URL"
-      }
+      },
+      "saveAndActivate": "Guardar y activar"
     }
   },
   "Flows": {
@@ -2543,7 +2558,9 @@
       "providerOpenAiCompatible": "API compatible con OpenAI",
       "baseUrl": "URL base",
       "baseUrlHint": "URL base de la API compatible con OpenAI, por ejemplo https://api.groq.com/openai/v1. /chat/completions se añade automáticamente, salvo que incluyas esa ruta.",
-      "missingBaseUrl": "Introduce la URL base de la API compatible con OpenAI."
+      "missingBaseUrl": "Introduce la URL base de la API compatible con OpenAI.",
+      "loading": "Cargando configuración de IA…",
+      "retry": "Reintentar"
     },
     "aiKnowledge": {
       "loadFailed": "Error al cargar la base de conocimiento",
@@ -3175,7 +3192,7 @@
     },
     "follow_up_reminder": {
       "name": "Recordatorio de seguimiento",
-      "description": "Envía un recordatorio si un contacto no ha respondido en 24 horas.",
+      "description": "Recuerda al cliente que deja de contestar: 23 horas después de su último mensaje, si no ha vuelto a escribir (aún dentro de la ventana de 24 horas de WhatsApp).",
       "text": "Solo para dar seguimiento: ¿tienes alguna otra pregunta? ¡Con gusto te ayudamos!"
     }
   },
@@ -3295,7 +3312,8 @@
       "conversationNotInAccount": "la conversación no pertenece a esta cuenta",
       "noContactForConversation": "no se pudo resolver la conversación: sin contacto",
       "noConversation": "no se puede enviar: el contacto no tiene una conversación existente",
-      "tagAddedNoConversation": "la automatización tag_added no puede enviar: el contacto no tiene una conversación existente"
+      "tagAddedNoConversation": "la automatización tag_added no puede enviar: el contacto no tiene una conversación existente",
+      "outsideServiceWindow": "No enviado: han pasado más de 24 horas desde el último mensaje del cliente y WhatsApp solo permite una plantilla."
     }
   },
   "Validation": {
@@ -3383,7 +3401,9 @@
       "matchTypeInvalid": "el tipo de coincidencia debe ser \"exact\", \"contains\" o \"word\"",
       "scheduleRequired": "la programación es obligatoria",
       "replyIdRequired": "se requiere al menos un ID de respuesta",
-      "replyIdsEmpty": "los IDs de respuesta no pueden estar vacíos"
+      "replyIdsEmpty": "los IDs de respuesta no pueden estar vacíos",
+      "outsideServiceWindow": "Este mensaje saldría más de 24 horas después del último mensaje del cliente. WhatsApp solo permite una plantilla entonces: usa Enviar plantilla o acorta la espera a menos de 24 horas.",
+      "closeClosesNewChat": "Cerrar conversación aquí cierra cada chat nuevo en cuanto empieza, así que tu equipo nunca lo ve. Quítalo o pon una espera antes."
     },
     "templates": {
       "nameRequired": "El nombre de la plantilla es obligatorio.",

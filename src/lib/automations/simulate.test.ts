@@ -451,3 +451,36 @@ describe('simulateConversation — a real chat', () => {
     expect(simulateConversation(def([]), base(), []).status).toBe('idle')
   })
 })
+
+describe('simulateConversation — no_reply condition', () => {
+  const base = () => ({
+    contact: { name: 'Asha', phone: '+15550001', email: '', company: '', tag_ids: [] },
+    now: new Date('2026-01-05T10:00:00Z'),
+  })
+  const followUp = () =>
+    def([
+      step('wait', { amount: 23, unit: 'hours' }),
+      step('condition', { subject: 'no_reply' }, {
+        yes: [step('send_message', { text: 'Still there?' })],
+        no: [],
+      }),
+    ])
+  const HOUR = 3_600_000
+
+  it('sends the nudge when the customer stays quiet', () => {
+    const r = simulateConversation(followUp(), base(), [{ kind: 'message', text: 'hi' }])
+    const cond = r.events.find((e) => e.kind === 'condition')
+    expect(cond).toMatchObject({ result: true, trace: { subject: 'no_reply', replied: false } })
+    const send = r.events.find((e) => e.kind === 'action')
+    expect(send).toMatchObject({ action: { type: 'send_message' }, outsideWindow: false })
+  })
+
+  it('skips the nudge when the customer wrote during the wait', () => {
+    const r = simulateConversation(followUp(), base(), [
+      { kind: 'message', text: 'hi' },
+      { kind: 'message', text: 'one more thing', offsetMs: 2 * HOUR },
+    ])
+    const first = r.events.find((e) => e.kind === 'condition')
+    expect(first).toMatchObject({ result: false, trace: { subject: 'no_reply', replied: true } })
+  })
+})

@@ -790,7 +790,10 @@ export type ConditionSubject =
   | 'contact_field'
   | 'tag_presence'
   | 'message_content'
-  | 'time_of_day';
+  | 'time_of_day'
+  /** True when the customer has NOT written since the automation run
+   *  started. Put it after a Wait to build "follow up if no reply". */
+  | 'no_reply';
 
 export interface ConditionStepConfig {
   subject: ConditionSubject;

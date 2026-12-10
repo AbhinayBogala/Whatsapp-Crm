@@ -733,6 +733,9 @@ function EventRow({
             ? t("conditions.time_of_day", { time: tr.localTime, zone: tr.timezone, window: tr.window })
             : t("conditions.time_invalid", { window: tr.window })
           break
+        case "no_reply":
+          detail = t("conditions.no_reply")
+          break
         default:
           detail = t("conditions.unknown")
       }

@@ -140,6 +140,7 @@ export type ConditionTrace =
   | { subject: 'contact_field'; field: string; expected: string; actual: string | null }
   | { subject: 'message_content'; needle: string; text: string }
   | { subject: 'time_of_day'; window: string; timezone: string; localTime: string; validWindow: boolean }
+  | { subject: 'no_reply'; replied: boolean }
   | { subject: 'unknown' }
 
 /** Why a message / event DID fire the automation, for the chat. */
@@ -215,6 +216,8 @@ export interface SimResult {
 interface ConvState {
   start: number
   clock: number
+  /** When the current run started; `no_reply` looks for messages after it. */
+  runStart: number
   lastInboundAt: number | null
   context: MatchContext
   contact: SimContact
@@ -249,6 +252,7 @@ export function simulateConversation(
   const state: ConvState = {
     start,
     clock: start,
+    runStart: start,
     lastInboundAt: null,
     context: {},
     contact: { ...base.contact, tag_ids: [...base.contact.tag_ids] },
@@ -317,6 +321,7 @@ export function simulateConversation(
     }
 
     // A fresh run: new context and step trace; the contact carries over.
+    state.runStart = at
     state.context = ctx
     state.stepStates = {}
     state.awaiting = undefined
@@ -631,6 +636,17 @@ function evaluateCondition(
           validWindow: !!from && !!to && validZone,
         },
       }
+    }
+    case 'no_reply': {
+      // The customer "replied" if a scripted message is timed after the
+      // run started and no later than now (the end of any Wait). A message
+      // with no time set comes after the run, as in a live chat.
+      const replied = state.queue.some((turn) => {
+        if (turn.kind !== 'message' || turn.offsetMs === undefined) return false
+        const sentAt = state.start + turn.offsetMs
+        return sentAt > state.runStart && sentAt <= state.clock
+      })
+      return { result: !replied, trace: { subject: 'no_reply', replied } }
     }
     default:
       return { result: false, trace: { subject: 'unknown' } }

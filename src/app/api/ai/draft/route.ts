@@ -5,6 +5,7 @@ import { loadAiConfig } from '@/lib/ai/config'
 import { buildConversationContext } from '@/lib/ai/context'
 import { retrieveKnowledge } from '@/lib/ai/knowledge'
 import { generateReply } from '@/lib/ai/generate'
+import { markdownToWhatsApp } from '@/lib/whatsapp/markdown-to-whatsapp'
 import {
   buildAnotherVersionInstruction,
   buildPolishPrompt,
@@ -124,7 +125,10 @@ export async function POST(request: Request) {
         console.error('[ai/draft] usage log skipped:', logErr)
       }
       // An empty answer must never wipe what the agent typed.
-      return NextResponse.json({ draft: polished.trim() || typedText, polished: true })
+      return NextResponse.json({
+        draft: markdownToWhatsApp(polished.trim()) || typedText,
+        polished: true,
+      })
     }
 
     const messages = await buildConversationContext(supabase, conversationId)
@@ -178,7 +182,7 @@ export async function POST(request: Request) {
       console.error('[ai/draft] usage log skipped:', logErr)
     }
 
-    return NextResponse.json({ draft: text })
+    return NextResponse.json({ draft: markdownToWhatsApp(text) })
   } catch (err) {
     if (err instanceof AiError) {
       return NextResponse.json(

@@ -12,7 +12,8 @@ const h = vi.hoisted(() => ({
   sendTypingIndicator: vi.fn(),
   state: {
     conv: null as Record<string, unknown> | null,
-    autoResponders: [] as { id: string }[],
+    autoResponders: [] as { id: string; trigger_type?: string; trigger_config?: Record<string, unknown> }[],
+    autoResponderSteps: [] as Record<string, unknown>[],
     claim: true as boolean,
     updatePayload: null as Record<string, unknown> | null,
     updates: [] as { payload: Record<string, unknown>; isNull: string[] }[],
@@ -43,6 +44,13 @@ vi.mock('./admin-client', () => ({
           in: () => chain,
           limit: () =>
             Promise.resolve({ data: h.state.autoResponders, error: null }),
+        }
+        return chain
+      }
+      if (table === 'automation_steps') {
+        const chain = {
+          select: () => chain,
+          in: () => Promise.resolve({ data: h.state.autoResponderSteps, error: null }),
         }
         return chain
       }
@@ -114,6 +122,7 @@ function aiConfig(overrides: Partial<AiConfig> = {}): AiConfig {
 }
 
 beforeEach(() => {
+  h.state.autoResponderSteps = []
   h.state.conv = {
     assigned_agent_id: null,
     ai_autoreply_disabled: false,
@@ -159,12 +168,26 @@ describe('dispatchInboundToAiReply — eligibility gates', () => {
     expect(systemPrompt).toContain('Returns accepted within 30 days.')
   })
 
-  it('stands down when an active message-level automation exists', async () => {
-    h.state.autoResponders = [{ id: 'auto-1' }]
+  it('stands down when an active automation answers the message right away', async () => {
+    h.state.autoResponders = [{ id: 'auto-1', trigger_type: 'new_message_received', trigger_config: {} }]
+    h.state.autoResponderSteps = [
+      { id: 's1', automation_id: 'auto-1', step_type: 'send_message', step_config: { text: 'Hi' }, parent_step_id: null, branch: null, position: 0 },
+    ]
     await dispatchInboundToAiReply(ARGS)
     expect(h.generateReply).not.toHaveBeenCalled()
     expect(h.engineSendText).not.toHaveBeenCalled()
     expect(h.sendTypingIndicator).not.toHaveBeenCalled()
+  })
+
+  it('still replies when the only automation is a delayed follow-up', async () => {
+    h.state.autoResponders = [{ id: 'auto-1', trigger_type: 'new_message_received', trigger_config: {} }]
+    h.state.autoResponderSteps = [
+      { id: 's1', automation_id: 'auto-1', step_type: 'wait', step_config: { amount: 23, unit: 'hours' }, parent_step_id: null, branch: null, position: 0 },
+      { id: 's2', automation_id: 'auto-1', step_type: 'condition', step_config: { subject: 'no_reply' }, parent_step_id: null, branch: null, position: 1 },
+      { id: 's3', automation_id: 'auto-1', step_type: 'send_message', step_config: { text: 'Still there?' }, parent_step_id: 's2', branch: 'yes', position: 0 },
+    ]
+    await dispatchInboundToAiReply(ARGS)
+    expect(h.engineSendText).toHaveBeenCalled()
   })
 
   it('does not send when the atomic slot claim loses the race', async () => {

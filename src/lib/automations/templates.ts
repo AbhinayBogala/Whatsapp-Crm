@@ -118,18 +118,29 @@ export const AUTOMATION_TEMPLATES: Record<TemplateSlug, AutomationTemplateDefini
     slug: 'follow_up_reminder',
     name: t('follow_up_reminder.name'),
     description: t('follow_up_reminder.description'),
+    // Every customer message starts a run. Each run waits 23 hours, then
+    // checks whether the customer wrote again since; only the run for
+    // their LAST message finds no reply and sends. 23 hours (not 24, not
+    // a day) keeps the nudge inside WhatsApp's 24-hour window, where a
+    // normal (non-template) message is still allowed.
     trigger_type: 'new_message_received',
     trigger_config: {},
     steps: [
       {
         step_type: 'wait',
-        step_config: { amount: 1, unit: 'days' },
+        step_config: { amount: 23, unit: 'hours' },
+      },
+      {
+        step_type: 'condition',
+        step_config: { subject: 'no_reply' },
       },
       {
         step_type: 'send_message',
         step_config: {
           text: t('follow_up_reminder.text'),
         },
+        parent_index: 1,
+        branch: 'yes',
       },
     ],
   },

@@ -31,7 +31,27 @@ interface StepLike {
   branches?: { yes?: StepLike[]; no?: StepLike[] }
 }
 
-export function validateStepsForActivation(steps: StepLike[]): ValidationIssue[] {
+/** WhatsApp's customer service window: normal messages only inside it. */
+const SERVICE_WINDOW_MS = 24 * 60 * 60 * 1000
+
+/** Triggers that fire on a brand-new chat ("welcome" automations). */
+const WELCOME_TRIGGERS = new Set(['first_inbound_message', 'new_contact_created'])
+
+/**
+ * What the walk knows about everything that ran before a step, on the
+ * path from the trigger down to it.
+ */
+interface PathState {
+  /** Total Wait time since the customer last wrote (as far as we know). */
+  waitedMs: number
+  /** Any Wait or wait-for-reply so far, i.e. time passes before this step. */
+  paused: boolean
+}
+
+export function validateStepsForActivation(
+  steps: StepLike[],
+  triggerType?: AutomationTriggerType | string,
+): ValidationIssue[] {
   const issues: ValidationIssue[] = []
   if (!Array.isArray(steps) || steps.length === 0) {
     issues.push({
@@ -40,19 +60,72 @@ export function validateStepsForActivation(steps: StepLike[]): ValidationIssue[]
     })
     return issues
   }
-  walk(steps, '', issues)
+  walk(steps, '', issues, { waitedMs: 0, paused: false }, triggerType)
   return issues
 }
 
-function walk(steps: StepLike[], prefix: string, issues: ValidationIssue[]): void {
+function walk(
+  steps: StepLike[],
+  prefix: string,
+  issues: ValidationIssue[],
+  start: PathState,
+  triggerType: string | undefined,
+): PathState {
+  let state = { ...start }
   steps.forEach((s, i) => {
     const path = `${prefix}steps[${i}]`
     validateOne(s, path, issues)
-    if (s.step_type === 'condition' && s.branches) {
-      if (s.branches.yes) walk(s.branches.yes, `${path}.yes.`, issues)
-      if (s.branches.no) walk(s.branches.no, `${path}.no.`, issues)
+    const c = s.step_config ?? {}
+
+    // A normal message after a day of waiting lands outside WhatsApp's
+    // 24-hour window and Meta rejects it. Only a template can go then.
+    if (
+      (s.step_type === 'send_message' ||
+        s.step_type === 'send_buttons' ||
+        s.step_type === 'send_list') &&
+      state.waitedMs >= SERVICE_WINDOW_MS
+    ) {
+      issues.push({ path, message: t('outsideServiceWindow') })
+    }
+
+    // Closing a brand-new chat straight after greeting it hides the
+    // customer's first message from the team's inbox.
+    if (
+      s.step_type === 'close_conversation' &&
+      !state.paused &&
+      triggerType !== undefined &&
+      WELCOME_TRIGGERS.has(triggerType)
+    ) {
+      issues.push({ path, message: t('closeClosesNewChat') })
+    }
+
+    if (s.step_type === 'wait') {
+      const ms = waitMs(c.amount, c.unit)
+      state = { waitedMs: state.waitedMs + ms, paused: true }
+    } else if (
+      (s.step_type === 'send_buttons' || s.step_type === 'send_list') &&
+      c.wait_for_reply === true
+    ) {
+      // The run only carries on once the customer replies, which opens a
+      // fresh 24-hour window.
+      state = { waitedMs: 0, paused: true }
+    } else if (s.step_type === 'condition' && s.branches) {
+      const yes = walk(s.branches.yes ?? [], `${path}.yes.`, issues, state, triggerType)
+      const no = walk(s.branches.no ?? [], `${path}.no.`, issues, state, triggerType)
+      // After the condition either branch may have run: assume the worse.
+      state = {
+        waitedMs: Math.max(yes.waitedMs, no.waitedMs),
+        paused: yes.paused && no.paused,
+      }
     }
   })
+  return state
+}
+
+function waitMs(amount: unknown, unit: unknown): number {
+  const n = typeof amount === 'number' && Number.isFinite(amount) ? amount : 0
+  const per = unit === 'days' ? 86_400_000 : unit === 'hours' ? 3_600_000 : 60_000
+  return Math.max(0, n * per)
 }
 
 function validateOne(step: StepLike, path: string, issues: ValidationIssue[]): void {
@@ -126,7 +199,11 @@ function validateOne(step: StepLike, path: string, issues: ValidationIssue[]): v
       if (!nonEmpty(c.subject)) {
         issues.push({ path: `${path}.subject`, message: t('conditionSubjectRequired') })
       }
-      if (c.subject !== 'message_content' && !nonEmpty(c.operand)) {
+      if (
+        c.subject !== 'message_content' &&
+        c.subject !== 'no_reply' &&
+        !nonEmpty(c.operand)
+      ) {
         issues.push({ path: `${path}.operand`, message: t('conditionOperandRequired') })
       }
       if (

@@ -47,6 +47,9 @@ export interface AutomationContext {
   agent_id?: string
   /** Button / list-row id the customer tapped, for interactive_reply. */
   interactive_reply_id?: string
+  /** ISO time the run started. Stored with the context so it survives a
+   *  Wait; the `no_reply` condition counts customer messages after it. */
+  started_at?: string
 }
 
 export interface DispatchInput {
@@ -454,7 +457,10 @@ async function executeAutomation(automation: Automation, input: DispatchInput) {
   await executeStepsFrom({
     automation,
     contactId: input.contactId ?? null,
-    context: input.context ?? {},
+    context: {
+      ...(input.context ?? {}),
+      started_at: input.context?.started_at ?? new Date().toISOString(),
+    },
     parentStepId: null,
     branch: null,
     startPosition: 0,
@@ -742,6 +748,7 @@ async function runStep(step: AutomationStep, args: ExecuteArgs): Promise<string>
       const text = interpolate(cfg.text, args)
       if (!text.trim()) throw new Error(tErr('emptyText'))
       const conversationId = await resolveConversationId(args)
+      await assertServiceWindowOpen(conversationId)
       const { whatsapp_message_id } = await engineSendText({
         accountId: args.automation.account_id,
         userId: args.automation.user_id,
@@ -762,6 +769,7 @@ async function runStep(step: AutomationStep, args: ExecuteArgs): Promise<string>
       const check = validateInteractivePayload(payload)
       if (!check.ok) throw new Error(check.error)
       const conversationId = await resolveConversationId(args)
+      await assertServiceWindowOpen(conversationId)
       const { whatsapp_message_id } = await engineSendInteractive({
         accountId: args.automation.account_id,
         userId: args.automation.user_id,
@@ -1159,8 +1167,74 @@ async function evaluateCondition(cfg: ConditionStepConfig, args: ExecuteArgs): P
     }
     case 'time_of_day':
       return isWithinTimeWindow(cfg.operand, new Date(), cfg.timezone)
+    case 'no_reply':
+      return !(await customerRepliedSince(args))
     default:
       return false
+  }
+}
+
+/**
+ * Has the customer written since this run started? Backs the `no_reply`
+ * condition ("follow up if they haven't replied"). Inbound rows carry
+ * WhatsApp's own send time, so the message that fired the run is never
+ * newer than `started_at`; anything newer is a real reply.
+ */
+async function customerRepliedSince(args: ExecuteArgs): Promise<boolean> {
+  if (!args.contactId) return false
+  const db = supabaseAdmin()
+  const since = await runStartedAt(args)
+  const { data: convs, error: convErr } = await db
+    .from('conversations')
+    .select('id')
+    .eq('account_id', args.automation.account_id)
+    .eq('contact_id', args.contactId)
+  if (convErr) throw new Error(convErr.message)
+  const ids = (convs ?? []).map((c) => (c as { id: string }).id)
+  if (ids.length === 0) return false
+  const { count, error } = await db
+    .from('messages')
+    .select('id', { count: 'exact', head: true })
+    .in('conversation_id', ids)
+    .eq('sender_type', 'customer')
+    .gt('created_at', since)
+  if (error) throw new Error(error.message)
+  return (count ?? 0) > 0
+}
+
+/** Start of the run: from the context, or (runs parked before
+ *  `started_at` existed) the log row's creation time. */
+async function runStartedAt(args: ExecuteArgs): Promise<string> {
+  if (args.context.started_at) return args.context.started_at
+  if (args.logId) {
+    const { data } = await supabaseAdmin()
+      .from('automation_logs')
+      .select('created_at')
+      .eq('id', args.logId)
+      .maybeSingle()
+    const at = (data as { created_at?: string } | null)?.created_at
+    if (at) return at
+  }
+  return new Date().toISOString()
+}
+
+/**
+ * WhatsApp only accepts a normal (non-template) message within 24 hours
+ * of the customer's last message. Fail the step with a clear reason
+ * instead of letting Meta reject it with an error code nobody can read.
+ * Unknown (no inbound recorded) is let through: Meta has the last word.
+ */
+async function assertServiceWindowOpen(conversationId: string): Promise<void> {
+  const { data } = await supabaseAdmin()
+    .from('conversations')
+    .select('last_inbound_at')
+    .eq('id', conversationId)
+    .maybeSingle()
+  const last = (data as { last_inbound_at?: string | null } | null)?.last_inbound_at
+  if (!last) return
+  const at = new Date(last).getTime()
+  if (Number.isFinite(at) && Date.now() - at >= REPLY_WAIT_MS) {
+    throw new Error(tErr('outsideServiceWindow'))
   }
 }
 

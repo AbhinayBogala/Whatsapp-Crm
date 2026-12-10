@@ -14,6 +14,12 @@ import {
 } from '@/lib/flows/meta-send'
 import { sendTypingIndicator } from '@/lib/whatsapp/meta-api'
 import { checkRateLimit, RATE_LIMITS } from '@/lib/rate-limit'
+import { markdownToWhatsApp } from '@/lib/whatsapp/markdown-to-whatsapp'
+import {
+  automationRepliesNow,
+  type ResponderAutomation,
+  type ResponderStep,
+} from './auto-responder-check'
 
 interface DispatchArgs {
   /** Tenancy key — drives config, contact, and whatsapp_config lookups. */
@@ -27,6 +33,9 @@ interface DispatchArgs {
    *  a typing indicator (which also marks it read) is shown while the
    *  reply is generated. Optional so older callers keep working. */
   inboundMessageId?: string
+  /** Text of the customer message. Lets a keyword automation that does
+   *  NOT match this message leave the reply to the bot. */
+  messageText?: string
 }
 
 /**
@@ -62,6 +71,7 @@ export async function dispatchInboundToAiReply(
     contactId,
     configOwnerUserId,
     inboundMessageId,
+    messageText,
   } = args
 
   try {
@@ -81,11 +91,11 @@ export async function dispatchInboundToAiReply(
       // auto-responders.)
       db
         .from('automations')
-        .select('id')
+        .select('id, trigger_type, trigger_config')
         .eq('account_id', accountId)
         .eq('is_active', true)
         .in('trigger_type', ['new_message_received', 'keyword_match'])
-        .limit(1),
+        .limit(100),
       db
         .from('conversations')
         .select('assigned_agent_id, ai_autoreply_disabled, ai_reply_count')
@@ -94,8 +104,23 @@ export async function dispatchInboundToAiReply(
     ])
     if (!config || !config.autoReplyEnabled) return
 
-    const autoResponders = autoRespondersRes.data
-    if (autoResponders && autoResponders.length > 0) return
+    // Stand down only if one of them really answers THIS message now (a
+    // Follow-up that waits 23 hours first must not switch the bot off).
+    if (autoRespondersRes.error) return // can't tell: don't risk a double reply
+    const autoResponders = (autoRespondersRes.data ?? []) as ResponderAutomation[]
+    if (autoResponders.length > 0) {
+      const { data: steps, error: stepsErr } = await db
+        .from('automation_steps')
+        .select('id, automation_id, step_type, step_config, parent_step_id, branch, position')
+        .in(
+          'automation_id',
+          autoResponders.map((a) => a.id),
+        )
+      if (stepsErr) return
+      if (automationRepliesNow(autoResponders, (steps ?? []) as ResponderStep[], messageText)) {
+        return
+      }
+    }
 
     const { data: conv, error: convErr } = convRes
     if (convErr || !conv) return
@@ -254,7 +279,8 @@ export async function dispatchInboundToAiReply(
       userId: configOwnerUserId,
       conversationId,
       contactId,
-      text,
+      // Models write Markdown **bold**; WhatsApp shows that literally.
+      text: markdownToWhatsApp(text),
       aiGenerated: true,
     })
   } catch (err) {

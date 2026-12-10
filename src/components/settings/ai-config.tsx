@@ -66,6 +66,9 @@ export function AiConfig() {
   const t = useTranslations('Settings.aiConfig');
 
   const [loading, setLoading] = useState(true);
+  // Set when the config could not be loaded (after one silent retry), so
+  // the page shows a retry button instead of an empty, misleading form.
+  const [loadError, setLoadError] = useState(false);
   const [saving, setSaving] = useState(false);
   const [testing, setTesting] = useState(false);
   const [removing, setRemoving] = useState(false);
@@ -99,10 +102,18 @@ export function AiConfig() {
 
   const fetchConfig = useCallback(async () => {
     setLoading(true);
+    setLoadError(false);
     try {
-      const res = await fetch('/api/ai/config');
-      const data = await res.json();
+      // One quiet retry: the first request after sign-in (or a cold
+      // server) can fail once while the session settles.
+      let res = await fetch('/api/ai/config', { cache: 'no-store' }).catch(() => null);
+      if (!res || (!res.ok && res.status >= 500)) {
+        await new Promise((r) => setTimeout(r, 800));
+        res = await fetch('/api/ai/config', { cache: 'no-store' });
+      }
+      const data = await res.json().catch(() => ({}));
       if (!res.ok) {
+        setLoadError(true);
         toast.error(data.error ?? t('loadFailed'));
         return;
       }
@@ -125,6 +136,7 @@ export function AiConfig() {
         setEmbeddingsKeyEdited(false);
       }
     } catch {
+      setLoadError(true);
       toast.error(t('loadFailed'));
     } finally {
       setLoading(false);
@@ -264,8 +276,18 @@ export function AiConfig() {
   if (loading || profileLoading) {
     return (
       <div className="flex items-center justify-center py-16 text-muted-foreground">
-        <Loader2 className="mr-2 h-4 w-4 animate-spin" /> {t('loadFailed')} {/* Re-using label or a global one, wait, loading is better. Let's use useTranslations from overview or just hardcode Loading... actually I should add loading to aiConfig */}
-        {/* Wait, I didn't add loading to aiConfig. I'll just use loading. */}
+        <Loader2 className="mr-2 h-4 w-4 animate-spin" /> {t('loading')}
+      </div>
+    );
+  }
+
+  if (loadError) {
+    return (
+      <div className="flex flex-col items-center justify-center gap-3 py-16 text-sm text-muted-foreground">
+        <p>{t('loadFailed')}</p>
+        <Button variant="outline" size="sm" onClick={() => void fetchConfig()}>
+          {t('retry')}
+        </Button>
       </div>
     );
   }

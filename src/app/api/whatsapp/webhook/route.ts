@@ -1035,9 +1035,9 @@ async function processMessage(
   // alive until it resolves (within maxDuration).
   //
   // Usually it starts right now, alongside the automations below, so the
-  // customer is not kept waiting for them: the bot already stands down
-  // when any per-message automation (new message / keyword) is active, so
-  // the two can't both answer. Only a first message waits for the
+  // customer is not kept waiting for them: the bot stands down when a
+  // per-message automation (new message / keyword) will answer this
+  // message straight away, so the two can't both answer. Only a first message waits for the
   // automations, so a welcome automation still lands before the bot.
   const aiReplyEligible = !contentConsumed && !interactiveReplyId && !!inboundText.trim()
   let aiReplyStarted = false
@@ -1052,6 +1052,7 @@ async function processMessage(
         // Lets the bot show "typing…" (and mark the message read) while
         // the reply is generated.
         inboundMessageId: message.id,
+        messageText: inboundText,
       }),
     )
   }

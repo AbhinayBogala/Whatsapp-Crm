@@ -1320,7 +1320,8 @@
         "time_invalid": "Time window “{window}” is not valid",
         "unknown": "Unknown condition",
         "yes": "Yes",
-        "no": "No"
+        "no": "No",
+        "no_reply": "Customer hasn't replied since the start?"
       },
       "failures": {
         "empty_text": "The message text is empty.",
@@ -1497,7 +1498,15 @@
       "tags": {
         "select": "Select a tag…",
         "placeholder": "Tag id",
-        "unknown": "{id} (unknown tag)"
+        "unknown": "{id} (unknown tag)",
+        "none": "No tags yet. Create one below.",
+        "loading": "Loading tags…",
+        "createOption": "+ Create a new tag…",
+        "newPlaceholder": "New tag name",
+        "create": "Create",
+        "cancel": "Cancel",
+        "created": "Tag “{name}” created",
+        "createFailed": "Couldn't create the tag"
       },
       "fields": {
         "name": "Name",
@@ -1532,7 +1541,9 @@
       },
       "branches": {
         "yes": "Yes",
-        "no": "No"
+        "no": "No",
+        "yesHint": "If yes",
+        "noHint": "Otherwise (runs instead of YES)"
       },
       "addStep": "Add step",
       "moveUp": "Move up",
@@ -1567,7 +1578,8 @@
           "tag_presence": "Tag presence",
           "contact_field": "Contact field",
           "message_content": "Message content",
-          "time_of_day": "Time of day"
+          "time_of_day": "Time of day",
+          "no_reply": "Customer hasn't replied"
         },
         "operandLabel": "Operand",
         "placeholderTime": "HH:mm-HH:mm",
@@ -1586,7 +1598,9 @@
         "matchExact": "Exact",
         "waitForReply": "Wait for reply before continuing",
         "waitForReplyHint": "Pauses here until the customer taps a button or replies (up to 24h). The steps after this one, including If/Else on message content, then use their reply.",
-        "closeConversationHint": "Sets the conversation status to \"closed\". No configuration needed."
+        "closeConversationHint": "Sets the conversation status to \"closed\". No configuration needed.",
+        "noReplyHint": "YES if the customer hasn't sent anything since this automation started. Put a Wait before it (under 24 hours) to follow up only when they go quiet.",
+        "tagConditionLabel": "Tag"
       },
       "preview": {
         "noText": "no text yet",
@@ -1601,7 +1615,8 @@
         },
         "when": "when {subject}",
         "noUrl": "no url"
-      }
+      },
+      "saveAndActivate": "Save & activate"
     }
   },
   "Flows": {
@@ -2543,7 +2558,9 @@
       "providerOpenAiCompatible": "OpenAI-compatible API",
       "baseUrl": "Base URL",
       "baseUrlHint": "Base URL for the OpenAI-compatible API, for example https://api.groq.com/openai/v1. /chat/completions is added automatically unless you include that path yourself.",
-      "missingBaseUrl": "Enter the Base URL for the OpenAI-compatible API."
+      "missingBaseUrl": "Enter the Base URL for the OpenAI-compatible API.",
+      "loading": "Loading AI configuration…",
+      "retry": "Try again"
     },
     "aiKnowledge": {
       "loadFailed": "Failed to load knowledge base",
@@ -3175,7 +3192,7 @@
     },
     "follow_up_reminder": {
       "name": "Follow-up Reminder",
-      "description": "Send a nudge if a contact has not replied within 24 hours.",
+      "description": "Nudge a customer who goes quiet: 23 hours after their last message, if they haven't written again (still inside WhatsApp's 24-hour window).",
       "text": "Just circling back — did you have any other questions for us? Happy to help!"
     }
   },
@@ -3295,7 +3312,8 @@
       "conversationNotInAccount": "conversation does not belong to this account",
       "noContactForConversation": "cannot resolve conversation: no contact",
       "noConversation": "cannot send: contact has no existing conversation",
-      "tagAddedNoConversation": "tag_added automation cannot send: contact has no existing conversation"
+      "tagAddedNoConversation": "tag_added automation cannot send: contact has no existing conversation",
+      "outsideServiceWindow": "Not sent: it's been over 24 hours since the customer's last message, and WhatsApp only allows a template then."
     }
   },
   "Validation": {
@@ -3383,7 +3401,9 @@
       "matchTypeInvalid": "match type must be \"exact\", \"contains\" or \"word\"",
       "scheduleRequired": "schedule is required",
       "replyIdRequired": "at least one reply id is required",
-      "replyIdsEmpty": "reply ids cannot be empty strings"
+      "replyIdsEmpty": "reply ids cannot be empty strings",
+      "outsideServiceWindow": "This message would go out 24+ hours after the customer last wrote. WhatsApp only allows a template then: use Send Template, or shorten the Wait to under 24 hours.",
+      "closeClosesNewChat": "Close Conversation here closes every new chat the moment it starts, so your team never sees it. Remove it, or put a Wait before it."
     },
     "templates": {
       "nameRequired": "Template name is required.",

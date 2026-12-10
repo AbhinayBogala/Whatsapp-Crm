@@ -4,6 +4,7 @@ import { checkRateLimit, rateLimitResponse, RATE_LIMITS } from '@/lib/rate-limit
 import { loadAiConfig } from '@/lib/ai/config'
 import { retrieveKnowledge } from '@/lib/ai/knowledge'
 import { generateReply } from '@/lib/ai/generate'
+import { markdownToWhatsApp } from '@/lib/whatsapp/markdown-to-whatsapp'
 import { buildSystemPrompt } from '@/lib/ai/defaults'
 import { latestUserMessage } from '@/lib/ai/query'
 import { AiError, type ChatMessage } from '@/lib/ai/types'
@@ -88,7 +89,8 @@ export async function POST(request: Request) {
     })
 
     const { text, handoff } = await generateReply({ config, systemPrompt, messages })
-    return NextResponse.json({ reply: text, handoff })
+    // Show exactly what the customer would get on WhatsApp.
+    return NextResponse.json({ reply: markdownToWhatsApp(text), handoff })
   } catch (err) {
     if (err instanceof AiError) {
       return NextResponse.json(

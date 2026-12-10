@@ -1,6 +1,6 @@
 "use client"
 
-import { createContext, useContext, useEffect, useState, type ReactNode } from "react"
+import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react"
 import type {
   AccountMember,
   CustomField,
@@ -21,6 +21,10 @@ import { createClient } from "@/lib/supabase/client"
 
 export interface AutomationResources {
   tags: TagRecord[]
+  /** False until the tag list has come back (so pickers can say "loading"). */
+  tagsLoaded: boolean
+  /** Put a just-created tag into the shared list, so every picker sees it. */
+  addTag: (tag: TagRecord) => void
   members: AccountMember[]
   templates: MessageTemplate[]
   customFields: CustomField[]
@@ -42,6 +46,8 @@ export interface PipelineStageOption {
 
 const ResourcesContext = createContext<AutomationResources>({
   tags: [],
+  tagsLoaded: false,
+  addTag: () => {},
   members: [],
   templates: [],
   customFields: [],
@@ -55,6 +61,7 @@ export function useResources(): AutomationResources {
 
 export function ResourcesProvider({ children }: { children: ReactNode }) {
   const [tags, setTags] = useState<TagRecord[]>([])
+  const [tagsLoaded, setTagsLoaded] = useState(false)
   const [members, setMembers] = useState<AccountMember[]>([])
   const [templates, setTemplates] = useState<MessageTemplate[]>([])
   const [customFields, setCustomFields] = useState<CustomField[]>([])
@@ -87,6 +94,7 @@ export function ResourcesProvider({ children }: { children: ReactNode }) {
         ])
       if (cancelled) return
       setTags((tagsRes.data as TagRecord[] | null) ?? [])
+      setTagsLoaded(true)
       setTemplates((templatesRes.data as MessageTemplate[] | null) ?? [])
       setCustomFields((customFieldsRes.data as CustomField[] | null) ?? [])
       setPipelines((pipelinesRes.data as PipelineOption[] | null) ?? [])
@@ -112,9 +120,15 @@ export function ResourcesProvider({ children }: { children: ReactNode }) {
     }
   }, [])
 
+  const addTag = useCallback((tag: TagRecord) => {
+    setTags((prev) =>
+      [...prev.filter((t) => t.id !== tag.id), tag].sort((a, b) => a.name.localeCompare(b.name)),
+    )
+  }, [])
+
   return (
     <ResourcesContext.Provider
-      value={{ tags, members, templates, customFields, pipelines, stages }}
+      value={{ tags, tagsLoaded, addTag, members, templates, customFields, pipelines, stages }}
     >
       {children}
     </ResourcesContext.Provider>

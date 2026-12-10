@@ -323,3 +323,102 @@ describe("validateTriggerForActivation", () => {
     expect(validateTriggerForActivation("some_future_trigger", {})).toEqual([]);
   });
 });
+
+describe("validateStepsForActivation: WhatsApp 24-hour window", () => {
+  const wait = (amount: number, unit: string) => ({
+    step_type: "wait",
+    step_config: { amount, unit },
+  });
+  const send = { step_type: "send_message", step_config: { text: "Hi" } };
+
+  it("flags a normal message sent after a day of waiting", () => {
+    const issues = validateStepsForActivation([wait(1, "days"), send]);
+    expect(issues.map((i) => i.path)).toEqual(["steps[1]"]);
+  });
+
+  it("adds waits up across the path, including inside a branch", () => {
+    const issues = validateStepsForActivation([
+      wait(20, "hours"),
+      {
+        step_type: "condition",
+        step_config: { subject: "no_reply" },
+        branches: { yes: [wait(5, "hours"), send], no: [] },
+      },
+    ]);
+    expect(issues.map((i) => i.path)).toEqual(["steps[1].yes.steps[1]"]);
+  });
+
+  it("allows the follow-up pattern: 23h wait, no-reply check, message", () => {
+    const issues = validateStepsForActivation([
+      wait(23, "hours"),
+      {
+        step_type: "condition",
+        step_config: { subject: "no_reply" },
+        branches: { yes: [send], no: [] },
+      },
+    ]);
+    expect(issues).toEqual([]);
+  });
+
+  it("lets a template go out after a long wait", () => {
+    const issues = validateStepsForActivation([
+      wait(2, "days"),
+      { step_type: "send_template", step_config: { template_name: "nudge" } },
+    ]);
+    expect(issues).toEqual([]);
+  });
+
+  it("resets the clock after a wait-for-reply menu", () => {
+    const issues = validateStepsForActivation([
+      wait(2, "days"),
+      { step_type: "send_template", step_config: { template_name: "nudge" } },
+      {
+        step_type: "send_buttons",
+        step_config: {
+          type: "button",
+          body: { text: "Pick" },
+          action: { buttons: [{ type: "reply", reply: { id: "a", title: "A" } }] },
+          wait_for_reply: true,
+        },
+      },
+      send,
+    ]);
+    expect(issues.filter((i) => i.path === "steps[3]")).toEqual([]);
+  });
+});
+
+describe("validateStepsForActivation: closing a new chat", () => {
+  const send = { step_type: "send_message", step_config: { text: "Hi" } };
+  const close = { step_type: "close_conversation", step_config: {} };
+
+  it("flags Close Conversation straight after a welcome message", () => {
+    const issues = validateStepsForActivation([send, close], "first_inbound_message");
+    expect(issues.map((i) => i.path)).toEqual(["steps[1]"]);
+  });
+
+  it("allows it once time has passed", () => {
+    const issues = validateStepsForActivation(
+      [send, { step_type: "wait", step_config: { amount: 2, unit: "hours" } }, close],
+      "first_inbound_message",
+    );
+    expect(issues).toEqual([]);
+  });
+
+  it("allows it for other triggers, e.g. an opt-out keyword", () => {
+    expect(validateStepsForActivation([send, close], "keyword_match")).toEqual([]);
+  });
+});
+
+describe("validateStepsForActivation: no_reply condition", () => {
+  it("needs no operand", () => {
+    expect(
+      validateStepsForActivation([
+        {
+          step_type: "condition",
+          step_config: { subject: "no_reply" },
+          branches: { yes: [{ step_type: "send_message", step_config: { text: "Hi" } }], no: [] },
+        },
+      ]),
+    ).toEqual([]);
+  });
+});

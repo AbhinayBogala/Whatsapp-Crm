@@ -45,6 +45,7 @@ import type {
   AutomationTriggerType,
   InteractiveMessagePayload,
   KeywordMatchTriggerConfig,
+  Tag as TagRecord,
 } from "@/types"
 import {
   InteractiveBuilder,
@@ -63,6 +64,8 @@ import {
 } from "@/lib/automations/builder-tree"
 import { cn } from "@/lib/utils"
 import { ResourcesProvider, useResources } from "./automation-resources"
+import { useAuth } from "@/hooks/use-auth"
+import { createClient } from "@/lib/supabase/client"
 import {
   AutomationPreviewPanel,
   PreviewStepBadge,
@@ -219,11 +222,23 @@ function blankConfig(type: AutomationStepType): Record<string, unknown> {
   }
 }
 
+/** Builder toasts sit bottom-right: top-right is where the Save button
+ *  is, and a toast under the mouse pauses its own timer, so it never
+ *  went away and blocked Preview / Save. */
+const BUILDER_TOAST = { position: "bottom-right" as const, closeButton: true }
+
 const SELECT_CLASS =
   "w-full rounded-md border border-border bg-muted px-2 py-1.5 text-sm text-foreground focus:border-primary focus:outline-none"
 
-/** Tag dropdown by name + color, storing the tag's id. Falls back to a
- *  raw id input when no tags exist yet. */
+/** Value of the dropdown's "create a new tag" entry. Never a real id. */
+const CREATE_TAG = "__create_tag__"
+
+/** Colour given to tags made from the builder (the tag manager's default). */
+const NEW_TAG_COLOR = "#10b981"
+
+/** Tag dropdown by name + color, storing the tag's id. Always a dropdown:
+ *  the user never has to know a tag's id. With no tags yet (or to add
+ *  one), "Create a new tag…" makes one in place and selects it. */
 function TagSelect({
   value,
   onChange,
@@ -233,42 +248,108 @@ function TagSelect({
   onChange: (v: string) => void
   t: ReturnType<typeof useTranslations>
 }) {
-  const { tags } = useResources()
-  if (tags.length === 0) {
-    return (
-      <Input
-        placeholder={t("tags.placeholder")}
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        className="bg-muted text-foreground"
-      />
-    )
+  const { tags, tagsLoaded, addTag } = useResources()
+  const { user, accountId } = useAuth()
+  const [creating, setCreating] = useState(false)
+  const [name, setName] = useState("")
+  const [busy, setBusy] = useState(false)
+
+  const selected = tags.find((tg) => tg.id === value)
+  const showCreate = creating || (tagsLoaded && tags.length === 0)
+
+  async function create() {
+    const trimmed = name.trim()
+    if (!trimmed || !user || !accountId) return
+    setBusy(true)
+    try {
+      // Reuse a tag that already has this name rather than duplicating it.
+      const existing = tags.find((tg) => tg.name.toLowerCase() === trimmed.toLowerCase())
+      if (existing) {
+        onChange(existing.id)
+      } else {
+        const { data, error } = await createClient()
+          .from("tags")
+          .insert({ user_id: user.id, account_id: accountId, name: trimmed, color: NEW_TAG_COLOR })
+          .select("*")
+          .single()
+        if (error || !data) throw error ?? new Error("no row")
+        addTag(data as TagRecord)
+        onChange((data as TagRecord).id)
+        toast.success(t("tags.created", { name: trimmed }), BUILDER_TOAST)
+      }
+      setName("")
+      setCreating(false)
+    } catch (err) {
+      console.error("[automations] create tag failed:", err)
+      toast.error(t("tags.createFailed"), BUILDER_TOAST)
+    } finally {
+      setBusy(false)
+    }
   }
-  const selected = tags.find((t) => t.id === value)
+
   return (
-    <div className="flex items-center gap-2">
-      <span
-        className="h-3 w-3 shrink-0 rounded-full border border-border"
-        style={{ backgroundColor: selected?.color ?? "transparent" }}
-        aria-hidden
-      />
-      <select
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        className={SELECT_CLASS}
-      >
-        <option value="">{t("tags.select")}</option>
-        {tags.map((tg) => (
-          <option key={tg.id} value={tg.id}>
-            {tg.name}
+    <div className="space-y-2">
+      <div className="flex items-center gap-2">
+        <span
+          className="h-3 w-3 shrink-0 rounded-full border border-border"
+          style={{ backgroundColor: selected?.color ?? "transparent" }}
+          aria-hidden
+        />
+        <select
+          value={value}
+          disabled={!tagsLoaded}
+          onChange={(e) => {
+            if (e.target.value === CREATE_TAG) {
+              setCreating(true)
+              return
+            }
+            onChange(e.target.value)
+          }}
+          className={SELECT_CLASS}
+        >
+          <option value="">
+            {!tagsLoaded ? t("tags.loading") : tags.length === 0 ? t("tags.none") : t("tags.select")}
           </option>
-        ))}
-        {/* Preserve a saved tag that's since been deleted so editing an
-            existing automation doesn't silently drop it. */}
-        {value && !selected && (
-          <option value={value}>{t("tags.unknown", { id: value })}</option>
-        )}
-      </select>
+          {tags.map((tg) => (
+            <option key={tg.id} value={tg.id}>
+              {tg.name}
+            </option>
+          ))}
+          {/* Preserve a saved tag that's since been deleted so editing an
+              existing automation doesn't silently drop it. */}
+          {value && !selected && tagsLoaded && (
+            <option value={value}>{t("tags.unknown", { id: value })}</option>
+          )}
+          {tagsLoaded && <option value={CREATE_TAG}>{t("tags.createOption")}</option>}
+        </select>
+      </div>
+      {showCreate && (
+        <div className="flex items-center gap-2">
+          <Input
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                e.preventDefault()
+                void create()
+              }
+            }}
+            placeholder={t("tags.newPlaceholder")}
+            maxLength={50}
+            className="h-8 bg-muted text-foreground"
+            autoFocus={creating}
+          />
+          <Button size="sm" onClick={() => void create()} disabled={busy || !name.trim()}>
+            {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
+            {t("tags.create")}
+          </Button>
+          {creating && tags.length > 0 && (
+            <Button size="sm" variant="ghost" onClick={() => setCreating(false)} disabled={busy}>
+              {t("tags.cancel")}
+            </Button>
+          )}
+        </div>
+      )}
     </div>
   )
 }
@@ -633,14 +714,20 @@ export function AutomationBuilder({ initial }: { initial: BuilderInitial }) {
           body?.issues?.[0]
         if (firstIssue?.message) {
           toast.error(firstIssue.message, {
+            ...BUILDER_TOAST,
+            // Long enough to read a sentence-long validation message.
+            duration: 10_000,
             description: firstIssue.path ? t("toasts.issueAt", { path: firstIssue.path }) : undefined,
           })
         } else {
-          toast.error(body?.error ?? t("toasts.saveFailed"))
+          toast.error(body?.error ?? t("toasts.saveFailed"), BUILDER_TOAST)
         }
         return
       }
-      toast.success(isEditing ? t("toasts.saved") : t("toasts.created"))
+      toast.success(isEditing ? t("toasts.saved") : t("toasts.created"), {
+        ...BUILDER_TOAST,
+        duration: 3000,
+      })
       if (!isEditing && body?.automation?.id) {
         router.replace(`/automations/${body.automation.id}/edit`)
       }
@@ -692,7 +779,9 @@ export function AutomationBuilder({ initial }: { initial: BuilderInitial }) {
           className="bg-primary text-primary-foreground hover:bg-primary/90"
         >
           {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-          {isEditing ? t("save") : t("saveDraft")}
+          {/* A new automation saved with the switch on goes live at once,
+              so don't call that a draft. */}
+          {isEditing ? t("save") : state.is_active ? t("saveAndActivate") : t("saveDraft")}
         </Button>
       </header>
 
@@ -1171,7 +1260,7 @@ function ConditionBranches({
     // it anyway, leaving two columns too narrow to render a step in.
     <div className="@container mt-3 w-full">
       <div className="grid grid-cols-1 gap-3 @sm:grid-cols-2">
-        <BranchColumn label={t("branches.yes")} color="text-primary">
+        <BranchColumn label={t("branches.yes")} hint={t("branches.yesHint")} tone="yes">
           <StepList
             {...props}
             steps={yes}
@@ -1179,7 +1268,7 @@ function ConditionBranches({
             scope={{ kind: "branch", parentCid: step.cid, branch: "yes" }}
           />
         </BranchColumn>
-        <BranchColumn label={t("branches.no")} color="text-rose-400">
+        <BranchColumn label={t("branches.no")} hint={t("branches.noHint")} tone="no">
           <StepList
             {...props}
             steps={no}
@@ -1192,18 +1281,43 @@ function ConditionBranches({
   )
 }
 
+/**
+ * One side of an If/Else. Each side is its own outlined panel: when the
+ * two stack vertically (a condition nested in a narrow branch), loose
+ * columns read as YES-then-NO, as if both ran one after the other. A
+ * boxed, labelled panel per side shows they are alternatives.
+ */
 function BranchColumn({
   label,
-  color,
+  hint,
+  tone,
   children,
 }: {
   label: string
-  color: string
+  hint: string
+  tone: "yes" | "no"
   children: React.ReactNode
 }) {
   return (
-    <div className="flex min-w-0 flex-col items-center">
-      <div className={cn("mb-2 text-[11px] font-semibold uppercase", color)}>{label}</div>
+    <div
+      className={cn(
+        "flex min-w-0 flex-col items-center rounded-lg border border-dashed px-2 pb-3 pt-2",
+        tone === "yes"
+          ? "border-primary/40 bg-primary/[0.03]"
+          : "border-rose-400/40 bg-rose-400/[0.03]",
+      )}
+    >
+      <div className="flex w-full flex-wrap items-baseline justify-center gap-x-1.5 text-center text-[11px]">
+        <span
+          className={cn(
+            "font-semibold uppercase",
+            tone === "yes" ? "text-primary" : "text-rose-400",
+          )}
+        >
+          {label}
+        </span>
+        <span className="text-muted-foreground">{hint}</span>
+      </div>
       {children}
     </div>
   )
@@ -1264,16 +1378,31 @@ function ConditionEditor({
       <FieldBlock label={t("config.subjectLabel")}>
         <select
           value={subject}
-          onChange={(e) => set({ subject: e.target.value })}
+          // A tag id means nothing as a time window (and vice versa), so a
+          // new subject starts from empty fields.
+          onChange={(e) => set({ subject: e.target.value, operand: "", value: "" })}
           className="w-full rounded-md border border-border bg-muted px-2 py-1.5 text-sm text-foreground"
         >
           <option value="tag_presence">{t("config.subjects.tag_presence")}</option>
           <option value="contact_field">{t("config.subjects.contact_field")}</option>
           <option value="message_content">{t("config.subjects.message_content")}</option>
           <option value="time_of_day">{t("config.subjects.time_of_day")}</option>
+          <option value="no_reply">{t("config.subjects.no_reply")}</option>
         </select>
       </FieldBlock>
-      {subject !== "message_content" && (
+      {subject === "no_reply" && (
+        <p className="text-[11px] text-muted-foreground">{t("config.noReplyHint")}</p>
+      )}
+      {subject === "tag_presence" && (
+        <FieldBlock label={t("config.tagConditionLabel")}>
+          <TagSelect
+            value={(cfg.operand as string) ?? ""}
+            onChange={(v) => set({ operand: v })}
+            t={t}
+          />
+        </FieldBlock>
+      )}
+      {subject !== "message_content" && subject !== "no_reply" && subject !== "tag_presence" && (
         <FieldBlock label={t("config.operandLabel")}>
           <Input
             placeholder={
@@ -1281,8 +1410,6 @@ function ConditionEditor({
                 ? t("config.placeholderTime")
                 : subject === "contact_field"
                 ? t("config.placeholderContact")
-                : subject === "tag_presence"
-                ? t("config.placeholderTag")
                 : ""
             }
             value={(cfg.operand as string) ?? ""}
@@ -1573,7 +1700,11 @@ function previewFor(
       })
     }
     case "condition":
-      return t("preview.when", { subject: String(step.step_config.subject ?? "?") })
+    {
+      const subject = String(step.step_config.subject ?? "?")
+      const key = `config.subjects.${subject}`
+      return t("preview.when", { subject: t.has(key) ? t(key) : subject })
+    }
     case "send_webhook":
       return (step.step_config.url as string) || t("preview.noUrl")
     default:
